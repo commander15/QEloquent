@@ -11,8 +11,7 @@
 public: \
     using Data<Type>::Data; \
     using Data<Type>::operator=; \
-    using Data<Type>::operator<=>; \
-    using Data<Type>::operator==;
+    using Data<Type>::operator<=>;
 
 namespace QEloquent {
 
@@ -113,17 +112,6 @@ public:
         return OrderingType::equivalent;
     }
 
-    bool operator==(const Data &other) const {
-        return (*this <=> other) == OrderingType::equivalent;
-    }
-
-    template<typename U>
-        requires (!std::derived_from<std::remove_cvref_t<U>, AbstractData> &&
-                 std::convertible_to<U, T>)
-    bool operator==(const U &val) const {
-        return (*this <=> val) == OrderingType::equivalent;
-    }
-
     QVariant value() const override
     { return (data->null ? QVariant() : QVariant::fromValue<T>(data->value)); }
 
@@ -199,5 +187,17 @@ public:
 };
 
 } // namespace QEloquent
+
+template<typename T>
+inline bool operator==(const QEloquent::Data<T> &lhs, const QEloquent::Data<T> &rhs)
+{ return (lhs <=> rhs) == QEloquent::Data<T>::OrderingType::equivalent; }
+
+template<typename T>
+inline bool operator==(const QEloquent::Data<T> &data, const std::type_identity<T> &val)
+{ return (data <=> val) == QEloquent::Data<T>::OrderingType::equivalent; }
+
+template<typename T>
+inline bool operator==(const std::type_identity<T> &val, const QEloquent::Data<T> &data)
+{ return (data <=> val) == QEloquent::Data<T>::OrderingType::equivalent; }
 
 #endif // QELOQUENT_DATATYPE_H
