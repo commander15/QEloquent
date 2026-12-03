@@ -1,9 +1,8 @@
 #ifndef QELOQUENT_RESULT_H
 #define QELOQUENT_RESULT_H
 
+#include <QEloquent/tl/expected/expected.hpp>
 #include <QEloquent/error.h>
-
-#include <tl/expected.hpp>
 
 namespace QEloquent {
 

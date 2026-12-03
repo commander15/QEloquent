@@ -41,17 +41,6 @@ qt_policy(SET QTP0003 NEW)
 
 set(QT_DEPLOY_USE_PATCHELF ON)
 
-# Findind expected
-set(EXPECTED_BUILD_PACKAGE OFF)
-set(EXPECTED_BUILD_TESTS   OFF)
-include(FetchContent)
-FetchContent_Declare(
-    Expected
-    GIT_REPOSITORY https://github.com/TartanLlama/expected.git
-    GIT_TAG v1.3.1
-)
-FetchContent_MakeAvailable(Expected)
-
 add_subdirectory(src)
 
 if (QELOQUENT_BUILD_TESTS)

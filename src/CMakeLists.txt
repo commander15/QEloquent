@@ -6,6 +6,7 @@ endif()
 
 qt_add_library(QEloquent ${BUILD_TYPE})
 
+add_subdirectory(3rdparty)
 add_subdirectory(core)
 add_subdirectory(drivers)
 add_subdirectory(serialization)
@@ -33,7 +34,7 @@ target_compile_definitions(QEloquent
         QELOQUENT_BUILD
 )
 
-target_link_libraries(QEloquent PUBLIC Qt::Sql expected)
+target_link_libraries(QEloquent PUBLIC Qt::Sql)
 
 target_compile_features(QEloquent PUBLIC cxx_std_20)
 

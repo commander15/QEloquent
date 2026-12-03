@@ -26,7 +26,7 @@ function(generate_target_headers target)
     cmake_parse_arguments(ARG "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
 
     if (NOT ARG_DESTINATION)
-        set(ARG_DESTINATION ${CMAKE_BINARY_DIR}/include)
+        set(ARG_DESTINATION ${CMAKE_BINARY_DIR}/${CMAKE_INSTALL_INCLUDEDIR})
     endif()
 
     if (NOT ARG_FOLDER)
