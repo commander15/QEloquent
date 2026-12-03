@@ -150,6 +150,11 @@ bool Connection::rollbackTransaction()
     return database().rollback();
 }
 
+/*!
+ * \brief Get current timestamp from the database.
+ * \param precision The required time precision level.
+ * \return Current time or error
+ */
 Result<QDateTime, Error> Connection::now(TimePrecision precision) const
 {
     // Determine refresh interval

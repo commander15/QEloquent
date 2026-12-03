@@ -227,20 +227,6 @@ AbstractData *AbstractData::fromVariant(QVariant &var)
 */
 
 /*!
-    \fn template <typename T> bool QEloquent::Data<T>::operator==(const Data &other) const
-
-    Returns \c true if this instance and \a other have the same null state, value,
-    and dirty flag; otherwise returns \c false.
-*/
-
-/*!
-    \fn template <typename U> bool QEloquent::Data<T>::operator==(const U &val) const
-
-    Returns \c true if this instance is non-null and its stored value equals \a val;
-    otherwise returns \c false.
-*/
-
-/*!
     \fn template <typename T> const T &QEloquent::Data<T>::get() const
 
     Returns a const reference to the underlying value of type \a T.
