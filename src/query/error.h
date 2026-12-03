@@ -47,7 +47,7 @@ private:
 } // namespace QEloquent
 
 #ifndef QT_NO_DEBUG_STREAM
-Q_SQL_EXPORT QDebug operator<<(QDebug, const QEloquent::Error &);
+QELOQUENT_EXPORT QDebug operator<<(QDebug, const QEloquent::Error &error);
 #endif
 
 #endif // QELOQUENT_ERROR_H
