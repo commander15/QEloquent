@@ -220,7 +220,7 @@ AbstractData *AbstractData::fromVariant(QVariant &var)
 */
 
 /*!
-    \fn template <typename T> Data<T>::OrderingType QEloquent::Data<T>::operator<=>(const T &val) const
+    \fn template <typename U> Data<T>::OrderingType QEloquent::Data<T>::operator<=>(const U &val) const
 
     Three-way compares this instance against a raw value \a val.
     Returns \c std::strong_ordering::less if this instance is null.
@@ -234,7 +234,7 @@ AbstractData *AbstractData::fromVariant(QVariant &var)
 */
 
 /*!
-    \fn template <typename T> bool QEloquent::Data<T>::operator==(const T &val) const
+    \fn template <typename U> bool QEloquent::Data<T>::operator==(const U &val) const
 
     Returns \c true if this instance is non-null and its stored value equals \a val;
     otherwise returns \c false.

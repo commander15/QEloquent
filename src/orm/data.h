@@ -74,39 +74,54 @@ public:
     using OrderingType = std::strong_ordering;
 
     OrderingType operator<=>(const Data &other) const {
-        // 1. Compare null states first (nulls are considered "less than" non-nulls)
         if (this->data->null != other.data->null) {
             return this->data->null ? OrderingType::less : OrderingType::greater;
         }
         if (this->data->null) {
-            return OrderingType::equivalent; // Both are null
+            return OrderingType::equivalent;
         }
 
-        // 2. Compare underlying values
-        auto result = operator<=>(other.data->value);
-        if (result != 0)
-            return result;
+        if (this->data->value < other.data->value) {
+            return OrderingType::less;
+        }
+        if (other.data->value < this->data->value) {
+            return OrderingType::greater;
+        }
 
-        // 3. Fallback to dirty state comparison if values are equal
-        return this->data->dirty <=> other.data->dirty;
+        if (this->data->dirty != other.data->dirty) {
+            return this->data->dirty ? OrderingType::greater : OrderingType::less;
+        }
+
+        return OrderingType::equivalent;
     }
 
-    OrderingType operator<=>(const T &val) const {
+    template<typename U>
+        requires (!std::derived_from<std::remove_cvref_t<U>, AbstractData> &&
+                 std::convertible_to<U, T>)
+    OrderingType operator<=>(const U &val) const {
         if (this->data->null) {
-            return OrderingType::less; // Null is less than any raw value
+            return OrderingType::less;
         }
 
-        if (data->value < val) return OrderingType::less;
-        if (val < data->value) return OrderingType::greater;
-        else return OrderingType::equivalent;
+        const T converted(val);
+        if (this->data->value < converted) {
+            return OrderingType::less;
+        }
+        if (converted < this->data->value) {
+            return OrderingType::greater;
+        }
+        return OrderingType::equivalent;
     }
 
     bool operator==(const Data &other) const {
-        return operator<=>(other) == OrderingType::equivalent;
+        return (*this <=> other) == OrderingType::equivalent;
     }
 
-    bool operator==(const T &val) const {
-        return operator<=>(val) == OrderingType::equivalent;
+    template<typename U>
+        requires (!std::derived_from<std::remove_cvref_t<U>, AbstractData> &&
+                 std::convertible_to<U, T>)
+    bool operator==(const U &val) const {
+        return (*this <=> val) == OrderingType::equivalent;
     }
 
     QVariant value() const override
