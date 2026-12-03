@@ -50,7 +50,7 @@ public:
     bool setValue(const QVariant &id) override;
     void clear() override;
 
-    QVariant generateValue(const QString &connection) const override;
+    QVariant generateValue(const DataContext &context) const override;
 
     bool isNull() const override;
     bool isDirty() const override;

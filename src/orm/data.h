@@ -18,6 +18,11 @@ namespace QEloquent {
 
 class Connection;
 
+class QELOQUENT_EXPORT DataContext {
+public:
+    QString connectionName;
+};
+
 class QELOQUENT_EXPORT AbstractData
 {
     Q_GADGET
@@ -30,8 +35,8 @@ public:
     virtual bool setValue(const QVariant &value) = 0;
     virtual void clear();
 
-    bool generate(const QString &connection);
-    virtual QVariant generateValue(const QString &connection) const;
+    bool generate(const DataContext &context);
+    virtual QVariant generateValue(const DataContext &context) const;
 
     virtual bool isNull() const;
     virtual bool isDirty() const;
@@ -165,7 +170,7 @@ class QELOQUENT_EXPORT Uuid : public Data<QString>
 
 public:
     bool setValue(const QVariant &value) override;
-    QVariant generateValue(const QString &) const override;
+    QVariant generateValue(const DataContext &) const override;
 
     static QString generateUuid(int version = -1);
 };
@@ -175,7 +180,7 @@ class QELOQUENT_EXPORT Timestamp : public Data<QDateTime>
     QELOQUENT_DATA(QDateTime)
 
 public:
-    QVariant generateValue(const QString &connection) const override;
+    QVariant generateValue(const DataContext &context) const override;
 };
 
 } // namespace QEloquent

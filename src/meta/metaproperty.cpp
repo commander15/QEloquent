@@ -138,8 +138,11 @@ bool MetaProperty::generate(Model *model, bool overwrite) const
     if (!overwrite && !d->isNull())
         return true;
 
-    QString connection = model->connection().name();
-    if (!d->generate(connection))
+    const DataContext context = {
+        .connectionName = model->connection().name()
+    };
+
+    if (!d->generate(context))
         return false;
 
     return writeRaw(model, data);

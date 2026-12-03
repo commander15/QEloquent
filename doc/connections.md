@@ -66,7 +66,7 @@ By default, all models use the "default" connection. You can specify a different
 ```cpp
 struct LogEntry : public Model, public ModelHelpers<LogEntry> {
     Q_GADGET
-    Q_CLASSINFO("connection", "logging")
+    Q_CLASSINFO("orm:connection", "logging")
     // ...
 };
 ```

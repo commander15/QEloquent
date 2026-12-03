@@ -1,28 +1,22 @@
 # QEloquent 🚀
 
-**QEloquent** is a powerful, flexible, and developer-friendly ORM (Object-Relational Mapping) library for **Qt 6**. Inspired by **Laravel's Eloquent**, it brings a fluent, expressive API to the world of **C++** and **Qt**, making database interactions as simple as possible.
+**QEloquent** is a powerful, flexible, and developer-friendly ORM (Object-Relational Mapping) library for **Qt 6**. Inspired by **Laravel's Eloquent**, it brings a fluent, expressive API to **C++20** and **Qt**, making database interactions clean, predictable, and intuitive.
 
-Built on top of Qt's robust Meta-Object system, QEloquent allows you to define models using standard Qt properties and metadata, offering a "zero-config" experience for most use cases.
+Built on top of Qt's Meta-Object system (`Q_GADGET`), QEloquent lets you define lightweight models using standard Qt properties and `Q_CLASSINFO` metadata—offering a zero-config experience out of the box while giving you full control when you need it.
 
 ---
 
 ## ✨ Features
 
-- **Eloquent-like API**: Fluent and expressive syntax that feels natural to Laravel and RoR developers.
-
-- **Qt Integration**: Deeply integrated with `Q_GADGET`, `Q_PROPERTY`, and `QSqlDatabase`.
-
-- **Zero-Config Models**: Uses Qt's meta-data (`Q_CLASSINFO`) for table naming and primary key detection.
-
-- **Powerful Relations**: Built-in support for `hasOne`, `belongsTo`, `hasMany` relationships with transparent loading.
-
-- **Friendly API**: Support for range-based for loops and pointer-like access to related models.
-
-- **Fluent Query Builder**: Chainable methods for building complex SQL queries without writing raw SQL.
-
-- **JSON Support**: Seamless conversion to and from `QJsonObject` for modern API integration.
-
-- **Beautiful Debugging**: `qDebug() << model` produces readable, nested YAML parsable output.
+- **Eloquent-like API**: Fluent, expressive syntax that feels immediately familiar to Laravel and Ruby on Rails developers.
+- **Native Qt 6 Integration**: Built cleanly around `Q_GADGET`, `Q_PROPERTY`, `Q_CLASSINFO`, and `QSqlDatabase`.
+- **Zero-Config Models**: Infers table names, column mappings, and keys automatically, with explicit `orm:` `Q_CLASSINFO` overrides and inheritance deltas (`+` / `-`).
+- **Explicit Nullability & Auto-Generation**: Dedicated `QEloquent::DataType<T>` (`Data<T>`) types such as `QEloquent::Uuid` and `QEloquent::Timestamp` distinguish explicit SQL `NULL` values and support automatic value generation.
+- **Powerful Relationships**: Built-in support for `hasOne`, `belongsTo`, `hasMany`, and `belongsToMany` relationships with transparent lazy/eager loading.
+- **Ergonomic C++ API**: Range-based `for` loop iteration, pointer-like `->` access, and implicit single-record conversion for relations.
+- **Fluent Query Builder**: Chainable query construction without dropping down to raw SQL.
+- **JSON Serialization**: Seamless conversion to and from `QJsonObject` with `fillable`, `hidden`, and `computed`/`append` support.
+- **Readable Debug Output**: `qDebug() << model` outputs structured, human-readable YAML-style dumps.
 
 ---
 
@@ -30,7 +24,7 @@ Built on top of Qt's robust Meta-Object system, QEloquent allows you to define m
 
 ### Requirements
 
-- **Qt 6.9.x** or later (with Sql module)
+- **Qt 6.9.x** or later (with the `Sql` module)
 - **CMake 3.30+**
 - **C++20** compliant compiler (GCC 10+, Clang 10+, or MSVC 2019+)
 
@@ -50,13 +44,13 @@ cmake --build . --target install
 
 ### 1. Database Connection
 
-Before using models, set up a database connection.
+Before using models, register and open a database connection:
 
 ```cpp
 #include <QEloquent/connection.h>
 
 void setup() {
-    // First added connection is considered as the default one !
+    // The first registered connection is automatically treated as the default connection.
     auto conn = QEloquent::Connection::addConnection("DB", "sqlite", ":memory:");
     if (!conn.open()) {
         qCritical() << "Failed to open database:" << conn.lastError().text();
@@ -65,11 +59,11 @@ void setup() {
 }
 ```
 
-### 2. Defining your Model
+### 2. Defining Your Model
 
-To define a model in QEloquent, inherit from **QEloquent::Model** and **QEloquent::ModelHelpers<YourModel>** (the latter unlocks all the powerful static methods like *find()*, *all()*, *create()*, *etc*.).
+To define a model in QEloquent, inherit from **`QEloquent::Model`** and **`QEloquent::ModelHelpers<YourModel>`** (which provides static query and persistence helpers such as `find()`, `all()`, `where()`, `query()`, and `create()`).
 
-QEloquent heavily leverages Qt's meta-object system, so most configuration is done via **Q_PROPERTY** and **Q_CLASSINFO**. This gives you a zero-config experience by default, while still offering full control when needed.
+QEloquent leverages Qt's meta-object system so most configuration happens declaratively via **`Q_PROPERTY`** and **`Q_CLASSINFO`**:
 
 ```cpp
 #include <QEloquent/model.h>
@@ -85,47 +79,39 @@ struct User : public QEloquent::Model, public QEloquent::ModelHelpers<User>
     Q_PROPERTY(QString password MEMBER password)
 
     // Optional: Explicit table name.
-    // By default, QEloquent converts the class name to to an appropriate table name
-    // according to the naming convention set.
-    // For Laravel naming convention, we can have: "User" → "users".
-    Q_CLASSINFO("table", "users")
+    // By default, QEloquent derives the table name from the class name
+    // using the configured naming convention (e.g., "User" -> "users").
+    Q_CLASSINFO("orm:table", "users")
 
     // Optional: Naming convention.
-    // "Laravel" (default): class name → snake_case + pluralized for table name,
-    // property name → snake_case for column name.
-    // "OneOne" alternative: property name = column name exactly,
-    // table name = class name pluralized.
-    Q_CLASSINFO("naming", "Laravel")
+    // "Laravel" (default): class name -> snake_case pluralized for tables,
+    // property name -> snake_case for columns.
+    // "OneOne": property name matches column name exactly,
+    // table name is the pluralized class name.
+    Q_CLASSINFO("orm:naming", "Laravel")
 
-    // Optional: Hide fields from serialization (e.g., JSON output).
-    // Use property names here — the corresponding database fields will be omitted
-    // from serialized output.
-    // If the properties are not regular (Q_PROPERTY based), they are considered as
-    // dynamic properties so don't need to worry if they are used for relation resolution
-    // They don't appear during serialization but they are still there and accessible 
-    // using property() method.
-    Q_CLASSINFO("hidden", "password, roleId")
+    // Optional: Hide properties from serialized output (e.g., JSON).
+    // Properties not backed by Q_PROPERTY are treated as dynamic properties—
+    // they remain accessible via property() and relation resolution even when hidden.
+    Q_CLASSINFO("orm:hidden", "password, roleId")
 
     // Optional: Mass-assignable (fillable) properties.
     // By default, all writable Q_PROPERTY and dynamic properties are fillable.
-    // Restricting this protects against mass-assignment vulnerabilities.
-    // Note: only regular writable and dynamic properties supported
-    Q_CLASSINFO("fillable", "name, email, password")
+    // Restricting this protects against unintended mass assignment.
+    Q_CLASSINFO("orm:fillable", "name, email, password")
 
     // Optional: Computed/appended attributes.
-    // These are not stored in the database but are included in serialization and debug output.
-    // The key name in output will follow the naming convention (e.g., snake_case) if no
-    // override had been provided (see note below).
-    // Requires a parameterless Q_INVOKABLE accessor with the same name.
-    Q_CLASSINFO("append", "emailHeader")
+    // Not stored in the database, but included in JSON and debug output.
+    // Requires a parameterless Q_INVOKABLE accessor with the matching name.
+    Q_CLASSINFO("orm:append", "emailHeader")
 
-    // Optional: Eager loading.
-    // Relations listed here are automatically loaded whenever the model is retrieved.
-    // Requires a parameterless Q_INVOKABLE relation method with the same name.
-    Q_CLASSINFO("with", "role")
+    // Optional: Eager-loaded relationships.
+    // Automatically loaded whenever the model is retrieved.
+    // Requires a parameterless Q_INVOKABLE relation method with the matching name.
+    Q_CLASSINFO("orm:with", "role")
 
-    // Required when inheriting from a model that already includes ModelHelpers.
-    // Resolves potential static method ambiguity.
+    // Required when inheriting from a model that already includes ModelHelpers
+    // to resolve static helper method ambiguity.
     QELOQUENT_MODEL_HELPERS(User)
 
 public:
@@ -138,35 +124,27 @@ public:
     // Appended (computed) attribute
     Q_INVOKABLE QString emailHeader() const
     {
-        // This value will appear in JSON/debug output thanks to "append"
+        // Included in JSON/debug output via "orm:append"
         return name + " <" + email + ">";
     }
 
-    // One-to-one / many-to-one relation
+    // Many-to-one / one-to-one relationship
     Q_INVOKABLE QEloquent::Relation<UserRole> role() const
     {
-        // Parameters are optional — QEloquent can often infer them automatically
+        // Key arguments are optional — QEloquent can infer conventional keys automatically
         return belongsTo<UserRole>("role_id", "id");
     }
 
-    // Many-to-many relation
+    // Many-to-many relationship
     Q_INVOKABLE QEloquent::Relation<UserGroup> groups() const
     {
-        // Pivot table and key names — also often auto-deducible
+        // Pivot table and key names can also be inferred in standard setups
         return belongsToMany<UserGroup>("UserGroupMembers", "user_id", "group_id");
     }
 };
 ```
 
-### Additional note
-
-- For any property (standard Q_PROPERTY, appended attribute, or relation), you can manually override the database field name used for serialization using Q_CLASSINFO("<propertyName>Field", "custom_field_name").
-  This bypasses the naming convention entirely for that specific property.
-
-- Both 'append' and 'with' require a matching parameterless **Q_INVOKABLE** method with the exact same name as the entry.
-  QEloquent uses the Qt meta-system to discover and call these automatically.
-
-This approach keeps your models *clean*, *expressive*, and *highly configurable* without boilerplate.
+See the complete Q_CLASSINFO Reference in [QEloquent Documentation](https://commander15.github.io/QEloquent/model_definition.html#q_classinfo_ref).
 
 ---
 
@@ -176,9 +154,7 @@ This approach keeps your models *clean*, *expressive*, and *highly configurable*
 
 #### Create
 
-You can create models in many ways, you can for example use the create method provided by the helper so it can persist in DB before providing the model instance.
-
-**Note**: You can also create the instance by yourself fill the data on it the way you want and call save() on it.
+You can persist a new record directly from a `QJsonObject` using `create()`, or instantiate a model, populate its fields, and call `save()`:
 
 ```cpp
 QJsonObject data;
@@ -193,9 +169,9 @@ if (result) {
 }
 ```
 
-#### Read (Find)
+#### Read (Find & Query)
 
-There is many way to *find* a model, you can relay on *find* helper or just construct a default one, set it property value and call *get()* on it.
+Retrieve records by primary key with `find()`, or filter records with the fluent query helpers:
 
 ```cpp
 // Find by primary key (returns Result<Model, Error>)
@@ -207,7 +183,7 @@ if (result) {
     qWarning() << "User not found or DB error:" << result.error().text();
 }
 
-// Find using Query Builder (returns Result<QList<Model>, Error>)
+// Find using query builder helpers (returns Result<QList<Model>, Error>)
 auto users = User::where("name", "John Doe").get();
 if (!users) {
     qWarning() << "Query failed:" << users.error().text();
@@ -216,7 +192,7 @@ if (!users) {
 
 #### Update & Delete
 
-Just as bellow or retreive as you can and call *deleteData()* on the model.
+Modify properties on a retrieved model and call `save()`, or remove it with `deleteData()`:
 
 ```cpp
 auto result = User::find(1);
@@ -228,7 +204,7 @@ if (result) {
     }
 
     if (!user.deleteData()) {
-         qWarning() << "Delete failed:" << user.lastError().text();
+        qWarning() << "Delete failed:" << user.lastError().text();
     }
 }
 ```
@@ -237,42 +213,42 @@ if (result) {
 
 ### 🔗 User-Friendly Relationships
 
-QEloquent relations support **transparent loading**—the database query is executed automatically the first time you access the relation data.
+QEloquent relations support **transparent loading**—the underlying SQL query runs automatically the first time you access the relation.
 
-#### One to Many (Iteration)
+#### One-to-Many (Range-Based Iteration)
 
 ```cpp
 auto result = Category::find(1);
 if (result) {
     Category category = result.value();
 
-    // Transparently loads and iterates products
+    // Transparently loads and iterates related products
     for (const Product &product : category.products()) {
         qDebug() << "Product:" << product.name;
     }
 }
 ```
 
-#### Single Relation (Pointer-like Access)
+#### Single Relation (Pointer-Like Access)
 
-For `hasOne` or `belongsTo`, use the `->` operator for direct access to the related model's properties.
+For `hasOne` or `belongsTo` relations, use the `->` operator to access the related model's fields directly:
 
 ```cpp
-auto result = Product::find(i);
+auto result = Product::find(1);
 if (result) {
     Product product = result.value();
 
-    // Access category directly via ->
+    // Access the related category directly via ->
     qDebug() << "Category Name:" << product.category()->name;
 }
 ```
 
 #### Implicit Conversion
 
-You can assign a relation directly to a model variable. If no related model exists, you get a default-constructed model.
+You can assign a single-record relation directly to a model variable. If no related record exists, a default-constructed instance is returned:
 
 ```cpp
-Stock stock = product.stock(); // Implicitly calls .first()
+Stock stock = product.stock(); // Implicitly resolves the first related record
 if (stock.exists()) {
     qDebug() << "Stock level:" << stock.quantity;
 }
@@ -282,9 +258,7 @@ if (stock.exists()) {
 
 ### 🔍 Advanced Querying
 
-QEloquent use the **Query** class for high and low level data filtering, that is why you can only use database field name on it (no properties there), the *query()* function from ModelHelpers<YourModel> help you create an empty query that contains enough informations to build a request targeting the model database table using QEloquent query builder, usefull for advanced data queries without going fully RAW SQL.
-
-Below, you will see how we use it to query models based on filters:
+QEloquent's **`Query`** class operates directly on database column names, making it ideal for filtering, ordering, and pagination without writing raw SQL. Calling `Model::query()` creates a pre-configured `Query` targeting the model's table:
 
 ```cpp
 auto query = User::query()
@@ -296,10 +270,22 @@ auto query = User::query()
 auto results = query.get();
 if (results) {
     for (const User &user : results) {
-        qDebug() << "User: " << user.name;
+        qDebug() << "User:" << user.name;
     }
 }
 ```
+
+---
+
+
+## 📘 Documentation
+
+Need a hand getting started or looking for specific API details?
+
+Browse the [QEloquent Documentation](https://commander15.github.io/QEloquent) to find:
+- Getting Started: Installation, CMake setup, and database configuration.
+- Core Concepts: Defining models, running queries, and handling relationships.
+- Advanced Usage: Model lifecycle hooks, serialization, and API references.
 
 ---
 
@@ -307,14 +293,9 @@ if (results) {
 
 **LGPLv3** (GNU Lesser General Public License version 3)
 
+> **Attribution Note:** If you distribute an application that uses QEloquent under the LGPL, please include a visible acknowledgment—such as in your About dialog or credits screen:
+> `"This software uses QEloquent - https://github.com/commander15/QEloquent"`
 
+---
 
-**Note**
-
-If you distribute an application that uses QEloquent under the LGPL, you must include a visible acknowledgment such as:
-"This software uses QEloquent - https://github.com/commander15/QEloquent"
-preferably in the About dialog or credits screen.
-
-
-
-Made with ♥️ by Amadou Benjamain
+Made with ♥️ by **Amadou Benjamain**

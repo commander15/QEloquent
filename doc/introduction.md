@@ -42,8 +42,8 @@ struct User : public StandardModel<User>, public ModelHelpers<User>
     Q_PROPERTY(QString name MEMBER name)
     Q_PROPERTY(QString email MEMBER email)
 
-    Q_CLASSINFO("fillable", "name,email")
-    Q_CLASSINFO("hidden", "password")
+    Q_CLASSINFO("orm:fillable", "name,email")
+    Q_CLASSINFO("orm:hidden", "password")
 
 public:
     QString name;

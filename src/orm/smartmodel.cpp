@@ -15,6 +15,11 @@ namespace QEloquent {
  * supporting integers, strings, or UUIDs, alongside automated timestamp audit fields (`createdAt`,
  * `updatedAt`, and `deletedAt`). It serves as the primary base class for domain models requiring
  * convention-over-configuration features and soft-deletion or creation life-cycle hooks.
+ *
+ * \note Only createdAt and updated at are marked for database mapping, if you want to use deletedAt, you must
+ * explicitly add it for mapping using delta like this: Q_CLASSINFO("orm:map+", "deletedAt").
+ *
+ * \note You can also withdraw createdAt and/or updatedAt using "orm:map-".
  */
 
 class SmartModelData : public ModelData

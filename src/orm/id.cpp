@@ -165,10 +165,6 @@ QMetaType ID::metaType() const
     return QMetaType();
 }
 
-/**
- * @brief Retrieves the raw underlying QVariant value.
- * @return QVariant The stored variant.
- */
 QVariant ID::value() const
 {
     return m_value;
@@ -232,11 +228,6 @@ bool ID::setValue(const QUuid &id)
     return true;
 }
 
-/**
- * @brief Sets the ID value from a generic QVariant.
- * @param id The QVariant value to assign.
- * @return true if successfully parsed and assigned according to the ID type, false otherwise.
- */
 bool ID::setValue(const QVariant &id)
 {
     if (id.isNull()) {
@@ -261,12 +252,12 @@ void ID::clear()
     m_value = QVariant();
 }
 
-QVariant ID::generateValue(const QString &connection) const
+QVariant ID::generateValue(const DataContext &context) const
 {
     if (m_type == UuidID)
         return Uuid::generateUuid(7);
 
-    return AbstractData::generateValue(connection);
+    return AbstractData::generateValue(context);
 }
 
 } // namespace QEloquent
