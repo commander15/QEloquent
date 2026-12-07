@@ -6,6 +6,7 @@
 #include <QEloquent/serializable.h>
 #include <QEloquent/datamap.h>
 #include <QEloquent/metaobject.h>
+#include <QEloquent/relationbuilder.h>
 
 #include <source_location>
 
@@ -40,11 +41,11 @@ public:
     MetaObject primaryObject;
     MetaObject relatedObject;
     Model *parent = nullptr;
+    Query query;
 
     bool isLoaded = false;
 
-    static QExplicitlySharedDataPointer<RelationData> create(const QString &name, const Model *parent, const std::function<RelationData *()> &creationCallback);
-    static QExplicitlySharedDataPointer<RelationData> create(const std::source_location &location, const Model *parent, const std::function<RelationData *()> &creationCallback);
+    static QExplicitlySharedDataPointer<RelationData> create(const Query &query, const RelationBuilderData *builder);
 
 protected:
     // No need for full CRUD for now, insert/update not handled separately

@@ -7,6 +7,7 @@
 #include <QEloquent/deserializable.h>
 #include <QEloquent/result.h>
 #include <QEloquent/relation.h>
+#include <QEloquent/relationbuilder.h>
 
 #include <QObject>
 #include <QSharedDataPointer>
@@ -89,30 +90,30 @@ protected:
     QDateTime now() const;
 
     template<typename T>
-    Relation<T> hasOne(const QString &foreignKey = QString(), const QString &localKey = QString(),
+    RelationBuilder hasOne(const QString &foreignKey = QString(), const QString &localKey = QString(),
                        const std::source_location &location = std::source_location::current()) const;
 
     template<typename T>
-    Relation<T> hasMany(const QString &foreignKey = QString(), const QString &localKey = QString(),
+    RelationBuilder hasMany(const QString &foreignKey = QString(), const QString &localKey = QString(),
                         const std::source_location &location = std::source_location::current()) const;
 
     template<typename T, typename Through>
-    Relation<T> hasManyThrough(const QString &foreignKey = QString(), const QString &localKey = QString(),
+    RelationBuilder hasManyThrough(const QString &foreignKey = QString(), const QString &localKey = QString(),
                                const QString &throughForeignKey = QString(), const QString &throughLocalKey = QString(),
                                const std::source_location &location = std::source_location::current()) const;
 
     template<typename T>
-    Relation<T> belongsTo(const QString &foreignKey = QString(), const QString &ownerKey = QString(),
+    RelationBuilder belongsTo(const QString &foreignKey = QString(), const QString &ownerKey = QString(),
                           const std::source_location &location = std::source_location::current()) const;
 
     template<typename T>
-    Relation<T> belongsToMany(const QString &table = QString(), const QString &foreignPivotKey = QString(),
+    RelationBuilder belongsToMany(const QString &table = QString(), const QString &foreignPivotKey = QString(),
                               const QString &relatedPivotKey = QString(), const QString &parentKey = QString(),
                               const QString &relatedKey = QString(),
                               const std::source_location &location = std::source_location::current()) const;
 
     template<typename T, typename Through>
-    Relation<T> belongsToManyThrough(const QString &table = QString(), const QString &foreignPivotKey = QString(),
+    RelationBuilder belongsToManyThrough(const QString &table = QString(), const QString &foreignPivotKey = QString(),
                                      const QString &relatedPivotKey = QString(), const QString &parentKey = QString(),
                                      const QString &relatedKey = QString(),
                                      const std::source_location &location = std::source_location::current()) const;
@@ -150,9 +151,9 @@ namespace QEloquent {
  * \return A Relation object.
  */
 template<typename T>
-inline Relation<T> Model::hasOne(const QString &foreignKey, const QString &localKey, const std::source_location &location) const
+inline RelationBuilder Model::hasOne(const QString &foreignKey, const QString &localKey, const std::source_location &location) const
 {
-    return Relation<T>(location, this, [=]() {
+    return RelationBuilder::make(this, location, [=]() {
         auto d = new HasOneRelationData<T>();
         d->foreignKey = foreignKey;
         d->localKey = localKey;
@@ -169,9 +170,9 @@ inline Relation<T> Model::hasOne(const QString &foreignKey, const QString &local
  * \return A Relation object.
  */
 template<typename T>
-inline Relation<T> Model::hasMany(const QString &foreignKey, const QString &localKey, const std::source_location &location) const
+inline RelationBuilder Model::hasMany(const QString &foreignKey, const QString &localKey, const std::source_location &location) const
 {
-    return Relation<T>(location, this, [=]() {
+    return RelationBuilder::make(this, location, [=]() {
         auto d = new HasManyRelationData<T>();
         d->foreignKey = foreignKey;
         d->localKey = localKey;
@@ -189,11 +190,11 @@ inline Relation<T> Model::hasMany(const QString &foreignKey, const QString &loca
  * \return A Relation object.
  */
 template<typename T, typename Through>
-inline Relation<T> Model::hasManyThrough(const QString &foreignKey, const QString &localKey,
+inline RelationBuilder Model::hasManyThrough(const QString &foreignKey, const QString &localKey,
                                          const QString &throughForeignKey, const QString &throughLocalKey,
                                          const std::source_location &location) const
 {
-    return Relation<T>(location, this, [=]() {
+    return RelationBuilder::make(this, location, [=]() {
         auto d = new HasManyThroughRelationData<T, Through>();
         d->foreignKey = foreignKey;
         d->localKey = localKey;
@@ -212,9 +213,9 @@ inline Relation<T> Model::hasManyThrough(const QString &foreignKey, const QStrin
  * \return A Relation object.
  */
 template<typename T>
-inline Relation<T> Model::belongsTo(const QString &foreignKey, const QString &ownerKey, const std::source_location &location) const
+inline RelationBuilder Model::belongsTo(const QString &foreignKey, const QString &ownerKey, const std::source_location &location) const
 {
-    return Relation<T>(location, this, [=]() {
+    return RelationBuilder::make(this, location, [=]() {
         auto d = new BelongsToRelationData<T>();
         d->foreignKey = foreignKey;
         d->ownerKey = ownerKey;
@@ -233,12 +234,12 @@ inline Relation<T> Model::belongsTo(const QString &foreignKey, const QString &ow
  * \return A Relation object.
  */
 template<typename T>
-inline Relation<T> Model::belongsToMany(const QString &table,
+inline RelationBuilder Model::belongsToMany(const QString &table,
                                         const QString &foreignPivotKey, const QString &relatedPivotKey,
                                         const QString &parentKey, const QString &relatedKey,
                                         const std::source_location &location) const
 {
-    return Relation<T>(location, this, [=]() {
+    return RelationBuilder::make(this, location, [=]() {
         auto d = new BelongsToManyRelationData<T>();
         d->table = table;
         d->foreignPivotKey = foreignPivotKey;
@@ -260,12 +261,12 @@ inline Relation<T> Model::belongsToMany(const QString &table,
  * \return A Relation object.
  */
 template<typename T, typename Through>
-inline Relation<T> Model::belongsToManyThrough(const QString &table,
+inline RelationBuilder Model::belongsToManyThrough(const QString &table,
                                                const QString &foreignPivotKey, const QString &relatedPivotKey,
                                                const QString &parentKey, const QString &relatedKey,
                                                const std::source_location &location) const
 {
-    return Relation<T>(location, this, [=]() {
+    return RelationBuilder::make(this, location, [=]() {
         auto d = new BelongsToManyThroughRelationData<T, Through>();
         d->table = table;
         d->foreignPivotKey = foreignPivotKey;

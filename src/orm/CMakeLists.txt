@@ -3,7 +3,7 @@ target_headers(QEloquent
         data.h id.h
         model.h model_a.h smartmodel.h
         modelhelpers.h modelmaker.h queryhelper.h
-        relation.h
+        relation.h relationbuilder.h
     PRIVATE
         model_p.h
         relation_p.h relation_impl.h

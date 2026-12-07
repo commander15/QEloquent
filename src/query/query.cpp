@@ -341,6 +341,11 @@ QString Query::whereClause(const Connection &connection) const
  */
 QString Query::whereClause(const Driver *driver) const
 {
+    static const QList<QMetaType> listTypes = {
+        QMetaType::fromType<QVariantList>(),
+        QMetaType::fromType<QStringList>(),
+    };
+
     if (driver == nullptr)
         return QString();
 
@@ -360,7 +365,18 @@ QString Query::whereClause(const Driver *driver) const
         else if (!filter.field.isEmpty()) {
             expression = logicalOperator + driver->escapeIdentifier(filter.field);
             expression.append(' ' + (filter.op.isEmpty() ? "=" : filter.op));
-            expression.append(' ' + (filter.value.isNull() ? "NULL" : driver->formatValue(filter.value)));
+            if (filter.value.isNull()) {
+                expression.append(" NULL");
+            } else if (listTypes.contains(filter.value.metaType())) {
+                const QVariantList raw = filter.value.toList();
+                QStringList values;
+                std::transform(raw.begin(), raw.end(), std::back_inserter(values), [driver](const QVariant &value) {
+                    return driver->formatValue(value);
+                });
+                expression.append(" (" + values.join(", ") + ")");
+            } else {
+                expression.append(' ' + driver->formatValue(filter.value));
+            }
         }
 
         if (!expression.isEmpty())

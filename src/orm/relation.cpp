@@ -15,28 +15,9 @@ QString RelationData::serializationContext() const
     return parent->serializationContext() + '.' + name;
 }
 
-QExplicitlySharedDataPointer<RelationData> RelationData::create(const QString &name, const Model *parent, const std::function<RelationData *()> &creationCallback)
+QExplicitlySharedDataPointer<RelationData> RelationData::create(const Query &query, const RelationBuilderData *builder)
 {
-    Model *pa = const_cast<Model *>(parent);
-    ModelData *d = pa->data.get();
-    if (d->relationData.contains(name)) {
-        auto p = d->relationData.value(name);
-        p->parent = pa; // we update the parent model
-        return p;
-    } else {
-        auto p = QExplicitlySharedDataPointer<RelationData>(creationCallback());
-        p->name = name;
-        p->parent = pa;
-        p->primaryObject = pa->metaObject();
-        p->init(d->metaObject.namingConvention());
-        d->relationData.insert(name, p);
-        return p;
-    }
-}
-
-QExplicitlySharedDataPointer<RelationData> RelationData::create(const std::source_location &location, const Model *parent, const std::function<RelationData *()> &creationCallback)
-{
-    QString name(location.function_name());
+    QString name(builder->location.function_name());
 
     const QStringList parts = name.split(' ');
     for (const QString &part : parts) {
@@ -47,7 +28,22 @@ QExplicitlySharedDataPointer<RelationData> RelationData::create(const std::sourc
         name.remove(i, name.length() - i);
     }
 
-    return create(name, parent, creationCallback);
+    Model *pa = const_cast<Model *>(builder->parent);
+    ModelData *d = pa->data.get();
+    if (d->relationData.contains(name)) {
+        auto p = d->relationData.value(name);
+        p->parent = pa; // we update the parent model
+        return p;
+    } else {
+        auto p = QExplicitlySharedDataPointer<RelationData>(builder->callback());
+        p->name = name;
+        p->parent = pa;
+        p->primaryObject = pa->metaObject();
+        p->query = query;
+        p->init(d->metaObject.namingConvention());
+        d->relationData.insert(name, p);
+        return p;
+    }
 }
 
 QVariant RelationData::parentPrimary() const

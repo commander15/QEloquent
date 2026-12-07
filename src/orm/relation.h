@@ -6,6 +6,7 @@
 #include <QEloquent/itemproxy.h>
 #include <QEloquent/listproxy.h>
 #include <QEloquent/serializable.h>
+#include <QEloquent/relationbuilder.h>
 #include <QEloquent/private/relation_p.h>
 
 #include <QList>
@@ -40,11 +41,7 @@ public:
     /** @brief Default constructor (uninitialized) */
     Relation() {}
     /** @brief Internal constructor used by Model factory methods */
-    Relation(const QString &name, ParentModel *parent, const std::function<RelationData *()> &creationCallback)
-        : data(RelationData::create(name, parent, creationCallback)) { ensureLoaded(); }
-    /** @brief Constructor */
-    Relation(const std::source_location &location, const ParentModel *parent, const std::function<RelationData *()> &creationCallback)
-        : data(RelationData::create(location, parent, creationCallback)) { ensureLoaded(); }
+    Relation(const RelationBuilder &builder) : data(RelationData::create(builder.query(), builder.data.get())) {}
     /** @brief Copy constructor */
     Relation(const Relation &other) = default;
     /** @brief Move constructor */

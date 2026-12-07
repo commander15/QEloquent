@@ -3,6 +3,7 @@ target_headers(QEloquent
         query.h error.h
         querybuilder.h
         queryrunner.h
+        queryable.h
 )
 
 target_sources(QEloquent

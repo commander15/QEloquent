@@ -39,7 +39,7 @@ public:
      * @brief Constructs a query helper wrapping an existing lvalue query.
      * @param query The `Query` configuration object to wrap.
      */
-    QueryHelper(const Query &query) : m_query(query) {}
+    QueryHelper(const Query &query) : m_query(query) { fixQuery(m_query); }
 
     /**
      * @brief Constructs a query helper wrapping an existing rvalue query.
@@ -65,6 +65,12 @@ public:
      * @return QueryHelper& A reference to this query helper for method chaining.
      */
     QueryHelper &where(const QString &field, const QString &op, const QVariant &value) { m_query.where(field, op, value); return *this; }
+
+    /*!
+        Adds a @c WHERE @p field @c IN (@p values) condition to the underlying
+        query and returns a reference to this @c QueryHelper for chaining.
+    */
+    QueryHelper &whereIn(const QString &field, const QVariantList &values) { m_query.where(field, "IN", values); return *this; }
 
     /**
      * @brief Adds a raw SQL WHERE expression string to the query.
@@ -258,6 +264,24 @@ public:
         }
     }
 
+    /*!
+        Returns the first matching @c Model, or @p defaultValue if @c first()
+        fails or yields no record.
+    */
+    Model firstOr(const Model &defaultValue) {
+        Result<Model, Error> result = first();
+        return result.value_or(defaultValue);
+    }
+
+    /*!
+        Returns the first matching @c Model, or invokes @p callback and returns
+        its result if @c first() fails or yields no record.
+    */
+    Model firstOr(const std::function<Model()> &callback) {
+        Result<Model, Error> result = first();
+        return (result.has_value() ? result.value() : callback());
+    }
+
     /**
      * @brief Paginates the query results based on page number and items per page.
      * @param page The 1-indexed page number.
@@ -270,6 +294,25 @@ public:
         return doGet(query);
     }
 
+    /*!
+        Returns page @p page (with @p itemsPerPage items per page) of matching
+        @c Model instances, or @p defaultValue if @c paginate() fails.
+    */
+    QList<Model> paginateOr(const QList<Model> &defaultValue, int page = 1, int itemsPerPage = 20) {
+        Result<QList<Model>, Error> result = paginate(page, itemsPerPage);
+        return result.value_or(defaultValue);
+    }
+
+    /*!
+        Returns page @p page (with @p itemsPerPage items per page) of matching
+        @c Model instances, or invokes @p callback and returns its result if
+        @c paginate() fails.
+    */
+    QList<Model> paginateOr(const std::function<QList<Model>()> &callback, int page = 1, int itemsPerPage = 20) {
+        Result<QList<Model>, Error> result = paginate(page, itemsPerPage);
+        return (result.has_value() ? result.value() : callback());
+    }
+
     /**
      * @brief Executes the query and retrieves all matching model records with eager-loaded relations.
      * @return Result<QList<Model>, Error> A list of populated model instances on success, or an Error object on failure.
@@ -277,6 +320,24 @@ public:
     Result<QList<Model>, Error> get() {
         Query query = prepareGet();
         return doGet(query);
+    }
+
+    /*!
+        Returns all matching @c Model instances from @c get(), or
+        @p defaultValue if @c get() fails.
+    */
+    QList<Model> getOr(const QList<Model> &defaultValue) {
+        Result<QList<Model>, Error> result = get();
+        return result.value_or(defaultValue);
+    }
+
+    /*!
+        Returns all matching @c Model instances from @c get(), or invokes
+        @p callback and returns its result if @c get() fails.
+    */
+    QList<Model> getOr(const std::function<QList<Model>()> &callback) {
+        Result<QList<Model>, Error> result = get();
+        return (result.has_value() ? result.value() : callback());
     }
 
     /**
