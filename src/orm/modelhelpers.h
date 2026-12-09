@@ -3,14 +3,14 @@
 
 #include <QEloquent/model_a.h>
 #include <QEloquent/modelmaker.h>
-#include <QEloquent/queryhelper.h>
+#include <QEloquent/querybuilder.h>
 #include <QEloquent/connection.h>
 
 #include <QSqlQuery>
 #include <QSqlRecord>
 #include <QJsonObject>
 
-#define QELOQUENT_HELPERS(Class) \
+#define QELOQUENT_MODEL_HELPERS(Class) \
 public: \
     using QEloquent::ModelHelpers<Class>::make; \
     using QEloquent::ModelHelpers<Class>::create; \
@@ -18,6 +18,7 @@ public: \
     using QEloquent::ModelHelpers<Class>::count; \
     using QEloquent::ModelHelpers<Class>::all; \
     using QEloquent::ModelHelpers<Class>::where; \
+    using QEloquent::ModelHelpers<Class>::whereRaw; \
     using QEloquent::ModelHelpers<Class>::with; \
     using QEloquent::ModelHelpers<Class>::query; \
 private:
@@ -59,26 +60,26 @@ public:
     static Result<QList<Model>, Error> all() { return query().get(); }
 
     /** \brief Adds a basic where clause to the query with an implicit equality operator. */
-    static QueryHelper<Model, Maker> where(const QString &field, const QVariant &value) { return query().where(field, value); }
+    static QueryBuilder<Model, Maker> where(const QString &field, const QVariant &value) { return query().where(field, value); }
     /** \brief Adds a conditional where clause to the query using a custom operator. */
-    static QueryHelper<Model, Maker> where(const QString &field, const QString &op, const QVariant &value) { return query().where(field, op, value); }
+    static QueryBuilder<Model, Maker> where(const QString &field, const QString &op, const QVariant &value) { return query().where(field, op, value); }
     /** \brief Adds a raw SQL expression directly to the query filter. */
-    static QueryHelper<Model, Maker> whereRaw(const QString &expression) { return query().whereRaw(expression); }
+    static QueryBuilder<Model, Maker> whereRaw(const QString &expression) { return query().whereRaw(expression); }
 
     /** @brief Eager loads a single relationship for the query results. */
-    static QueryHelper<Model, Maker> with(const QString &relation) { return query().with(QStringList() << relation); }
+    static QueryBuilder<Model, Maker> with(const QString &relation) { return query().with(QStringList() << relation); }
     /** @brief Eager loads multiple relationships for the query results. */
-    static QueryHelper<Model, Maker> with(const QStringList &relations) { return query().with(relations); }
+    static QueryBuilder<Model, Maker> with(const QStringList &relations) { return query().with(relations); }
 
     /** @brief Returns a new Query object initialized for this model's table */
-    static QueryHelper<Model, Maker> query() { return QueryHelper<Model, Maker>(); }
+    static QueryBuilder<Model, Maker> query() { return QueryBuilder<Model, Maker>(); }
 };
 
 template<typename Model, typename Maker>
 inline Model ModelHelpers<Model, Maker>::make(const QJsonObject &object)
 {
     Model m = Maker::make();
-    QueryHelper<Model, Maker>::safeModel(m).fill(object);
+    QueryBuilder<Model, Maker>::safeModel(m).fill(object);
     return m;
 }
 
@@ -88,7 +89,7 @@ inline QList<Model> ModelHelpers<Model, Maker>::make(const QList<QJsonObject> &o
     QList<Model> models;
     for (const QJsonObject &object : objects) {
         Model m = Maker::make();
-        QueryHelper<Model, Maker>::safeModel(m).fill(object);
+        QueryBuilder<Model, Maker>::safeModel(m).fill(object);
         models.append(m);
     }
     return models;
@@ -106,8 +107,8 @@ template<typename Model, typename Maker>
 inline Result<Model, Error> ModelHelpers<Model, Maker>::create(const QJsonObject &object)
 {
     Model model = Maker::make();
-    QueryHelper<Model, Maker>::safeModel(model).fill(object);
-    if (QueryHelper<Model, Maker>::safeModel(model).save())
+    QueryBuilder<Model, Maker>::safeModel(model).fill(object);
+    if (QueryBuilder<Model, Maker>::safeModel(model).save())
         return model;
     else
         return failWith(safeModel(model).lastError());

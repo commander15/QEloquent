@@ -17,6 +17,7 @@ public:
     QMetaType metaType;
     MetaProperty::PropertyAttributes attributes;
     MetaProperty::PropertyType propertyType;
+    bool dataProp = false;
 
     QMetaProperty metaProperty;
     QMetaMethod getter;

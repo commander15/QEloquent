@@ -21,4 +21,9 @@ QPair<SchemaGrammar::ColumnType, SchemaGrammar::NumberSign> MySQLGrammar::primar
     return { ColumnData::BigInteger, ColumnData::Unsigned };
 }
 
+QString MySQLDriver::currentTimestamp() const
+{
+    return QStringLiteral("UTC_TIMESTAMP()");
+}
+
 } // namespace QEloquent

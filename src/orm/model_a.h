@@ -15,7 +15,6 @@
 
 #include <source_location>
 
-
 class QSqlRecord;
 class QSqlQuery;
 class QSqlError;
@@ -79,8 +78,6 @@ protected:
 
     Model(const QMetaObject &metaObject, ModelData *data = nullptr);
     Model(ModelData *data);
-
-    virtual bool isPropertyNull(const QString &name) const;
 
     bool doGet() override;
     bool doInsert() override;

@@ -8,9 +8,39 @@ QString NamingConvention::foreignPropertyName(const QString &primaryPropertyName
     return camelFromPascal(className) + pascalFromCamel(primaryPropertyName);
 }
 
-NamingConvention *NamingConvention::convention(const QString &name)
+NamingConvention *NamingConvention::convention(const QString &name, const QString &defaultName)
 {
-    return s_conventions.value(name, s_conventions.value(name, nullptr));
+    NamingConvention *convention = s_conventions.value(name, nullptr);
+    if (convention != nullptr)
+        return convention;
+
+    static NamingConvention *defaultConvention = s_conventions.value(s_defaultConvention);
+    if (defaultName.isEmpty())
+        convention = defaultConvention;
+    else
+        convention = s_conventions.value(defaultName, defaultConvention);
+
+    return convention;
+}
+
+bool NamingConvention::registerConvention(NamingConvention *convention)
+{
+    const QString name = convention->conventionName();
+
+    if (s_conventions.contains(name))
+        return s_conventions.value(name) == convention;
+
+    s_conventions.insert(name, convention);
+    return true;
+}
+
+bool NamingConvention::setDefault(const QString &name)
+{
+    if (!s_conventions.contains(name))
+        return false;
+
+    s_defaultConvention = name;
+    return true;
 }
 
 QString NamingConvention::pascalFromCamel(const QString &str)
@@ -131,9 +161,11 @@ QString NamingConvention::snakeFromCamel(const QString &str)
     return result;
 }
 
+QString NamingConvention::s_defaultConvention = NAMING_LARAVEL;
+
 NamingConvention::ConventionList NamingConvention::s_conventions = {
-    { QStringLiteral("Laravel"), new LaravelNamingConvention() },
-    { QStringLiteral("One One"), new OneOneNamingConvention() },
+    { QStringLiteral(NAMING_ONE_ONE), new OneOneNamingConvention() },
+    { QStringLiteral(NAMING_LARAVEL), new LaravelNamingConvention() },
 };
 
 } // QEloquent namespace

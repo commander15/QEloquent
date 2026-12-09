@@ -32,16 +32,17 @@ template<typename Model>
 class Relation : public Entity,
                  public AbstractItemProxy<Model>,
                  public AbstractListProxy<Model>,
-                 public Serializable
+                 public Serializable,
+                 public Queryable<Relation<Model>>
 {
     using ParentModel = QEloquent::Model;
     using RelatedModel = Model;
 
 public:
     /** @brief Default constructor (uninitialized) */
-    Relation() {}
+    Relation() : Queryable<Relation<Model>>(query) {}
     /** @brief Internal constructor used by Model factory methods */
-    Relation(const RelationBuilder &builder) : data(RelationData::create(builder.query(), builder.data.get())) {}
+    Relation(const RelationBuilder &builder) : Queryable<Relation<Model>>(query), query(builder.query()), data(RelationData::create(query, builder.data.get())) {}
     /** @brief Copy constructor */
     Relation(const Relation &other) = default;
     /** @brief Move constructor */
@@ -119,6 +120,7 @@ private:
         return &data->relatedModels<RelatedModel>();
     }
 
+    Query query;
     QExplicitlySharedDataPointer<RelationData> data;
 };
 

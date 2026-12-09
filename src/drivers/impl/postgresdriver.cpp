@@ -23,6 +23,11 @@ QPair<SchemaGrammar::ColumnType, SchemaGrammar::NumberSign> PostgresGrammar::pri
     return { ColumnData::BigInteger, ColumnData::Unsigned };
 }
 
+QString PostgresDriver::currentTimestamp() const
+{
+    return QStringLiteral("CURRENT_TIMESTAMP AT TIME ZONE 'UTC'");
+}
+
 #endif
 
 } // namespace QEloquent

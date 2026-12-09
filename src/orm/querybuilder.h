@@ -1,11 +1,12 @@
-#ifndef QELOQUENT_QUERYHELPER_H
-#define QELOQUENT_QUERYHELPER_H
+#ifndef QELOQUENT_QUERYBUILDER_H
+#define QELOQUENT_QUERYBUILDER_H
 
-#include <QEloquent/query.h>
-#include <QEloquent/querybuilder.h>
+#include <QEloquent/queryable.h>
+#include <QEloquent/querygenerator.h>
 #include <QEloquent/queryrunner.h>
 #include <QEloquent/modelmaker.h>
 #include <QEloquent/result.h>
+#include <QEloquent/collection.h>
 
 #include <QSqlQuery>
 #include <QSqlRecord>
@@ -27,188 +28,42 @@ namespace QEloquent {
  * with automatic relationship loading.
  */
 template<typename Model, typename Maker = ModelMaker<Model>>
-class QueryHelper
+class QueryBuilder : public Queryable<QueryBuilder<Model, ModelMaker<Model>>>
 {
 public:
     /**
      * @brief Constructs a default query helper initialized with model table bindings.
      */
-    QueryHelper() { fixQuery(m_query); }
+    QueryBuilder() : Queryable<QueryBuilder<Model, ModelMaker<Model>>>(m_query) { fixQuery(m_query); }
 
     /**
      * @brief Constructs a query helper wrapping an existing lvalue query.
      * @param query The `Query` configuration object to wrap.
      */
-    QueryHelper(const Query &query) : m_query(query) { fixQuery(m_query); }
+    QueryBuilder(const Query &query) : Queryable<QueryBuilder<Model, ModelMaker<Model>>>(m_query) { m_query = std::move(query); fixQuery(m_query); }
 
     /**
      * @brief Constructs a query helper wrapping an existing rvalue query.
      * @param query The rvalue `Query` configuration object to move from.
      */
-    QueryHelper(Query &&query) : m_query(std::move(query)) {}
-
-    // --- Fluent Query Builder Forwarding ---
-
-    /**
-     * @brief Adds a basic WHERE equality clause to the query.
-     * @param field The database column or property name.
-     * @param value The value to match.
-     * @return QueryHelper& A reference to this query helper for method chaining.
-     */
-    QueryHelper &where(const QString &field, const QVariant &value) { m_query.where(field, value); return *this; }
-
-    /**
-     * @brief Adds a WHERE clause with a custom comparison operator.
-     * @param field The database column or property name.
-     * @param op The comparison operator (e.g., ">", "LIKE", "!=").
-     * @param value The value to compare against.
-     * @return QueryHelper& A reference to this query helper for method chaining.
-     */
-    QueryHelper &where(const QString &field, const QString &op, const QVariant &value) { m_query.where(field, op, value); return *this; }
-
-    /*!
-        Adds a @c WHERE @p field @c IN (@p values) condition to the underlying
-        query and returns a reference to this @c QueryHelper for chaining.
-    */
-    QueryHelper &whereIn(const QString &field, const QVariantList &values) { m_query.where(field, "IN", values); return *this; }
-
-    /**
-     * @brief Adds a raw SQL WHERE expression string to the query.
-     * @param expression The raw SQL condition snippet.
-     * @return QueryHelper& A reference to this query helper for method chaining.
-     */
-    QueryHelper &whereRaw(const QString &expression) { m_query.whereRaw(expression); return *this; }
-
-    /**
-     * @brief Appends an AND WHERE equality clause to the query.
-     * @param field The column name.
-     * @param value The value to match.
-     * @return QueryHelper& A reference to this query helper for method chaining.
-     */
-    QueryHelper &andWhere(const QString &field, const QVariant &value) { m_query.andWhere(field, value); return *this; }
-
-    /**
-     * @brief Appends an AND WHERE clause with a custom operator.
-     * @param field The column name.
-     * @param op The comparison operator.
-     * @param value The value to compare against.
-     * @return QueryHelper& A reference to this query helper for method chaining.
-     */
-    QueryHelper &andWhere(const QString &field, const QString &op, const QVariant &value) { m_query.andWhere(field, op, value); return *this; }
-
-    /**
-     * @brief Appends a raw SQL AND expression to the query.
-     * @param expression The raw SQL expression.
-     * @return QueryHelper& A reference to this query helper for method chaining.
-     */
-    QueryHelper &andWhereRaw(const QString &expression) { m_query.andWhereRaw(expression); return *this; }
-
-    /**
-     * @brief Appends an OR WHERE equality clause to the query.
-     * @param field The column name.
-     * @param value The value to match.
-     * @return QueryHelper& A reference to this query helper for method chaining.
-     */
-    QueryHelper &orWhere(const QString &field, const QVariant &value) { m_query.orWhere(field, value); return *this; }
-
-    /**
-     * @brief Appends an OR WHERE clause with a custom operator.
-     * @param field The column name.
-     * @param op The comparison operator.
-     * @param value The value to compare against.
-     * @return QueryHelper& A reference to this query helper for method chaining.
-     */
-    QueryHelper &orWhere(const QString &field, const QString &op, const QVariant &value) { m_query.orWhere(field, op, value); return *this; }
-
-    /**
-     * @brief Appends a raw SQL OR expression to the query.
-     * @param expression The raw SQL expression.
-     * @return QueryHelper& A reference to this query helper for method chaining.
-     */
-    QueryHelper &orWhereRaw(const QString &expression) { m_query.orWhereRaw(expression); return *this; }
-
-    /**
-     * @brief Adds an INNER JOIN clause to the query.
-     * @param table The target table name to join.
-     * @param first The local or reference column.
-     * @param op The comparison operator (typically "=").
-     * @param second The foreign column to join on.
-     * @return QueryHelper& A reference to this query helper for method chaining.
-     */
-    QueryHelper &innerJoin(const QString &table, const QString &first, const QString &op, const QString &second) {
-        return join(table, first, op, second, "INNER");
-    }
-
-    /**
-     * @brief Adds a customized SQL JOIN clause to the query.
-     * @param table The target table name.
-     * @param first The first column.
-     * @param op The comparison operator.
-     * @param second The second column.
-     * @param type The join type (e.g., "INNER", "LEFT", "RIGHT").
-     * @return QueryHelper& A reference to this query helper for method chaining.
-     */
-    QueryHelper &join(const QString &table, const QString &first, const QString &op, const QString &second, const QString &type = "INNER") {
-        m_query.join(table, first, op, second, type);
-        return *this;
-    }
-
-    /**
-     * @brief Adds a GROUP BY clause to the query.
-     * @param field The column name to group results by.
-     * @return QueryHelper& A reference to this query helper for method chaining.
-     */
-    QueryHelper &groupBy(const QString &field) { m_query.groupBy(field); return *this; }
-
-    /**
-     * @brief Adds an ORDER BY clause to the query.
-     * @param field The column name to sort by.
-     * @param order The sort direction (`Qt::AscendingOrder` or `Qt::DescendingOrder`).
-     * @return QueryHelper& A reference to this query helper for method chaining.
-     */
-    QueryHelper &orderBy(const QString &field, Qt::SortOrder order = Qt::DescendingOrder) { m_query.orderBy(field, order); return *this; }
-
-    /**
-     * @brief Limits the maximum number of records returned by the query.
-     * @param limit The maximum row count.
-     * @return QueryHelper& A reference to this query helper for method chaining.
-     */
-    QueryHelper &limit(int limit) { m_query.limit(limit); return *this; }
-
-    /**
-     * @brief Sets the row offset for result pagination.
-     * @param offset The number of rows to skip.
-     * @return QueryHelper& A reference to this query helper for method chaining.
-     */
-    QueryHelper &offset(int offset) { m_query.offset(offset); return *this; }
-
-    /**
-     * @brief Eager loads a single relation for the model results.
-     * @param relation The name of the relation to load.
-     * @return QueryHelper& A reference to this query helper for method chaining.
-     */
-    QueryHelper &with(const QString &relation) { m_query.with(relation); return *this; }
-
-    /**
-     * @brief Eager loads multiple relations for the model results.
-     * @param relations A string list of relation names to load.
-     * @return QueryHelper& A reference to this query helper for method chaining.
-     */
-    QueryHelper &with(const QStringList &relations) { m_query.with(relations); return *this; }
+    QueryBuilder(Query &&query) : Queryable<QueryBuilder<Model, ModelMaker<Model>>>(m_query) { m_query = std::move(query); fixQuery(m_query); }
 
     /**
      * @brief Allow interactions with soft deleted records.
-     * @return QueryHelper& A reference to this query helper for method chaining.
+     * @return QueryBuilder& A reference to this query helper for method chaining.
      */
-    QueryHelper &trashed() { m_trashed = true; return *this; }
+    QueryBuilder &trashed() { m_trashed = true; return *this; }
+
+    QueryBuilder &select(const QString &field) { m_fields = { field }; return *this; }
+    QueryBuilder &select(const QStringList &fields) { m_fields = fields; return *this; }
 
     // --- Execution & Conversion Operators ---
 
     /**
      * @brief Executes the query and dumps the resulting model collection to debug output.
-     * @return QueryHelper& A reference to this query helper for method chaining.
+     * @return QueryBuilder& A reference to this query helper for method chaining.
      */
-    QueryHelper &dump() {
+    QueryBuilder &dump() {
         auto result = this->get();
         if (result) {
             for (int i(0); i < result->count(); ++i) {
@@ -235,7 +90,7 @@ public:
      */
     Result<int, Error> count() {
         const Query query = prepareGet();
-        const QString statement = QueryBuilder::selectStatement("COUNT(1)", query);
+        const QString statement = QueryGenerator::selectStatement("COUNT(1)", query);
 
         auto result = QueryRunner::exec(statement, query.connectionName());
         if (result)
@@ -286,9 +141,9 @@ public:
      * @brief Paginates the query results based on page number and items per page.
      * @param page The 1-indexed page number.
      * @param itemsPerPage The maximum number of items per page.
-     * @return Result<QList<Model>, Error> A list of models for the requested page, or an Error on failure.
+     * @return Result<Collection<Model>, Error> A list of models for the requested page, or an Error on failure.
      */
-    Result<QList<Model>, Error> paginate(int page = 1, int itemsPerPage = 20) {
+    Result<Collection<Model>, Error> paginate(int page = 1, int itemsPerPage = 20) {
         Query query = prepareGet();
         query.limit(itemsPerPage).offset((page - 1) * itemsPerPage);
         return doGet(query);
@@ -298,8 +153,8 @@ public:
         Returns page @p page (with @p itemsPerPage items per page) of matching
         @c Model instances, or @p defaultValue if @c paginate() fails.
     */
-    QList<Model> paginateOr(const QList<Model> &defaultValue, int page = 1, int itemsPerPage = 20) {
-        Result<QList<Model>, Error> result = paginate(page, itemsPerPage);
+    Collection<Model> paginateOr(const Collection<Model> &defaultValue, int page = 1, int itemsPerPage = 20) {
+        Result<Collection<Model>, Error> result = paginate(page, itemsPerPage);
         return result.value_or(defaultValue);
     }
 
@@ -308,16 +163,16 @@ public:
         @c Model instances, or invokes @p callback and returns its result if
         @c paginate() fails.
     */
-    QList<Model> paginateOr(const std::function<QList<Model>()> &callback, int page = 1, int itemsPerPage = 20) {
-        Result<QList<Model>, Error> result = paginate(page, itemsPerPage);
+    Collection<Model> paginateOr(const std::function<Collection<Model>()> &callback, int page = 1, int itemsPerPage = 20) {
+        Result<Collection<Model>, Error> result = paginate(page, itemsPerPage);
         return (result.has_value() ? result.value() : callback());
     }
 
     /**
      * @brief Executes the query and retrieves all matching model records with eager-loaded relations.
-     * @return Result<QList<Model>, Error> A list of populated model instances on success, or an Error object on failure.
+     * @return Result<Collection<Model>, Error> A list of populated model instances on success, or an Error object on failure.
      */
-    Result<QList<Model>, Error> get() {
+    Result<Collection<Model>, Error> get() {
         Query query = prepareGet();
         return doGet(query);
     }
@@ -326,8 +181,8 @@ public:
         Returns all matching @c Model instances from @c get(), or
         @p defaultValue if @c get() fails.
     */
-    QList<Model> getOr(const QList<Model> &defaultValue) {
-        Result<QList<Model>, Error> result = get();
+    Collection<Model> getOr(const Collection<Model> &defaultValue) {
+        Result<Collection<Model>, Error> result = get();
         return result.value_or(defaultValue);
     }
 
@@ -335,9 +190,20 @@ public:
         Returns all matching @c Model instances from @c get(), or invokes
         @p callback and returns its result if @c get() fails.
     */
-    QList<Model> getOr(const std::function<QList<Model>()> &callback) {
-        Result<QList<Model>, Error> result = get();
+    Collection<Model> getOr(const std::function<Collection<Model>()> &callback) {
+        Result<Collection<Model>, Error> result = get();
         return (result.has_value() ? result.value() : callback());
+    }
+
+    QVariantList pluck(const QString &field) {
+        Result<Collection<Model>, Error> result = get();
+        if (!result.has_value()) return {};
+
+        QVariantList list;
+        std::transform(result->cbegin(), result->cend(), std::back_inserter(list), [&field](const Model &model) {
+            return safeModel(model).field(field);
+        });
+        return list;
     }
 
     /**
@@ -350,7 +216,7 @@ public:
         Query query(m_query);
         if (!m_trashed && metaObject.hasDeletionTimestamp())
             query.where(metaObject.deletionTimestamp().fieldName(), QVariant());
-        const QString statement = QueryBuilder::deleteStatement(query);
+        const QString statement = QueryGenerator::deleteStatement(query);
 
         auto result = QueryRunner::exec(statement, m_query.connectionName());
         if (result)
@@ -371,7 +237,7 @@ public:
     /**
      * @brief Implicit conversion operator to extract a list of Model instances.
      */
-    operator QList<Model>() {
+    operator Collection<Model>() {
         if (!m_executed)
             get();
         return m_models;
@@ -420,16 +286,21 @@ private:
         return query;
     }
 
-    Result<QList<Model>, Error> doGet(Query &query, QString *statement = nullptr) {
+    Result<Collection<Model>, Error> doGet(Query &query, QString *statement = nullptr) {
         const MetaObject metaObject = Maker::metaObject();
 
-        const QString stmt = QueryBuilder::selectStatement(query);
+        QString stmt;
+        if (m_fields.isEmpty())
+            stmt = QueryGenerator::selectStatement(query);
+        else
+            stmt = QueryGenerator::selectStatement(m_fields, query);
+
         if (statement != nullptr)
             *statement = stmt;
 
         auto result = QueryRunner::exec(stmt, m_query.connectionName());
         if (result) {
-            QList<Model> models;
+            Collection<Model> models;
 
             QStringList relations = metaObject.relations() + m_query.relations();
             relations.removeDuplicates();
@@ -451,13 +322,14 @@ private:
     }
 
     Query m_query;
-    QList<Model> m_models;
+    QStringList m_fields;
+    Collection<Model> m_models;
     bool m_trashed = false;
     bool m_executed = false;
 };
 
 template<typename Model, typename Maker>
-inline Query &QueryHelper<Model, Maker>::fixQuery(Query &query)
+inline Query &QueryBuilder<Model, Maker>::fixQuery(Query &query)
 {
     const MetaObject meta = Maker::metaObject();
     return query.connection(meta.connectionName())
@@ -467,4 +339,4 @@ inline Query &QueryHelper<Model, Maker>::fixQuery(Query &query)
 
 } // namespace QEloquent
 
-#endif // QELOQUENT_QUERYHELPER_H
+#endif // QELOQUENT_QUERYBUILDER_H

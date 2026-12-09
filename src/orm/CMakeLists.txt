@@ -2,7 +2,7 @@ target_headers(QEloquent
     PUBLIC
         data.h id.h
         model.h model_a.h smartmodel.h
-        modelhelpers.h modelmaker.h queryhelper.h
+        modelhelpers.h modelmaker.h querybuilder.h
         relation.h relationbuilder.h
     PRIVATE
         model_p.h

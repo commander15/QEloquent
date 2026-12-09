@@ -3,7 +3,7 @@
 
 #include <QEloquent/connection.h>
 #include <QEloquent/migrator.h>
-#include <QEloquent/querybuilder.h>
+#include <QEloquent/querygenerator.h>
 #include <QEloquent/queryrunner.h>
 #include <QEloquent/query.h>
 #include <QEloquent/error.h>
@@ -323,11 +323,11 @@ Migration *Migration::fromScriptContents(const QString &name, const QByteArray &
 Migration *Migration::fromScriptContents(const QString &name, const QByteArray &upScript, const QByteArray &downScript, const QString &connectionName)
 {
     const Callback up = [upScript] {
-        QStringList statements = QueryBuilder::statementsFromScriptContent(upScript);
+        QStringList statements = QueryGenerator::statementsFromScriptContent(upScript);
         Schema::exec(statements);
     };
     const Callback down = [downScript] {
-        QStringList statements = QueryBuilder::statementsFromScriptContent(downScript);
+        QStringList statements = QueryGenerator::statementsFromScriptContent(downScript);
         Schema::exec(statements);
     };
     return create(name, up, down, connectionName);

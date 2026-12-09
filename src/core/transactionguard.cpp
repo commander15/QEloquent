@@ -58,7 +58,7 @@ TransactionGuard::TransactionGuard(const QString &connection)
     , m_commit(false)
 {
     Connection con = Connection::connection(connection);
-    if (con.beginTransaction()) {
+    if (con.isOpen() && con.beginTransaction()) {
         m_started = true;
     } else {
         m_started = false;

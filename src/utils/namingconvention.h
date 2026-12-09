@@ -19,6 +19,9 @@ public:
     /** Virtual destructor */
     virtual ~NamingConvention() = default;
 
+    /** Returns the naming convention's name **/
+    virtual QString conventionName() const = 0;
+
     /** Returns the table name for a given class name */
     virtual QString tableName(const QString &className) const = 0;
     /** Returns the field name for a given property name in a table */
@@ -38,7 +41,13 @@ public:
     virtual QString foreignPropertyName(const QString &primaryPropertyName, const QString &className) const;
 
     /** Retrieves a registered naming convention by name */
-    static NamingConvention *convention(const QString &name = QStringLiteral("Laravel"));
+    static NamingConvention *convention(const QString &name, const QString &defaultName = QString());
+
+    /** Register naming convention, QEloquent takes ownership of the object **/
+    static bool registerConvention(NamingConvention *convention);
+
+    /** Set the default naming convention */
+    static bool setDefault(const QString &name);
 
     static QString pascalFromCamel(const QString &str);
     static QString pascalFromSnake(const QString &str);
@@ -63,6 +72,7 @@ private:
         }
     };
 
+    static QString s_defaultConvention;
     static ConventionList s_conventions;
 };
 

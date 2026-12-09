@@ -16,6 +16,14 @@ template<typename T>
 class Queryable
 {
 public:
+    Queryable(Query &query) : internalQuery(query) {}
+
+    Queryable(const Queryable &o) = default;
+    Queryable(Queryable &&o) = default;
+
+    Queryable &operator=(const Queryable &o) { internalQuery = o.internalQuery; return *this; }
+    Queryable &operator=(Queryable &&o) { internalQuery = o.internalQuery; return *this; }
+
     /*!
         Destroys the @c Queryable instance.
     */
@@ -24,203 +32,163 @@ public:
     /*!
         Returns a copy of the underlying @c Query object.
     */
-    Query query() const { return m_query; }
+    Query query() const { return internalQuery; }
 
-    /*!
-        Adds an equality @c WHERE condition (@p field = @p value) to the query
-        and returns a reference to the derived object for chaining.
-    */
-    T &where(const QString &field, const QVariant &value)
-    {
-        m_query.andWhere(field, "=", value);
-        return static_cast<T &>(*this);
-    }
+    /**
+     * @brief Adds a basic WHERE equality clause to the query.
+     * @param field The database column or property name.
+     * @param value The value to match.
+     * @return T& A reference to this query helper for method chaining.
+     */
+    T &where(const QString &field, const QVariant &value) { internalQuery.where(field, value); return static_cast<T &>(*this); }
 
-    /*!
-        Adds a @c WHERE condition (@p field @p op @p value) to the query and
-        returns a reference to the derived object for chaining.
-    */
-    T &where(const QString &field, const QString &op, const QVariant &value)
-    {
-        return andWhere(field, op, value);
-    }
-
-    /*!
-        Adds a @c WHERE @p field @c IN (@p values) condition to the underlying
-        query and returns a reference to this @c QueryHelper for chaining.
-    */
-    T &whereIn(const QString &field, const QVariantList &values)
-    {
-        return andWhereIn(field, values);
-    }
-
-    /*!
-        Adds a raw SQL @c WHERE @p expression to the query and returns a
-        reference to the derived object for chaining.
-    */
-    T &whereRaw(const QString &expression)
-    {
-        return andWhereRaw(expression);
-    }
-
-    /*!
-        Adds an equality @c AND @c WHERE condition (@p field = @p value) to the
-        query and returns a reference to the derived object for chaining.
-    */
-    T &andWhere(const QString &field, const QVariant &value)
-    {
-        return andWhere(field, "=", value);
-    }
-
-    /*!
-        Adds an @c AND @c WHERE condition (@p field @p op @p value) to the
-        query and returns a reference to the derived object for chaining.
-    */
-    T &andWhere(const QString &field, const QString &op, const QVariant &value)
-    {
-        m_query.andWhere(field, op, value);
-        return static_cast<T &>(*this);
-    }
+    /**
+     * @brief Adds a WHERE clause with a custom comparison operator.
+     * @param field The database column or property name.
+     * @param op The comparison operator (e.g., ">", "LIKE", "!=").
+     * @param value The value to compare against.
+     * @return T& A reference to this query helper for method chaining.
+     */
+    T &where(const QString &field, const QString &op, const QVariant &value) { internalQuery.where(field, op, value); return static_cast<T &>(*this); }
 
     /*!
         Adds a @c WHERE @p field @c IN (@p values) condition to the underlying
-        query and returns a reference to this @c QueryHelper for chaining.
+        query and returns a reference to this @c T for chaining.
     */
-    T &andWhereIn(const QString &field, const QVariantList &values)
-    {
-        m_query.where(field, "IN", values);
+    T &whereIn(const QString &field, const QVariantList &values) { internalQuery.where(field, "IN", values); return static_cast<T &>(*this); }
+
+    /**
+     * @brief Adds a raw SQL WHERE expression string to the query.
+     * @param expression The raw SQL condition snippet.
+     * @return T& A reference to this query helper for method chaining.
+     */
+    T &whereRaw(const QString &expression) { internalQuery.whereRaw(expression); return static_cast<T &>(*this); }
+
+    /**
+     * @brief Appends an AND WHERE equality clause to the query.
+     * @param field The column name.
+     * @param value The value to match.
+     * @return T& A reference to this query helper for method chaining.
+     */
+    T &andWhere(const QString &field, const QVariant &value) { internalQuery.andWhere(field, value); return static_cast<T &>(*this); }
+
+    /**
+     * @brief Appends an AND WHERE clause with a custom operator.
+     * @param field The column name.
+     * @param op The comparison operator.
+     * @param value The value to compare against.
+     * @return T& A reference to this query helper for method chaining.
+     */
+    T &andWhere(const QString &field, const QString &op, const QVariant &value) { internalQuery.andWhere(field, op, value); return static_cast<T &>(*this); }
+
+    /*!
+        Adds a @c WHERE @p field @c IN (@p values) condition to the underlying
+        query and returns a reference to this @c T for chaining.
+    */
+    T &andWhereIn(const QString &field, const QVariantList &values) { internalQuery.where(field, "IN", values); return static_cast<T &>(*this); }
+
+    /**
+     * @brief Appends a raw SQL AND expression to the query.
+     * @param expression The raw SQL expression.
+     * @return T& A reference to this query helper for method chaining.
+     */
+    T &andWhereRaw(const QString &expression) { internalQuery.andWhereRaw(expression); return static_cast<T &>(*this); }
+
+    /**
+     * @brief Appends an OR WHERE equality clause to the query.
+     * @param field The column name.
+     * @param value The value to match.
+     * @return T& A reference to this query helper for method chaining.
+     */
+    T &orWhere(const QString &field, const QVariant &value) { internalQuery.orWhere(field, value); return static_cast<T &>(*this); }
+
+    /**
+     * @brief Appends an OR WHERE clause with a custom operator.
+     * @param field The column name.
+     * @param op The comparison operator.
+     * @param value The value to compare against.
+     * @return T& A reference to this query helper for method chaining.
+     */
+    T &orWhere(const QString &field, const QString &op, const QVariant &value) { internalQuery.orWhere(field, op, value); return static_cast<T &>(*this); }
+
+    /**
+     * @brief Appends a raw SQL OR expression to the query.
+     * @param expression The raw SQL expression.
+     * @return T& A reference to this query helper for method chaining.
+     */
+    T &orWhereRaw(const QString &expression) { internalQuery.orWhereRaw(expression); return static_cast<T &>(*this); }
+
+    /**
+     * @brief Adds an INNER JOIN clause to the query.
+     * @param table The target table name to join.
+     * @param first The local or reference column.
+     * @param op The comparison operator (typically "=").
+     * @param second The foreign column to join on.
+     * @return T& A reference to this query helper for method chaining.
+     */
+    T &innerJoin(const QString &table, const QString &first, const QString &op, const QString &second) {
+        return join(table, first, op, second, "INNER");
+    }
+
+    /**
+     * @brief Adds a customized SQL JOIN clause to the query.
+     * @param table The target table name.
+     * @param first The first column.
+     * @param op The comparison operator.
+     * @param second The second column.
+     * @param type The join type (e.g., "INNER", "LEFT", "RIGHT").
+     * @return T& A reference to this query helper for method chaining.
+     */
+    T &join(const QString &table, const QString &first, const QString &op, const QString &second, const QString &type = "INNER") {
+        internalQuery.join(table, first, op, second, type);
         return static_cast<T &>(*this);
     }
 
-    /*!
-        Adds a raw SQL @c AND @c WHERE @p expression to the query and returns a
-        reference to the derived object for chaining.
-    */
-    T &andWhereRaw(const QString &expression)
-    {
-        m_query.andWhereRaw(expression);
-        return static_cast<T &>(*this);
-    }
+    /**
+     * @brief Adds a GROUP BY clause to the query.
+     * @param field The column name to group results by.
+     * @return T& A reference to this query helper for method chaining.
+     */
+    T &groupBy(const QString &field) { internalQuery.groupBy(field); return static_cast<T &>(*this); }
 
-    /*!
-        Adds an equality @c OR @c WHERE condition (@p field = @p value) to the
-        query and returns a reference to the derived object for chaining.
-    */
-    T &orWhere(const QString &field, const QVariant &value)
-    {
-        return orWhere(field, "=", value);
-    }
+    /**
+     * @brief Adds an ORDER BY clause to the query.
+     * @param field The column name to sort by.
+     * @param order The sort direction (`Qt::AscendingOrder` or `Qt::DescendingOrder`).
+     * @return T& A reference to this query helper for method chaining.
+     */
+    T &orderBy(const QString &field, Qt::SortOrder order = Qt::DescendingOrder) { internalQuery.orderBy(field, order); return static_cast<T &>(*this); }
 
-    /*!
-        Adds an @c OR @c WHERE condition (@p field @p op @p value) to the
-        query and returns a reference to the derived object for chaining.
-    */
-    T &orWhere(const QString &field, const QString &op, const QVariant &value)
-    {
-        m_query.orWhere(field, op, value);
-        return static_cast<T &>(*this);
-    }
+    /**
+     * @brief Limits the maximum number of records returned by the query.
+     * @param limit The maximum row count.
+     * @return T& A reference to this query helper for method chaining.
+     */
+    T &limit(int limit) { internalQuery.limit(limit); return static_cast<T &>(*this); }
 
-    /*!
-        Adds a OR @c WHERE @p field @c IN (@p values) condition to the underlying
-        query and returns a reference to this @c QueryHelper for chaining.
-    */
-    T &orWhereIn(const QString &field, const QVariantList &values)
-    {
-        m_query.orWhere(field, "IN", values);
-        return static_cast<T &>(*this);
-    }
+    /**
+     * @brief Sets the row offset for result pagination.
+     * @param offset The number of rows to skip.
+     * @return T& A reference to this query helper for method chaining.
+     */
+    T &offset(int offset) { internalQuery.offset(offset); return static_cast<T &>(*this); }
 
-    /*!
-        Adds a raw SQL @c OR @c WHERE @p expression to the query and returns a
-        reference to the derived object for chaining.
-    */
-    T &orWhereRaw(const QString &expression)
-    {
-        m_query.orWhereRaw(expression);
-        return static_cast<T &>(*this);
-    }
+    /**
+     * @brief Eager loads a single relation for the model results.
+     * @param relation The name of the relation to load.
+     * @return T& A reference to this query helper for method chaining.
+     */
+    T &with(const QString &relation) { internalQuery.with(relation); return static_cast<T &>(*this); }
 
-    /*!
-        Adds a @c JOIN clause of type @p type on @p table matching @p first
-        @p op @p second, and returns a reference to the derived object for
-        chaining.
-    */
-    T &join(const QString &table,
-            const QString &first,
-            const QString &op,
-            const QString &second,
-            const QString &type = "INNER")
-    {
-        m_query.join(table, first, op, second, type);
-        return static_cast<T &>(*this);
-    }
-
-    /*!
-        Adds a @c GROUP @c BY clause on @p field and returns a reference to the
-        derived object for chaining.
-    */
-    T &groupBy(const QString &field)
-    {
-        m_query.groupBy(field);
-        return static_cast<T &>(*this);
-    }
-
-    /*!
-        Adds an @c ORDER @c BY clause on @p field with sort @p order and
-        returns a reference to the derived object for chaining.
-    */
-    T &orderBy(const QString &field, Qt::SortOrder order = Qt::DescendingOrder)
-    {
-        m_query.orderBy(field, order);
-        return static_cast<T &>(*this);
-    }
-
-    /*!
-        Sets the maximum number of records returned (@c LIMIT @p limit) and
-        returns a reference to the derived object for chaining.
-    */
-    T &limit(int limit)
-    {
-        m_query.limit(limit);
-        return static_cast<T &>(*this);
-    }
-
-    /*!
-        Sets the starting record @c OFFSET and returns a reference to the
-        derived object for chaining.
-    */
-    T &offset(int offset)
-    {
-        m_query.offset(offset);
-        return static_cast<T &>(*this);
-    }
-
-    /*!
-        Registers an eager-loaded @p relation name and returns a reference to
-        the derived object for chaining.
-    */
-    T &with(const QString &relation)
-    {
-        m_query.with(relation);
-        return static_cast<T &>(*this);
-    }
-
-    /*!
-        Registers multiple eager-loaded @p relations and returns a reference to
-        the derived object for chaining.
-    */
-    T &with(const QStringList &relations)
-    {
-        m_query.with(relations);
-        return static_cast<T &>(*this);
-    }
+    /**
+     * @brief Eager loads multiple relations for the model results.
+     * @param relations A string list of relation names to load.
+     * @return T& A reference to this query helper for method chaining.
+     */
+    T &with(const QStringList &relations) { internalQuery.with(relations); return static_cast<T &>(*this); }
 
 protected:
-    /*!
-        Underlying query representation accumulated by builder methods.
-    */
-    Query m_query;
+    Query &internalQuery;
 };
 
 } // namespace QEloquent

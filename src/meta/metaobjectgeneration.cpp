@@ -5,6 +5,7 @@
 
 #include <QEloquent/private/debug_p.h>
 #include <QEloquent/namingconvention.h>
+#include <QEloquent/data.h>
 
 #include <QMetaObject>
 #include <QMetaProperty>
@@ -22,11 +23,11 @@ MetaObject MetaObjectGeneration::generate()
     const QString className = QString(qtMetaObject->className()).section("::", -1);
 
     data = new MetaObjectPrivate();
-    data->namingConvention = info(META_NAMING, "Laravel");
     data->connectionName = info(META_CONNECTION);
     data->metaObject = qtMetaObject;
 
-    NamingConvention *convention = NamingConvention::convention(data->namingConvention);
+    NamingConvention *convention = NamingConvention::convention(info(META_NAMING));
+    data->namingConvention = convention->conventionName();
 
     const QString defaultTableName = convention->tableName(className);
     data->tableName = info(META_TABLE, defaultTableName);
@@ -264,6 +265,11 @@ void MetaObjectGeneration::discoverProperties()
 
         MetaPropertyData *prop = addProperty(property.name(), Type::StandardProperty, options);
         prop->metaProperty = property;
+
+        // Data prop detection
+        const QMetaObject *propMetaObject = options.metaType.metaObject();
+        if (propMetaObject != nullptr)
+            prop->dataProp = propMetaObject->inherits(&AbstractData::staticMetaObject);
 
         potentialDynamicProperties.removeOne(prop->propertyName);
     }

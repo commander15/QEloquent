@@ -2,7 +2,7 @@
 #include "model_p.h"
 
 #include <QEloquent/metaproperty.h>
-#include <QEloquent/querybuilder.h>
+#include <QEloquent/querygenerator.h>
 
 #include <QVariant>
 #include <QDateTime>
@@ -126,7 +126,7 @@ bool Model::isNull(const QString &name) const
 {
     MODEL_DATA(const Model);
     const MetaProperty property = data.metaObject.property(name, MetaObject::ResolveByPropertyName);
-    return (property.isValid() ? property.isNull(this) : isPropertyNull(name));
+    return (property.isValid() ? property.isNull(this) : true);
 }
 
 /*!
@@ -194,7 +194,7 @@ bool Model::exists()
 {
     auto result = exec([this](const Query &query) {
         const MetaProperty primary = data->metaObject.primaryProperty();
-        return QueryBuilder::selectStatement(primary.fieldName(), query);
+        return QueryGenerator::selectStatement(primary.fieldName(), query);
     }, true);
 
     if (result && result->next()) {
@@ -376,7 +376,7 @@ void Model::deserialize(const QList<DataMap> &data, bool all)
 
     for (const MetaProperty &property : std::as_const(properties)) {
         const QString fieldName = property.fieldName();
-        if (map.contains(fieldName))
+        if (map.contains(fieldName) && property.isWritable())
             property.write(this, map.value(fieldName));
     }
 }
@@ -389,18 +389,6 @@ DataMap Model::fullDataMap() const
     DataMap map = data->metaObject.read(this, MetaObject::ResolveByFieldName);
     map.insert(data->dynamicProperties);
     return map;
-}
-
-bool Model::isPropertyNull(const QString &name) const
-{
-    if (data->dynamicProperties.contains(name))
-        return data->dynamicProperties.value(name).isNull();
-
-    if (data->relationData.contains(name))
-        return true; // Relation are always null on this context
-
-    // By default it's not null
-    return false;
 }
 
 /*!
@@ -417,7 +405,7 @@ bool Model::doGet()
     }
 
     auto result = exec([](const Query &query) {
-        return QueryBuilder::selectStatement(query);
+        return QueryGenerator::selectStatement(query);
     }, true);
 
     if (result) {
@@ -453,12 +441,12 @@ bool Model::doInsert()
     DataMap values = data.metaObject.read(
         this,
         MetaProperty::DatabaseField,
-        MetaObject::AllProperties,
+        MetaObject::AllProperties | MetaObject::DirtyPropertiesOnly | MetaObject::NonNullProperiesOnly,
         MetaObject::ResolveByFieldName);
     values.remove(primary.fieldName());
 
     auto result = exec([&values](const Query &query) {
-        return QueryBuilder::insertStatement(values, query);
+        return QueryGenerator::insertStatement(values, query);
     }, false);
 
     if (result) {
@@ -485,12 +473,12 @@ bool Model::doUpdate()
     DataMap values = data.metaObject.read(
         this,
         MetaProperty::DatabaseField,
-        MetaObject::AllProperties,
+        MetaObject::AllProperties | MetaObject::DirtyPropertiesOnly,
         MetaObject::ResolveByFieldName);
     values.remove(primary.fieldName());
 
     auto result = exec([&values](const Query &query) {
-        return QueryBuilder::updateStatement(values, query);
+        return QueryGenerator::updateStatement(values, query);
     }, true);
 
     return (result ? result->numRowsAffected() > 0 : false);
@@ -512,7 +500,7 @@ bool Model::doDelete()
 
         const DataMap values = { { timestamp.fieldName(), now } };
         auto r = exec([&values](const Query &query) {
-            return QueryBuilder::updateStatement(values, query);
+            return QueryGenerator::updateStatement(values, query);
         }, true);
         return (r ? r->numRowsAffected() == 1 : false);
     }
@@ -528,7 +516,7 @@ bool Model::doDelete()
 bool Model::deletePermanently()
 {
     auto result = exec([](const Query &query) {
-        return QueryBuilder::deleteStatement(query);
+        return QueryGenerator::deleteStatement(query);
     }, true);
     return (result ? result->numRowsAffected() > 0 : false);
 }

@@ -1,5 +1,5 @@
-#ifndef QELOQUENT_QUERYBUILDER_H
-#define QELOQUENT_QUERYBUILDER_H
+#ifndef QELOQUENT_QUERYGENERATOR_H
+#define QELOQUENT_QUERYGENERATOR_H
 
 #include <QEloquent/global.h>
 
@@ -11,7 +11,7 @@ class Query;
 class DataMap;
 class Connection;
 
-class QELOQUENT_EXPORT QueryBuilder
+class QELOQUENT_EXPORT QueryGenerator
 {
 public:
     static QString selectStatement(const Query &query);
@@ -43,4 +43,4 @@ public:
 
 } // namespace QEloquent
 
-#endif // QELOQUENT_QUERYBUILDER_H
+#endif // QELOQUENT_QUERYGENERATOR_H

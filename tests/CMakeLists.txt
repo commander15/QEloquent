@@ -10,6 +10,7 @@ set(TEST_DATA ${PROJECT_SOURCE_DIR}/testdata)
 
 # Get Google Test
 set(BUILD_GMOCK OFF)
+set(INSTALL_GTEST OFF)
 include(FetchContent)
 
 FetchContent_Declare(GTest
@@ -30,6 +31,7 @@ qt_add_executable(QEloquentTest
     models/invalidmodels.h models/invalidmodels.cpp
     models/simplemodels.h models/simplemodels.cpp
     models/complexmodels.h models/complexmodels.cpp
+    connection.cpp
     metadata.h metadata.cpp
     querygenerator.h querygenerator.cpp
     serialization.h serialization.cpp

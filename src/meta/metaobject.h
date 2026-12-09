@@ -35,6 +35,8 @@ public:
         DynamicProperties = 0x2,
         AppendedProperties = 0x4,
         RelationProperties = 0x8,
+        DirtyPropertiesOnly = 0x16,
+        NonNullProperiesOnly = 0x32,
         AllProperties = StandardProperties | DynamicProperties | AppendedProperties | RelationProperties
     };
     Q_DECLARE_FLAGS(PropertyFilters, PropertyFilterFlag)

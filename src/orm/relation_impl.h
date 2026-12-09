@@ -3,7 +3,7 @@
 
 #include <QEloquent/private/relation_p.h>
 #include <QEloquent/namingconvention.h>
-#include <QEloquent/queryhelper.h>
+#include <QEloquent/querybuilder.h>
 
 namespace QEloquent {
 
@@ -52,7 +52,7 @@ public:
 
     bool doGet() override
     {
-        QueryHelper<RelatedModel> q;
+        QueryBuilder<RelatedModel> q(*this->query);
         q.where(foreignKey, this->parentField(localKey));
         if (!this->multiple()) q.limit(1);
 
@@ -120,7 +120,7 @@ public:
 
         const MetaObject through = MetaObject::from<ThroughModel>();
 
-        QueryHelper<RelatedModel> q;
+        QueryBuilder<RelatedModel> q(*this->query);
         q.join(through.tableName(),
                this->relatedObject.tableName() + "." + throughForeignKey,
                "=",
@@ -164,7 +164,7 @@ public:
 
     bool doGet() override
     {
-        QueryHelper<RelatedModel> q;
+        QueryBuilder<RelatedModel> q(*this->query);
         q.where(ownerKey, this->parentField(foreignKey));
 
         auto result = q.get();
@@ -214,7 +214,7 @@ public:
         // INNER JOIN pivot ON related.related_key = pivot.related_pivot_key
         // WHERE pivot.foreign_pivot_key = parent.parent_key
         
-        QueryHelper<RelatedModel> q;
+        QueryBuilder<RelatedModel> q(*this->query);
         q.join(table, 
                this->relatedObject.tableName() + "." + relatedKey,
                "=", 
@@ -275,7 +275,7 @@ public:
         // INNER JOIN pivot ON related.related_key = pivot.related_pivot_key
         // WHERE pivot.foreign_pivot_key = parent.parent_key
         
-        QueryHelper<RelatedModel> q;
+        QueryBuilder<RelatedModel> q(*this->query);
         q.join(table, 
                this->relatedObject.tableName() + "." + relatedKey,
                "=", 

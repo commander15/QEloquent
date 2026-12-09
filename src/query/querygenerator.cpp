@@ -1,4 +1,4 @@
-#include "querybuilder.h"
+#include "querygenerator.h"
 
 #include <QEloquent/query.h>
 #include <QEloquent/connection.h>
@@ -13,10 +13,10 @@
 namespace QEloquent {
 
 /*!
-    \class QEloquent::QueryBuilder
+    \class QEloquent::QueryGenerator
     \brief Builds SQL statements and parses SQL scripts using a connection's Driver.
 
-    QueryBuilder translates Query definitions, DataMap records, TableBlueprint
+    QueryGenerator translates Query definitions, DataMap records, TableBlueprint
     schemas, and identifier/value formatting requests into SQL strings tailored to
     the active Driver. It also provides helpers for splitting multi-statement SQL
     scripts from files, QIODevice instances, or raw UTF-8 byte arrays.
@@ -27,7 +27,7 @@ namespace QEloquent {
 
     Returns an empty @c QString if @p query has no valid @c Driver.
 */
-QString QueryBuilder::selectStatement(const Query &query)
+QString QueryGenerator::selectStatement(const Query &query)
 {
     return selectStatement(QStringLiteral("*"), query);
 }
@@ -39,7 +39,7 @@ QString QueryBuilder::selectStatement(const Query &query)
     otherwise appends an @c AS alias using the query's @c Driver. Returns an
     empty @c QString if no driver is available.
 */
-QString QueryBuilder::selectStatement(const QList<QPair<QString, QString>> &fields, const Query &query)
+QString QueryGenerator::selectStatement(const QList<QPair<QString, QString>> &fields, const Query &query)
 {
     const Driver *driver = query.connection().driver();
     if (driver == nullptr) return QString();
@@ -60,7 +60,7 @@ QString QueryBuilder::selectStatement(const QList<QPair<QString, QString>> &fiel
 
     Returns an empty @c QString if no driver is available.
 */
-QString QueryBuilder::selectStatement(const QStringList fields, const Query &query)
+QString QueryGenerator::selectStatement(const QStringList fields, const Query &query)
 {
     const Driver *driver = query.connection().driver();
     if (driver == nullptr) return QString();
@@ -79,7 +79,7 @@ QString QueryBuilder::selectStatement(const QStringList fields, const Query &que
     serialized query clauses (such as joins, conditions, ordering, or limits).
     Returns an empty @c QString if no driver is available.
 */
-QString QueryBuilder::selectStatement(const QString fields, const Query &query)
+QString QueryGenerator::selectStatement(const QString fields, const Query &query)
 {
     const Driver *driver = query.connection().driver();
     if (driver == nullptr) return QString();
@@ -97,7 +97,7 @@ QString QueryBuilder::selectStatement(const QString fields, const Query &query)
     Escapes column names and formats bound values according to the query's
     @c Driver. Returns an empty @c QString if no driver is available.
 */
-QString QueryBuilder::insertStatement(const DataMap &data, const Query &query)
+QString QueryGenerator::insertStatement(const DataMap &data, const Query &query)
 {
     const Driver *driver = query.connection().driver();
     if (driver == nullptr) return QString();
@@ -121,7 +121,7 @@ QString QueryBuilder::insertStatement(const DataMap &data, const Query &query)
     @c WHERE clause when @p query specifies conditions. Returns an empty
     @c QString if no driver is available.
 */
-QString QueryBuilder::updateStatement(const DataMap &data, const Query &query)
+QString QueryGenerator::updateStatement(const DataMap &data, const Query &query)
 {
     const Driver *driver = query.connection().driver();
     if (driver == nullptr) return QString();
@@ -148,7 +148,7 @@ QString QueryBuilder::updateStatement(const DataMap &data, const Query &query)
 
     Returns an empty @c QString if no driver is available.
 */
-QString QueryBuilder::deleteStatement(const Query &query)
+QString QueryGenerator::deleteStatement(const Query &query)
 {
     const Driver *driver = query.connection().driver();
     if (driver == nullptr) return QString();
@@ -167,7 +167,7 @@ QString QueryBuilder::deleteStatement(const Query &query)
 
     Returns an empty @c QStringList if @p connection has no valid @c Driver.
 */
-QStringList QueryBuilder::createTableStatements(const TableBlueprint &blueprint, const Connection &connection)
+QStringList QueryGenerator::createTableStatements(const TableBlueprint &blueprint, const Connection &connection)
 {
     const Driver *driver = connection.driver();
     if (driver == nullptr) return QStringList();
@@ -180,7 +180,7 @@ QStringList QueryBuilder::createTableStatements(const TableBlueprint &blueprint,
 
     Returns an empty @c QStringList if @p connection has no valid @c Driver.
 */
-QStringList QueryBuilder::alterTableStatements(const TableBlueprint &blueprint, const Connection &connection)
+QStringList QueryGenerator::alterTableStatements(const TableBlueprint &blueprint, const Connection &connection)
 {
     const Driver *driver = connection.driver();
     if (driver == nullptr) return QStringList();
@@ -194,7 +194,7 @@ QStringList QueryBuilder::alterTableStatements(const TableBlueprint &blueprint, 
 
     Falls back to returning @p name unchanged when no driver is present.
 */
-QString QueryBuilder::escapeFieldName(const QString &name, const Connection &connection)
+QString QueryGenerator::escapeFieldName(const QString &name, const Connection &connection)
 {
     const Driver *driver = connection.driver();
     return (driver == nullptr ? name : driver->escapeFieldName(name));
@@ -205,7 +205,7 @@ QString QueryBuilder::escapeFieldName(const QString &name, const Connection &con
 
     Falls back to returning @p name unchanged when no driver is present.
 */
-QString QueryBuilder::escapeTableName(const QString &name, const Connection &connection)
+QString QueryGenerator::escapeTableName(const QString &name, const Connection &connection)
 {
     const Driver *driver = connection.driver();
     return (driver == nullptr ? name : driver->escapeTableName(name));
@@ -216,7 +216,7 @@ QString QueryBuilder::escapeTableName(const QString &name, const Connection &con
 
     Falls back to @c value.toString() when no driver is present.
 */
-QString QueryBuilder::formatValue(const QVariant &value, const Connection &connection)
+QString QueryGenerator::formatValue(const QVariant &value, const Connection &connection)
 {
     const Driver *driver = connection.driver();
     return (driver == nullptr ? value.toString() : driver->formatValue(value));
@@ -228,7 +228,7 @@ QString QueryBuilder::formatValue(const QVariant &value, const Connection &conne
 
     Falls back to the original @p value.toString() when no driver is present.
 */
-QString QueryBuilder::formatValue(const QVariant &value, const QMetaType &type, const Connection &connection)
+QString QueryGenerator::formatValue(const QVariant &value, const QMetaType &type, const Connection &connection)
 {
     QVariant val(value);
     val.convert(type);
@@ -242,7 +242,7 @@ QString QueryBuilder::formatValue(const QVariant &value, const QMetaType &type, 
 
     Returns an empty @c QStringList if the file cannot be opened for reading.
 */
-QStringList QueryBuilder::statementsFromScriptFile(const QString &fileName)
+QStringList QueryGenerator::statementsFromScriptFile(const QString &fileName)
 {
     QFile file(fileName);
     if (file.open(QIODevice::ReadOnly | QIODevice::Text))
@@ -256,7 +256,7 @@ QStringList QueryBuilder::statementsFromScriptFile(const QString &fileName)
 
     Returns an empty @c QStringList if @p device is not readable.
 */
-QStringList QueryBuilder::statementsFromScriptDevice(QIODevice *device)
+QStringList QueryGenerator::statementsFromScriptDevice(QIODevice *device)
 {
     if (device->isReadable())
         return statementsFromScriptContent(device->readAll());
@@ -272,7 +272,7 @@ QStringList QueryBuilder::statementsFromScriptDevice(QIODevice *device)
     current delimiter, and returns any trailing non-empty statement if no
     statements were delimited.
 */
-QStringList QueryBuilder::statementsFromScriptContent(const QByteArray &content)
+QStringList QueryGenerator::statementsFromScriptContent(const QByteArray &content)
 {
     QStringList statements;
     QStringList input = QString::fromUtf8(content.trimmed()).split('\n');

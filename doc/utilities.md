@@ -20,7 +20,8 @@ if (result) {
 
 The @ref QEloquent::NamingConvention class manages the translation between your C++ code and your database schema.
 
-- **LaravelConvention (Default)**: Follows Laravel/Eloquent conventions (pluralized tables, `id` primary keys, `model_id` foreign keys).
+- **Laravel Convention (Default)**: Follows Laravel/Eloquent conventions (pluralized tables, `id` primary keys, `model_id` foreign keys).
+- **One One Convention**: Near exact matching, property names = field names, table name is class name pluralized and more (pluralized tables, `id` primary keys, `model_id` foreign keys).
 - **Custom Conventions**: You can implement your own `NamingConvention` subclass to match existing legacy databases.
 
 ```cpp

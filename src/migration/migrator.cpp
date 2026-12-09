@@ -4,7 +4,7 @@
 #include <QEloquent/migration.h>
 #include <QEloquent/error.h>
 #include <QEloquent/query.h>
-#include <QEloquent/querybuilder.h>
+#include <QEloquent/querygenerator.h>
 #include <QEloquent/queryrunner.h>
 #include <QEloquent/connection.h>
 #include <QEloquent/datamap.h>

@@ -64,18 +64,6 @@ bool MetaProperty::hasAttribute(PropertyAttributeFlag flag) const
     return data->attributes.testFlag(flag);
 }
 
-bool MetaProperty::isNull(const Model *model) const
-{
-    if (model == nullptr)
-        return true;
-
-    const AbstractData *d = AbstractData::fromVariant(readRaw(model));
-    if (d != nullptr)
-        return d->isNull();
-
-    return model->isPropertyNull(data->propertyName);
-}
-
 MetaProperty::PropertyAttributes MetaProperty::attributes() const
 {
     return data->attributes;
@@ -86,11 +74,37 @@ MetaProperty::PropertyType MetaProperty::propertyType() const
     return data->propertyType;
 }
 
+bool MetaProperty::isDirty(const Model *model) const
+{
+    if (model == nullptr)
+        return false;
+
+    const QVariant raw = readRaw(model);
+    const AbstractData *d = AbstractData::fromVariant(raw);
+    if (d != nullptr)
+        return d->isDirty();
+
+    return true;
+}
+
+bool MetaProperty::isNull(const Model *model) const
+{
+    if (model == nullptr)
+        return true;
+
+    const QVariant raw = readRaw(model);
+    if (raw.isNull())
+        return true;
+
+    const AbstractData *d = AbstractData::fromVariant(raw);
+    if (d != nullptr)
+        return d->isNull();
+
+    return false;
+}
+
 QVariant MetaProperty::read(const Model *model) const
 {
-    if (model->isPropertyNull(data->propertyName))
-        return QVariant();
-
     QVariant value = readRaw(model);
 
     const AbstractData *d = AbstractData::fromVariant(value);
@@ -105,23 +119,38 @@ bool MetaProperty::write(Model *model, const QVariant &value) const
     if (model == nullptr)
         return false;
 
-    QVariant val = value;
+    auto fixValue = [this](const QVariant &value) {
+        // When parsing datetime from string, we consider it as UTC time
+        if (matchTypes<QDateTime, QString>(value)) {
+            const QString str = value.toString();
+            if (str.isEmpty())
+                return QVariant();
 
-    // Force UTC on datetime
-    if (!val.isNull() && data->metaType == QMetaType::fromType<QDateTime>()) {
-        QDateTime timestamp = val.toDateTime();
-        if (timestamp.timeZone() != QTimeZone::utc()) {
-            timestamp.setTimeZone(QTimeZone::utc());
-            val = timestamp;
+            QDateTime time = QDateTime::fromString(str, Qt::ISODate);
+            time.setTimeZone(QTimeZone::utc());
+            return QVariant(time);
         }
-    }
 
-    QVariant raw = readRaw(model);
-    AbstractData *d = AbstractData::fromVariant(raw);
-    if (d != nullptr) {
-        if (!d->setValue(val))
+        return value;
+    };
+
+    QVariant val;
+
+    if (data->dataProp) {
+        if (AbstractData::inside(value))
+            return writeRaw(model, value);
+
+        val = QVariant(data->metaType);
+        AbstractData *d = AbstractData::fromVariant(val);
+        if (d == nullptr)
             return false;
-        val = raw;
+
+        if (value.isNull())
+            d->clear();
+        else if (!d->setValue(fixValue(value)))
+            return false;
+    } else {
+        val = fixValue(value);
     }
 
     return writeRaw(model, val);
@@ -129,8 +158,11 @@ bool MetaProperty::write(Model *model, const QVariant &value) const
 
 bool MetaProperty::generate(Model *model, bool overwrite) const
 {
-    QVariant data = readRaw(model);
-    AbstractData *d = AbstractData::fromVariant(data);
+    if (model == nullptr)
+        return false;
+
+    QVariant raw = readRaw(model);
+    AbstractData *d = AbstractData::fromVariant(raw);
 
     if (d == nullptr)
         return false;
@@ -139,13 +171,18 @@ bool MetaProperty::generate(Model *model, bool overwrite) const
         return true;
 
     const DataContext context = {
-        .connectionName = model->connection().name()
+        .connectionName = model->metaObject().connectionName()
     };
 
     if (!d->generate(context))
         return false;
 
-    return writeRaw(model, data);
+    return writeRaw(model, raw);
+}
+
+bool MetaProperty::isWritable() const
+{
+    return data->isWritable();
 }
 
 bool MetaProperty::isValid() const
@@ -191,7 +228,10 @@ bool MetaProperty::writeRaw(Model *model, const QVariant &value) const
         return false;
 
     if (data->propertyType == StandardProperty && data->metaProperty.isValid()) {
-        return data->metaProperty.writeOnGadget(model, value);
+        if (value.isNull() && data->metaProperty.isResettable())
+            return data->metaProperty.resetOnGadget(model);
+        else
+            return data->metaProperty.writeOnGadget(model, value);
     }
 
     if (data->propertyType == DynamicProperty) {

@@ -14,7 +14,7 @@ class Product : public SimpleProduct, public QEloquent::ModelHelpers<Product>
     Q_GADGET
     Q_CLASSINFO("orm:with+", "stock")
     Q_CLASSINFO("orm:append+", "fullDescription, priced")
-    QELOQUENT_HELPERS(Product)
+    QELOQUENT_MODEL_HELPERS(Product)
 
 public:
     Product();
@@ -29,7 +29,7 @@ public:
 class Stock : public SimpleStock, public QEloquent::ModelHelpers<Stock>
 {
     Q_GADGET
-    QELOQUENT_HELPERS(Stock)
+    QELOQUENT_MODEL_HELPERS(Stock)
 
 public:
     Stock();
@@ -41,7 +41,7 @@ class Category : public SimpleCategory, public QEloquent::ModelHelpers<Category>
 {
     Q_GADGET
     Q_CLASSINFO("orm:append+", "productCount")
-    QELOQUENT_HELPERS(Category)
+    QELOQUENT_MODEL_HELPERS(Category)
 
 public:
     Category();

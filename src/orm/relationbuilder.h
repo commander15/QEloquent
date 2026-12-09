@@ -15,6 +15,7 @@ class RelationData;
 class RelationBuilderData : public QSharedData
 {
 public:
+    Query query;
     std::source_location location;
     const Model *parent = nullptr;
     std::function<RelationData *()> callback = nullptr;
@@ -35,7 +36,7 @@ public:
     }
 
 private:
-    RelationBuilder(RelationBuilderData *d) : data(d) {}
+    RelationBuilder(RelationBuilderData *d) : Queryable<RelationBuilder>(d->query), data(d) {}
 
     QSharedDataPointer<RelationBuilderData> data;
 

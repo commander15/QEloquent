@@ -12,8 +12,6 @@ namespace QEloquent {
 
 class QELOQUENT_EXPORT ID : public AbstractData
 {
-    Q_GADGET
-
 public:
     enum IDType {
         IntegerID,
@@ -58,6 +56,8 @@ public:
     IDType idType() const;
     QMetaType metaType() const override;
 
+    ID *clone() const override { return new ID(*this); }
+
     operator qint64() const { return integer(); }
     operator QString() const { return string(); }
     operator QUuid() const { return uuid(); }
@@ -68,6 +68,7 @@ public:
 
 private:
     QVariant m_value;
+    bool m_dirty;
     IDType m_type;
 };
 
@@ -78,22 +79,22 @@ Q_DECLARE_METATYPE(QEloquent::ID)
 inline bool operator==(qint64 n, const QEloquent::ID &o)
 { return (o.isInteger() ? n == o.integer() : false); }
 
-inline bool operator!=(qint64 n, const QEloquent::ID &o)
-{ return !operator==(n, o); }
+inline bool operator==(const QEloquent::ID &o, qint64 n)
+{ return (o.isInteger() ? n == o.integer() : false); }
 
 inline bool operator==(const QString &str, const QEloquent::ID &o)
 { return (o.isString() ? str == o.string() : false); }
 
-inline bool operator!=(const QString &str, const QEloquent::ID &o)
-{ return !operator==(str, o); }
+inline bool operator==(const QEloquent::ID &o, const QString &str)
+{ return (o.isString() ? str == o.string() : false); }
 
 inline bool operator==(const QUuid &uuid, const QEloquent::ID &o)
 { return (o.isUuid() ? uuid == o.uuid() : false); }
 
-inline bool operator!=(const QUuid &uuid, const QEloquent::ID &o)
-{ return !operator==(uuid, o); }
+inline bool operator==(const QEloquent::ID &o, const QUuid &uuid)
+{ return (o.isUuid() ? uuid == o.uuid() : false); }
 
 inline QDebug operator<<(QDebug d, const QEloquent::ID &o)
-{ if (o.isInteger()) d << o.integer(); else d << o.string(); return d; }
+{ o.dump("QEloquent::ID", d); return d; }
 
 #endif // QELOQUENT_ID_H

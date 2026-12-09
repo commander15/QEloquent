@@ -8,8 +8,6 @@
 #include <QEloquent/metaobject.h>
 #include <QEloquent/relationbuilder.h>
 
-#include <source_location>
-
 namespace QEloquent {
 
 class Query;
@@ -41,11 +39,11 @@ public:
     MetaObject primaryObject;
     MetaObject relatedObject;
     Model *parent = nullptr;
-    Query query;
+    Query *query = nullptr;
 
     bool isLoaded = false;
 
-    static QExplicitlySharedDataPointer<RelationData> create(const Query &query, const RelationBuilderData *builder);
+    static QExplicitlySharedDataPointer<RelationData> create(Query &query, const RelationBuilderData *builder);
 
 protected:
     // No need for full CRUD for now, insert/update not handled separately

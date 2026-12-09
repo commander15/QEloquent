@@ -30,6 +30,7 @@ class SmartTestModel : public QEloquent::SmartModel
 {
     Q_GADGET
     Q_PROPERTY(QEloquent::Timestamp testedAt MEMBER testedAt)
+    Q_CLASSINFO("orm:table", "Products")
     Q_CLASSINFO("generated", "testedAt")
 
 public:

@@ -33,6 +33,8 @@ public:
 #endif
     {}
 
+    QString currentTimestamp() const override;
+
 #ifdef QELOQUENT_MIGRATIONS_SUPPORT
     SchemaGrammar *schemaGrammar() const override
     { return &m_grammar; }

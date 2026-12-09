@@ -16,7 +16,8 @@ namespace QEloquent {
  * @brief Constructs a default ID instance initialized as an IntegerID.
  */
 ID::ID()
-    : m_type(IntegerID)
+    : m_dirty(false)
+    , m_type(IntegerID)
 {
 }
 
@@ -27,6 +28,7 @@ ID::ID()
  */
 ID::ID(const QVariant &value, IDType type)
     : m_value(value)
+    , m_dirty(false)
     , m_type(type)
 {
 }
@@ -61,6 +63,7 @@ ID &ID::operator=(const ID &other)
         return *this;
 
     m_value = other.m_value;
+    m_dirty = other.m_dirty;
     m_type = other.m_type;
     return *this;
 }
@@ -76,6 +79,7 @@ ID &ID::operator=(ID &&other)
         return *this;
 
     m_value.swap(other.m_value);
+    qSwap(m_dirty, other.m_dirty);
     qSwap(m_type, other.m_type);
     return *this;
 }
@@ -188,6 +192,7 @@ bool ID::setValue(qint64 id)
 {
     if (m_type != IntegerID) return false;
 
+    m_dirty = (m_value != id);
     m_value = id;
     return true;
 }
@@ -206,6 +211,7 @@ bool ID::setValue(const QString &id)
         if (uuid.isNull()) return false;
     }
 
+    m_dirty = (m_value != id);
     m_value = id;
     return true;
 }
@@ -220,17 +226,21 @@ bool ID::setValue(const QUuid &id)
     if (m_type != UuidID) return false;
 
     if (id.isNull()) {
+        m_dirty = (m_value != QVariant());
         m_value = QVariant();
         return false;
     }
 
-    m_value = id.toString(QUuid::WithoutBraces);
+    const QString uuid = id.toString(QUuid::WithoutBraces);
+    m_dirty = (m_value != uuid);
+    m_value = uuid;
     return true;
 }
 
 bool ID::setValue(const QVariant &id)
 {
     if (id.isNull()) {
+        m_dirty = (m_value != id);
         m_value = id;
         return true;
     }
@@ -249,6 +259,7 @@ bool ID::setValue(const QVariant &id)
 
 void ID::clear()
 {
+    m_dirty = (m_value != QVariant());
     m_value = QVariant();
 }
 

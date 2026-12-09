@@ -5,6 +5,7 @@ target_headers(QEloquent
         namingconvention.h
         listproxy.h itemproxy.h
         datamap.h
+        collection.h
     PRIVATE
         namingconvention_p.h
 )

@@ -1,6 +1,6 @@
 #include "mytest.h"
 
-#include <QEloquent/querybuilder.h>
+#include <QEloquent/querygenerator.h>
 #include <QEloquent/queryrunner.h>
 
 #include <QSqlDatabase>
@@ -92,7 +92,7 @@ QEloquent::Result<int, QSqlError> MyTest::migrateAndSeed()
 Result<int, QSqlError> MyTest::exec(const QString &sqlFileName)
 {
     const QByteArray fileContent = readFile(sqlFileName);
-    const QStringList statements = QEloquent::QueryBuilder::statementsFromScriptContent(fileContent);
+    const QStringList statements = QEloquent::QueryGenerator::statementsFromScriptContent(fileContent);
 
     for (const QString &statement : statements) {
         auto result = QEloquent::QueryRunner::exec(statement, connection);

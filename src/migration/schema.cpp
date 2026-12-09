@@ -1,6 +1,6 @@
 #include "schema.h"
 
-#include <QEloquent/querybuilder.h>
+#include <QEloquent/querygenerator.h>
 #include <QEloquent/queryrunner.h>
 #include <QEloquent/connection.h>
 #include <QEloquent/driver.h>
@@ -57,7 +57,7 @@ void Schema::create(const QString &table, const BlueprintCallback &callback)
 {
     TableBlueprint blueprint = TableBlueprint::create(table, true, connectionName());
     callback(blueprint);
-    const QStringList statements = QueryBuilder::createTableStatements(blueprint, connection());
+    const QStringList statements = QueryGenerator::createTableStatements(blueprint, connection());
     exec(statements);
 }
 
@@ -71,7 +71,7 @@ void Schema::table(const QString &table, const BlueprintCallback &callback)
 {
     TableBlueprint blueprint = TableBlueprint::create(table, false, connectionName());
     callback(blueprint);
-    const QStringList statements = QueryBuilder::alterTableStatements(blueprint, connection());
+    const QStringList statements = QueryGenerator::alterTableStatements(blueprint, connection());
     exec(statements);
 }
 

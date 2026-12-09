@@ -76,3 +76,15 @@ TEST_F(SmartModel, uuidGenerationSucceed)
     t = test.testedAt;
     ASSERT_TRUE(t->isValid());
 }
+
+TEST_F(SmartModel, collectionTest)
+{
+    ASSERT_TRUE(migrateAndSeed());
+    using QEloquent::Collection;
+
+    QEloquent::QueryBuilder<SmartProduct> q;
+
+    Collection<SmartProduct> collection = q.get().value_or(Collection<SmartProduct>());
+    ASSERT_GE(collection.size(), 1);
+    ASSERT_TRUE(collection.find(1).exists());
+}

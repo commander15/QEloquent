@@ -19,7 +19,7 @@ public:
         apple.description = "Fresh red apple";
         apple.price = 0.5;
         apple.barcode = "1234567890123";
-        apple.createdAt = QDateTime::currentDateTime();
+        apple.createdAt = QDateTime::currentDateTimeUtc();
         apple.setProperty("categoryId", 1);
 
         if (alter) alter(apple);
@@ -33,7 +33,7 @@ public:
         banana.description = "Organic banana";
         banana.price = 0.3;
         banana.barcode = "2234567890123";
-        banana.createdAt = QDateTime::currentDateTime();
+        banana.createdAt = QDateTime::currentDateTimeUtc();
         banana.setProperty("categoryId", 1);
 
         if (alter) alter(banana);
@@ -47,7 +47,7 @@ public:
         milk.description = "1L whole milk";
         milk.price = 1.2;
         milk.barcode = "3234567890123";
-        milk.createdAt = QDateTime::currentDateTime();
+        milk.createdAt = QDateTime::currentDateTimeUtc();
         milk.setProperty("categoryId", 2);
 
         if (alter) alter(milk);

@@ -264,7 +264,18 @@ DataMap MetaObject::read(const Model *model,
                          PropertyFilters filters,
                          PropertyNameResolution resolution) const
 {
-    const QList<MetaProperty> properties = this->properties(attributes, filters);
+    QList<MetaProperty> properties = this->properties(attributes, filters);
+    if (filters.testFlag(DirtyPropertiesOnly) || filters.testFlag(NonNullProperiesOnly))
+        properties.removeIf([&filters, &model](const MetaProperty &prop) {
+            if (filters.testFlag(DirtyPropertiesOnly) && !prop.isDirty(model))
+                return true;
+
+            if (filters.testFlag(NonNullProperiesOnly) && prop.isNull(model))
+                return true;
+
+            return false;
+        });
+
     return read(model, properties, resolution);
 }
 

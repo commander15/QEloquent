@@ -15,7 +15,7 @@ QString RelationData::serializationContext() const
     return parent->serializationContext() + '.' + name;
 }
 
-QExplicitlySharedDataPointer<RelationData> RelationData::create(const Query &query, const RelationBuilderData *builder)
+QExplicitlySharedDataPointer<RelationData> RelationData::create(Query &query, const RelationBuilderData *builder)
 {
     QString name(builder->location.function_name());
 
@@ -39,7 +39,7 @@ QExplicitlySharedDataPointer<RelationData> RelationData::create(const Query &que
         p->name = name;
         p->parent = pa;
         p->primaryObject = pa->metaObject();
-        p->query = query;
+        p->query = &query;
         p->init(d->metaObject.namingConvention());
         d->relationData.insert(name, p);
         return p;

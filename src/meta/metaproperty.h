@@ -3,6 +3,7 @@
 
 #include <QEloquent/global.h>
 
+#include <QVariant>
 #include <QSharedDataPointer>
 
 class QMetaProperty;
@@ -55,6 +56,7 @@ public:
 
     PropertyType propertyType() const;
 
+    bool isDirty(const Model *model) const;
     bool isNull(const Model *model) const;
     QVariant read(const Model *model) const;
     bool write(Model *model, const QVariant &value) const;
@@ -70,6 +72,20 @@ private:
 
     QVariant readRaw(const Model *model) const;
     bool writeRaw(Model *model, const QVariant &value) const;
+
+    template<typename PropType, typename ValType>
+    bool matchTypes(const QVariant &val) const
+    {
+        const QMetaType propType = this->metaType();
+        if (!propType.isValid() || propType != QMetaType::fromType<PropType>())
+            return false;
+
+        const QMetaType valType = val.metaType();
+        if (!valType.isValid() || valType != QMetaType::fromType<ValType>())
+            return false;
+
+        return true;
+    }
 
     QExplicitlySharedDataPointer<MetaPropertyData> data;
 

@@ -90,6 +90,14 @@ QVariant AbstractData::generateValue(const DataContext &context) const
 }
 
 /**
+ * Returns @c true if the field has been modified since initialization or last sync.
+ */
+bool AbstractData::isDirty() const
+{
+    return true;
+}
+
+/**
  * Returns @c true if the field currently represents SQL @c NULL.
  */
 bool AbstractData::isNull() const
@@ -97,12 +105,20 @@ bool AbstractData::isNull() const
     return value().isNull();
 }
 
-/**
- * Returns @c true if the field has been modified since initialization or last sync.
- */
-bool AbstractData::isDirty() const
+QVariant AbstractData::cloneInVariant() const
 {
-    return true;
+    QScopedPointer<AbstractData> c(clone());
+    return QVariant(metaType(), c.get());
+}
+
+void AbstractData::dump(const QString &label, QDebug d) const
+{
+    const char *typeName = metaType().name();
+    d.noquote().nospace() << label << "("
+                          << value().toString() << ", "
+                          << (typeName ? typeName : "<unknown>")
+                          << ")";
+    d.resetFormat();
 }
 
 /**
@@ -112,15 +128,15 @@ bool AbstractData::isDirty() const
  */
 bool AbstractData::inside(const QVariant &var)
 {
+    if (!var.isValid())
+        return false;
+
     const QMetaObject *meta = var.metaType().metaObject();
 
     if (meta == nullptr)
         return false;
 
-    if (!meta->inherits(&AbstractData::staticMetaObject))
-        return false;
-
-    return true;
+    return meta->inherits(&AbstractData::staticMetaObject);
 }
 
 /**

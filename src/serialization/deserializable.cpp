@@ -133,7 +133,7 @@ void Deserializable::fill(const QList<QSqlRecord> &records)
     for (const QSqlRecord &record : records) {
         DataMap map;
         for (int i = 0; i < record.count(); ++i)
-            map.insert(record.fieldName(i), record.value(i));
+            map.insert(record.fieldName(i), record.isNull(i) ? QVariant() : record.value(i));
         maps.append(map);
     }
     deserialize(maps, true);

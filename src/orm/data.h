@@ -7,15 +7,15 @@
 #include <QVariant>
 #include <QDateTime>
 
-#define QELOQUENT_DATA(Type) \
+#define QELOQUENT_DATA \
 public: \
-    using Data<Type>::Data; \
-    using Data<Type>::operator=; \
-    using Data<Type>::operator<=>;
+    using Data::Data; \
+    using Data::operator=; \
+    using Data::operator<=>;
 
 namespace QEloquent {
 
-class Connection;
+class MetaObject;
 
 class QELOQUENT_EXPORT DataContext {
 public:
@@ -26,6 +26,8 @@ class QELOQUENT_EXPORT AbstractData
 {
     Q_GADGET
     Q_PROPERTY(QVariant value READ value WRITE setValue RESET clear FINAL)
+    Q_PROPERTY(bool dirty READ isDirty FINAL)
+    Q_PROPERTY(bool null READ isNull FINAL)
 
 public:
     virtual ~AbstractData() = default;
@@ -37,10 +39,15 @@ public:
     bool generate(const DataContext &context);
     virtual QVariant generateValue(const DataContext &context) const;
 
-    virtual bool isNull() const;
     virtual bool isDirty() const;
+    virtual bool isNull() const;
 
     virtual QMetaType metaType() const = 0;
+
+    QVariant cloneInVariant() const;
+    virtual AbstractData *clone() const = 0;
+
+    void dump(const QString &label, QDebug d) const;
 
     template<typename T>
     T get() const { return value().value<T>(); }
@@ -62,7 +69,6 @@ class Data : public AbstractData
 public:
     Data() : data(new Internal()) {}
     Data(const T &val) : data(new Internal()) { data->value = val; }
-
     Data(const Data &other) = default;
     Data(Data &&other) noexcept = default;
 
@@ -126,22 +132,24 @@ public:
             return false;
         }
 
+        data->dirty = (data->value != val.value<T>());
         data->value = val.value<T>();
         data->null = false;
-        data->dirty = true;
         return true;
     }
 
     void clear() override {
+        data->dirty = (data->value != T());
         data->value = T();
         data->null = true;
-        data->dirty = true;
     }
 
-    bool isNull() const override { return data->null; }
     bool isDirty() const override { return data->dirty; }
+    bool isNull() const override { return data->null; }
 
     QMetaType metaType() const override { return QMetaType::fromType<T>(); }
+
+    Data *clone() const override { return new Data(*this); }
 
     const T &get() const { return data->value; }
     T &get() { return data->value; }
@@ -160,8 +168,8 @@ protected:
     {
     public:
         T value = T();
-        bool null = true;
         bool dirty = false;
+        bool null = true;
     };
 
     QSharedDataPointer<Internal> data;
@@ -169,21 +177,24 @@ protected:
 
 class QELOQUENT_EXPORT Uuid : public Data<QString>
 {
-    QELOQUENT_DATA(QString)
+    QELOQUENT_DATA
 
 public:
     bool setValue(const QVariant &value) override;
     QVariant generateValue(const DataContext &) const override;
 
-    static QString generateUuid(int version = -1);
+    Uuid *clone() const override { return new Uuid(*this); }
+
+    static QString generateUuid(int version = 7);
 };
 
 class QELOQUENT_EXPORT Timestamp : public Data<QDateTime>
 {
-    QELOQUENT_DATA(QDateTime)
+    QELOQUENT_DATA
 
 public:
     QVariant generateValue(const DataContext &context) const override;
+    Timestamp *clone() const override { return new Timestamp(*this); }
 };
 
 } // namespace QEloquent
@@ -199,5 +210,12 @@ inline bool operator==(const QEloquent::Data<T> &data, const std::type_identity<
 template<typename T>
 inline bool operator==(const std::type_identity<T> &val, const QEloquent::Data<T> &data)
 { return (data <=> val) == QEloquent::Data<T>::OrderingType::equivalent; }
+
+inline QDebug operator<<(QDebug d, const QEloquent::AbstractData &o)
+{ o.dump("QEloquent::AbstractData", d); return d; }
+
+template<typename T>
+inline QDebug operator<<(QDebug d, const QEloquent::Data<T> &o)
+{ o.dump("QEloquent::Data", d); return d; }
 
 #endif // QELOQUENT_DATATYPE_H

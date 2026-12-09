@@ -42,8 +42,7 @@ public:
 
 protected:
     template<typename T, typename = std::enable_if_t<std::is_base_of_v<SmartModel, T>>>
-    SmartModel(T *, IDType idType = IntegerID)
-        : SmartModel(T::staticMetaObject, idType) {}
+    SmartModel(T *, IDType idType = IntegerID) : SmartModel(T::staticMetaObject, idType) {}
 
     SmartModel(const QMetaObject &metaObject, IDType idType);
 
@@ -52,6 +51,10 @@ private:
     void setUpdatedAt(const QEloquent::Timestamp &time);
     void setDeletedAt(const QEloquent::Timestamp &time);
 };
+
+template<>
+inline QVariant SmartModel::id<QVariant>() const
+{ return this->id().value(); }
 
 } // namespace QEloquent
 
