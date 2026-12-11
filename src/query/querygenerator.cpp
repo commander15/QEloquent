@@ -171,7 +171,8 @@ QStringList QueryGenerator::createTableStatements(const TableBlueprint &blueprin
 {
     const Driver *driver = connection.driver();
     if (driver == nullptr) return QStringList();
-    return driver->schemaGrammar()->createTableStatements(blueprint);
+    SchemaGrammar *grammar = driver->schemaGrammar();
+    return (grammar == nullptr ? QStringList() : grammar->createTableStatements(blueprint));
 }
 
 /*!
@@ -184,7 +185,8 @@ QStringList QueryGenerator::alterTableStatements(const TableBlueprint &blueprint
 {
     const Driver *driver = connection.driver();
     if (driver == nullptr) return QStringList();
-    return driver->schemaGrammar()->alterTableStatements(blueprint);
+    SchemaGrammar *grammar = driver->schemaGrammar();
+    return (grammar == nullptr ? QStringList() : grammar->alterTableStatements(blueprint));
 }
 
 #endif

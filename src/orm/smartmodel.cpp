@@ -29,13 +29,30 @@ public:
     Timestamp createdAt;
     Timestamp updatedAt;
     Timestamp deletedAt;
+
+    bool preserveIdType = false;
+
+    SmartModelData *clone() const override
+    { return new SmartModelData(*this); }
 };
 
 SmartModel::SmartModel(const QMetaObject &metaObject, IDType idType)
     : Model(metaObject, new SmartModelData())
 {
     MODEL_DATA(SmartModel);
-    data.id = ID(QVariant(), static_cast<ID::IDType>(idType));
+
+    switch (idType) {
+    case IntegerID:
+    case StringID:
+    case UuidID:
+        data.id = ID(QVariant(), static_cast<ID::IDType>(idType));
+        data.preserveIdType = true;
+        break;
+
+    case GenericID:
+        data.preserveIdType = false;
+        break;
+    }
 }
 
 /*!
@@ -44,9 +61,7 @@ SmartModel::SmartModel(const QMetaObject &metaObject, IDType idType)
  * Constructs a new SimpleModel by copying another instance.
  * This is the default implementation (member-wise copy).
  */
-SmartModel::SmartModel(const SmartModel &other)
-    : Model(other)
-{}
+SmartModel::SmartModel(const SmartModel &other) = default;
 
 /*!
  * \brief Move constructor.
@@ -54,9 +69,7 @@ SmartModel::SmartModel(const SmartModel &other)
  * Constructs a new SimpleModel by moving from another instance.
  * This is the default implementation (member-wise move).
  */
-SmartModel::SmartModel(SmartModel &&other)
-    : Model(other)
-{}
+SmartModel::SmartModel(SmartModel &&other) = default;
 
 SmartModel &SmartModel::operator=(const SmartModel &other)
 {
@@ -76,8 +89,7 @@ SmartModel &SmartModel::operator=(SmartModel &&other)
  * Cleans up any resources held by the SimpleModel instance.
  * This is the default implementation.
  */
-SmartModel::~SmartModel()
-{}
+SmartModel::~SmartModel() = default;
 
 /*!
  * \brief Returns the model id.
@@ -99,7 +111,7 @@ bool SmartModel::setId(const ID &id)
 {
     MODEL_DATA(SmartModel);
 
-    if (id.idType() != data.id.idType())
+    if (data.preserveIdType && id.idType() != data.id.idType())
         return false;
 
     data.id = id;

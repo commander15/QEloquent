@@ -23,16 +23,18 @@ public:
     enum IDType {
         IntegerID = ID::IntegerID,
         StringID = ID::StringID,
-        UuidID = ID::UuidID
+        UuidID = ID::UuidID,
+        GenericID
     };
 
+    SmartModel() = delete;
     SmartModel(const SmartModel &other);
     SmartModel(SmartModel &&other);
     SmartModel &operator=(const SmartModel &other);
     SmartModel &operator=(SmartModel &&other);
     virtual ~SmartModel();
 
-    template<typename T> T id() const { return id().get<T>(); }
+    template<typename T> T id() const;
     QEloquent::ID id() const;
     bool setId(const QEloquent::ID &id);
 
@@ -42,7 +44,7 @@ public:
 
 protected:
     template<typename T, typename = std::enable_if_t<std::is_base_of_v<SmartModel, T>>>
-    SmartModel(T *, IDType idType = IntegerID) : SmartModel(T::staticMetaObject, idType) {}
+    SmartModel(T *, IDType idType = GenericID) : SmartModel(T::staticMetaObject, idType) {}
 
     SmartModel(const QMetaObject &metaObject, IDType idType);
 
@@ -51,6 +53,10 @@ private:
     void setUpdatedAt(const QEloquent::Timestamp &time);
     void setDeletedAt(const QEloquent::Timestamp &time);
 };
+
+template<typename T>
+inline T SmartModel::id() const
+{ return id().get<T>(); }
 
 template<>
 inline QVariant SmartModel::id<QVariant>() const

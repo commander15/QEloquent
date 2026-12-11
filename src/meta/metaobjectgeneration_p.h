@@ -25,6 +25,7 @@
 #define META_WITH               "with"
 
 #define META_PROPERTY_FIELD     "%1Field"
+#define META_PROPERTY_TIMEZONE  "%1TimeZone"
 
 #define META_NAMING             "naming"
 #define META_CONNECTION         "connection"

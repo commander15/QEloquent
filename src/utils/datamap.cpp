@@ -89,6 +89,18 @@ bool DataMap::contains(const Key &key) const
  * \param key The key to look up.
  * \return The stored value, or invalid QVariant if key not found.
  */
+DataMap::Value DataMap::get(const Key &key) const
+{
+    const int index = m_index.value(key);
+    return m_data.value(index).second;
+}
+
+/*!
+ * \brief Returns the value associated with a key.
+ *
+ * \param key The key to look up.
+ * \return The stored value, or invalid QVariant if key not found.
+ */
 DataMap::Value DataMap::value(const Key &key) const
 {
     const int index = m_index.value(key);

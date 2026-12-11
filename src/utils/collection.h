@@ -24,7 +24,7 @@ template<typename Object>
 class Collection : public QList<Object>, public Serializable
 {
     static_assert(std::is_default_constructible_v<Object>,
-                  "Collection<Object> requires Object to be default-constructible.");
+                  "QEloquent::Collection<Object> requires Object to be default-constructible.");
 
 public:
     /** Constructs an empty collection. **/
@@ -119,7 +119,7 @@ public:
             return object.primary() == key;
         });
 
-        return (it == m_objects.cend()) ? Object() : *it;
+        return (it == m_objects.cend() ? Object() : *it);
     }
 
     /*!
@@ -189,7 +189,7 @@ public:
     */
     QString serializationContext() const override
     {
-        return QStringLiteral("Collection<%1>").arg(QString::fromUtf8(typeid(Object).name()));
+        return QStringLiteral("QEloquent::Collection<%1>").arg(QString::fromUtf8(typeid(Object).name()));
     }
 
     /*!
@@ -205,13 +205,8 @@ public:
         checkSerializable();
 
         QList<DataMap> maps;
-        maps.reserve(m_objects.size());
-
-        std::transform(m_objects.cbegin(), m_objects.cend(), std::back_inserter(maps),
-                       [all](const Object &obj) {
-                           return obj.serialize(all).first();
-        });
-
+        for (const Object &obj : m_objects)
+            maps.append(obj.serialize(all));
         return maps;
     }
 
@@ -222,13 +217,13 @@ private:
     static constexpr void checkSerializable()
     {
         static_assert(std::is_base_of_v<Serializable, Object>,
-                      "Collection<Object>::serialize requires Object to inherit from Serializable.");
+                      "QEloquent::Collection<Object>::serialize requires Object to inherit from Serializable.");
     }
 
     static constexpr void checkModel()
     {
         static_assert(std::is_base_of_v<class Model, Object>,
-                      "Collection<Object> model operations require Object to inherit from Model.");
+                      "QEloquent::Collection<Object> model operations require Object to inherit from Model.");
     }
 
     QList<Object> &m_objects;

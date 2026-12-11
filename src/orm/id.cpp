@@ -16,10 +16,21 @@ namespace QEloquent {
  * @brief Constructs a default ID instance initialized as an IntegerID.
  */
 ID::ID()
-    : m_dirty(false)
-    , m_type(IntegerID)
-{
-}
+    : m_type(IntegerID)
+    , m_dirty(false)
+{}
+
+ID::ID(qint64 value)
+    : ID(QVariant(value), IntegerID)
+{}
+
+ID::ID(const QString &value)
+    : ID(QVariant(value), StringID)
+{}
+
+ID::ID(const QUuid &uuid)
+    : ID(QVariant(uuid), UuidID)
+{}
 
 /**
  * @brief Constructs an ID instance with a specified variant value and type.
@@ -28,10 +39,9 @@ ID::ID()
  */
 ID::ID(const QVariant &value, IDType type)
     : m_value(value)
-    , m_dirty(false)
     , m_type(type)
-{
-}
+    , m_dirty(false)
+{}
 
 /**
  * @brief Constructs a copy of an existing ID instance.
@@ -40,48 +50,40 @@ ID::ID(const QVariant &value, IDType type)
 ID::ID(const ID &other) = default;
 
 /**
- * @brief Compares two ID instances for equality.
- * @param other The other ID instance to compare against.
- * @return true if both IDs share the same type and equivalent variant values, false otherwise.
- */
-bool ID::operator==(const ID &other) const
-{
-    if (m_type != other.m_type)
-        return false;
-
-    return QVariant::compare(m_value, other.m_value) == QPartialOrdering::Equivalent;
-}
-
-/**
  * @brief Copy assignment operator.
  * @param other The ID instance to copy from.
  * @return ID& A reference to this updated instance.
  */
-ID &ID::operator=(const ID &other)
-{
-    if (this == &other)
-        return *this;
-
-    m_value = other.m_value;
-    m_dirty = other.m_dirty;
-    m_type = other.m_type;
-    return *this;
-}
+ID &ID::operator=(const ID &other) = default;
 
 /**
  * @brief Move assignment operator.
  * @param other The ID instance to move from.
  * @return ID& A reference to this updated instance.
  */
-ID &ID::operator=(ID &&other)
-{
-    if (this == &other)
-        return *this;
+ID &ID::operator=(ID &&other) = default;
 
-    m_value.swap(other.m_value);
-    qSwap(m_dirty, other.m_dirty);
-    qSwap(m_type, other.m_type);
-    return *this;
+std::strong_ordering ID::operator<=>(const ID &other) const
+{
+    if (m_type != other.m_type)
+        return m_type <=> other.m_type;
+
+    std::strong_ordering ordering = std::strong_ordering::equivalent;
+
+    switch (m_type) {
+    case IntegerID:
+        ordering = integer() <=> other.integer();
+        break;
+
+    case StringID:
+    case UuidID:
+        ordering = string() <=> other.string();
+    }
+
+    if (ordering == std::strong_ordering::equivalent)
+        return (m_dirty ? std::strong_ordering::greater : std::strong_ordering::less);
+
+    return ordering;
 }
 
 /**
@@ -141,46 +143,9 @@ QUuid ID::uuid() const
     return QUuid::fromString(m_value.toString());
 }
 
-/**
- * @brief Checks whether the underlying ID value is null.
- * @return true if the variant value is null, false otherwise.
- */
-bool ID::isNull() const
-{
-    return m_value.isNull();
-}
-
-bool ID::isDirty() const
-{
-    return true;
-}
-
-QMetaType ID::metaType() const
-{
-    switch (m_type) {
-    case IntegerID:
-        return QMetaType::fromType<qint64>();
-
-    case StringID:
-    case UuidID:
-        return QMetaType::fromType<QString>();
-    }
-
-    return QMetaType();
-}
-
 QVariant ID::value() const
 {
     return m_value;
-}
-
-/**
- * @brief Retrieves the specific ID type classification.
- * @return IDType The type enum value.
- */
-ID::IDType ID::idType() const
-{
-    return m_type;
 }
 
 /**
@@ -269,6 +234,55 @@ QVariant ID::generateValue(const DataContext &context) const
         return Uuid::generateUuid(7);
 
     return AbstractData::generateValue(context);
+}
+
+bool ID::isDirty() const
+{
+    return true;
+}
+
+void ID::setDirty(bool dirty)
+{
+    m_dirty = dirty;
+}
+
+/**
+ * @brief Checks whether the underlying ID value is null.
+ * @return true if the variant value is null, false otherwise.
+ */
+bool ID::isNull() const
+{
+    return m_value.isNull();
+}
+
+/**
+ * @brief Retrieves the specific ID type classification.
+ * @return IDType The type enum value.
+ */
+ID::IDType ID::idType() const
+{
+    return m_type;
+}
+
+QMetaType ID::metaType() const
+{
+    switch (m_type) {
+    case IntegerID:
+        return QMetaType::fromType<qint64>();
+
+    case StringID:
+    case UuidID:
+        return QMetaType::fromType<QString>();
+    }
+
+    return QMetaType();
+}
+
+void ID::swap(ID &other)
+{
+    m_value.swap(other.m_value);
+    qSwap(m_type, other.m_type);
+    qSwap(m_dirty, other.m_dirty);
 }
 
 } // namespace QEloquent

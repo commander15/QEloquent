@@ -34,6 +34,7 @@ class QELOQUENT_EXPORT Model : public Entity,
     Q_GADGET
 
 public:
+    Model() = delete;
     Model(const Model &);
     Model(Model &&);
     Model &operator=(const Model &);
@@ -74,9 +75,9 @@ public:
 
 protected:
     template<typename T, std::enable_if<std::is_base_of<Model, T>::value>::type* = nullptr>
-    Model(T *self, ModelData *data = nullptr);
+    inline Model(T *self, ModelData *data = nullptr) : Model(T::staticMetaObject, data) {}
 
-    Model(const QMetaObject &metaObject, ModelData *data = nullptr);
+    Model(const QMetaObject &metaObject, ModelData *d = nullptr);
     Model(ModelData *data);
 
     bool doGet() override;
@@ -130,8 +131,7 @@ private:
  * \brief Construct a Model instance and use the QMetaObject of 'self' as base for meta functions.
  * \note Typically, you must use QEloquent::Model(this) on your model classes.
  */
-template<typename T, std::enable_if<std::is_base_of<Model, T>::value>::type*>
-inline Model::Model(T *self, ModelData *data) : Model(T::staticMetaObject, data) {}
+
 
 } // namespace QEloquent
 

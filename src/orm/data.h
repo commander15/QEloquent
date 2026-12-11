@@ -40,6 +40,8 @@ public:
     virtual QVariant generateValue(const DataContext &context) const;
 
     virtual bool isDirty() const;
+    virtual void setDirty(bool dirty = true);
+
     virtual bool isNull() const;
 
     virtual QMetaType metaType() const = 0;
@@ -145,6 +147,8 @@ public:
     }
 
     bool isDirty() const override { return data->dirty; }
+    void setDirty(bool dirty = true) override { data->dirty = dirty; }
+
     bool isNull() const override { return data->null; }
 
     QMetaType metaType() const override { return QMetaType::fromType<T>(); }

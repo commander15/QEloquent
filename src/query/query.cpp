@@ -128,19 +128,24 @@ Query &Query::table(const QString &tableName)
     return *this;
 }
 
-bool Query::hasRawSql() const
-{
-    return data->rawSqlStatement.length() > 0;
-}
-
-QString Query::rawSql() const
-{
-    return data->rawSqlStatement;
-}
-
 Query &Query::raw(const QString &statement)
 {
     data->rawSqlStatement = statement;
+    return *this;
+}
+
+/*!
+ * \brief Adds a JOIN clause.
+ */
+Query &Query::join(const QString &table, const QString &first, const QString &op, const QString &second, const QString &type)
+{
+    ModelQueryData::Join j;
+    j.table = table;
+    j.first = first;
+    j.op = op;
+    j.second = second;
+    j.type = type;
+    data->joins.append(j);
     return *this;
 }
 
@@ -202,21 +207,6 @@ Query &Query::orWhereRaw(const QString &expression)
 Query &Query::groupBy(const QString &field)
 {
     data->groups.append(field);
-    return *this;
-}
-
-/*!
- * \brief Adds a JOIN clause.
- */
-Query &Query::join(const QString &table, const QString &first, const QString &op, const QString &second, const QString &type)
-{
-    ModelQueryData::Join j;
-    j.table = table;
-    j.first = first;
-    j.op = op;
-    j.second = second;
-    j.type = type;
-    data->joins.append(j);
     return *this;
 }
 
@@ -293,9 +283,29 @@ Query &Query::connection(const QString &connectionName)
     return *this;
 }
 
+bool Query::hasRawSql() const
+{
+    return data->rawSqlStatement.length() > 0;
+}
+
+QString Query::rawSql() const
+{
+    return data->rawSqlStatement;
+}
+
 bool Query::hasJoins() const
 {
     return !data->joins.isEmpty();
+}
+
+QString Query::joinClauses() const
+{
+    return joinClauses(Connection::connection(data->connectionName).driver());
+}
+
+QString Query::joinClauses(const Connection &connection) const
+{
+    return joinClauses(connection.driver());
 }
 
 QString Query::joinClauses(const Driver *driver) const

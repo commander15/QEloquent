@@ -8,6 +8,7 @@
 
 class QMetaProperty;
 class QMetaMethod;
+class QTimeZone;
 
 namespace QEloquent {
 
@@ -51,6 +52,8 @@ public:
     QString fieldName() const;
     QMetaType metaType() const;
 
+    QTimeZone timeZone() const;
+
     bool hasAttribute(PropertyAttributeFlag flag) const;
     PropertyAttributes attributes() const;
 
@@ -59,8 +62,10 @@ public:
     bool isDirty(const Model *model) const;
     bool isNull(const Model *model) const;
     QVariant read(const Model *model) const;
-    bool write(Model *model, const QVariant &value) const;
+    bool write(Model *model, const QVariant &value, bool dirty = true) const;
     bool generate(Model *model, bool overwrite = true) const;
+
+    QVariant fixValue(const QVariant &value) const;
 
     bool isWritable() const;
     bool isValid() const;
@@ -72,20 +77,6 @@ private:
 
     QVariant readRaw(const Model *model) const;
     bool writeRaw(Model *model, const QVariant &value) const;
-
-    template<typename PropType, typename ValType>
-    bool matchTypes(const QVariant &val) const
-    {
-        const QMetaType propType = this->metaType();
-        if (!propType.isValid() || propType != QMetaType::fromType<PropType>())
-            return false;
-
-        const QMetaType valType = val.metaType();
-        if (!valType.isValid() || valType != QMetaType::fromType<ValType>())
-            return false;
-
-        return true;
-    }
 
     QExplicitlySharedDataPointer<MetaPropertyData> data;
 

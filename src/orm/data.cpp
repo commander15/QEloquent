@@ -98,6 +98,14 @@ bool AbstractData::isDirty() const
 }
 
 /**
+ * Mark the data value as dirty
+ */
+void AbstractData::setDirty(bool dirty)
+{
+    Q_UNUSED(dirty)
+}
+
+/**
  * Returns @c true if the field currently represents SQL @c NULL.
  */
 bool AbstractData::isNull() const

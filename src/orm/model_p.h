@@ -19,6 +19,8 @@ namespace QEloquent {
 class ModelData : public QSharedData
 {
 public:
+    virtual ~ModelData() = default;
+
     DataMap dynamicProperties;
     QMap<QString, QExplicitlySharedDataPointer<RelationData>> relationData;
     MetaObject metaObject;
@@ -39,6 +41,9 @@ public:
             lastError = Error::fromSqlError(result.error());
         return result;
     }
+
+    virtual ModelData *clone() const
+    { return new ModelData(*this); }
 };
 
 } // namespace QELoquent

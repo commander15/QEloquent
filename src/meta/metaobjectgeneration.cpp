@@ -321,6 +321,9 @@ MetaPropertyData *MetaObjectGeneration::addProperty(const QString &name, MetaPro
     // Field name
     NamingConvention *convention = NamingConvention::convention(data->namingConvention);
     property->fieldName = info(QString(META_PROPERTY_FIELD).arg(name), convention->fieldName(name, data->tableName));
+    property->timeZone = QTimeZone(info(QString(META_PROPERTY_TIMEZONE).arg(name), "UTC").toUtf8());
+    if (!property->timeZone.isValid())
+        property->timeZone = QTimeZone::utc();
 
     using Attr = MetaProperty::PropertyAttributeFlag;
 

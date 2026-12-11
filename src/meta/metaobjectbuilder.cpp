@@ -69,33 +69,14 @@ MetaObjectBuilder &MetaObjectBuilder::timestamps(const QString &creationProperty
     return timestamps(creationProperty, updateProperty);
 }
 
-MetaObjectBuilder &MetaObjectBuilder::property(const QString &name, const QMetaType &type)
+MetaPropertyBuilder MetaObjectBuilder::property(const QString &name, const QMetaType &type)
 {
-    return property(name, QString(), type);
+    return MetaPropertyBuilder(name, type, d.get());
 }
 
-MetaObjectBuilder &MetaObjectBuilder::property(const QString &name, const QString &field, const QMetaType &type)
+MetaPropertyBuilder MetaObjectBuilder::property(const QString &name, const QString &field, const QMetaType &type)
 {
-    MetaPropertyData *property = new MetaPropertyData();
-    property->propertyName = name;
-    property->fieldName = field;
-    property->type = type;
-    d->properties.append(MetaProperty(property));
-    return *this;
-}
-
-MetaObjectBuilder &MetaObjectBuilder::with(const QString &relation)
-{
-    d->relations.append(relation);
-    d->relations.removeDuplicates();
-    return *this;
-}
-
-MetaObjectBuilder &MetaObjectBuilder::with(const QStringList &relations)
-{
-    d->relations.append(relations);
-    d->relations.removeDuplicates();
-    return *this;
+    return property(name, type).field(field);
 }
 
 MetaObjectBuilder &MetaObjectBuilder::naming(const QString &name)

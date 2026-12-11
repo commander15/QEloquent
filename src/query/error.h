@@ -17,6 +17,7 @@ class QELOQUENT_EXPORT Error
 public:
     enum ErrorType {
         NoError,
+        UnknownError,
         NotFoundError,
         DatabaseError
     };
@@ -29,7 +30,7 @@ public:
     Error &operator=(Error &&);
     ~Error();
 
-    inline QString message() const { return text(); }
+    QString message() const;
     QString text() const;
     QSqlError sqlError() const;
     ErrorType type() const;

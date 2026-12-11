@@ -87,6 +87,14 @@ Error::~Error()
 /*!
  * \brief Returns a human-readable error message.
  */
+QString Error::message() const
+{
+    return text();
+}
+
+/*!
+ * \brief Returns a human-readable error message.
+ */
 QString Error::text() const
 {
     QStringList parts;
@@ -141,7 +149,7 @@ Error Error::fromSqlQuery(const QSqlQuery &query)
 {
     const QSqlError sqlError = query.lastError();
     if (sqlError.type() != QSqlError::NoError)
-        return fromSqlError("query: " + query.executedQuery(), sqlError);
+        return fromSqlError("SQL: " + query.executedQuery(), sqlError);
 
     if (query.isSelect() && query.size() < 1)
         return Error(NotFoundError);

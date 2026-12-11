@@ -34,13 +34,65 @@ public:
     */
     Query query() const { return internalQuery; }
 
+    T& raw(const QString &statement) { internalQuery.raw(statement); return static_cast<T &>(*this); }
+
+    /**
+     * @brief Adds an INNER JOIN clause to the query.
+     * @param table The target table name to join.
+     * @param first The local or reference column.
+     * @param op The comparison operator (typically "=").
+     * @param second The foreign column to join on.
+     * @return T& A reference to this query helper for method chaining.
+     */
+    T &innerJoin(const QString &table, const QString &first, const QString &op, const QString &second) {
+        return join(table, first, op, second, "INNER");
+    }
+
+    /**
+     * @brief Adds a LEFT JOIN clause to the query.
+     * @param table The target table name to join.
+     * @param first The local or reference column.
+     * @param op The comparison operator (typically "=").
+     * @param second The foreign column to join on.
+     * @return T& A reference to this query helper for method chaining.
+     */
+    T &leftJoin(const QString &table, const QString &first, const QString &op, const QString &second) {
+        return join(table, first, op, second, "LEFT");
+    }
+
+    /**
+     * @brief Adds a RIGHT JOIN clause to the query.
+     * @param table The target table name to join.
+     * @param first The local or reference column.
+     * @param op The comparison operator (typically "=").
+     * @param second The foreign column to join on.
+     * @return T& A reference to this query helper for method chaining.
+     */
+    T &rightJoin(const QString &table, const QString &first, const QString &op, const QString &second) {
+        return join(table, first, op, second, "RIGHT");
+    }
+
+    /**
+     * @brief Adds a customized SQL JOIN clause to the query.
+     * @param table The target table name.
+     * @param first The first column.
+     * @param op The comparison operator.
+     * @param second The second column.
+     * @param type The join type (e.g., "INNER", "LEFT", "RIGHT").
+     * @return T& A reference to this query helper for method chaining.
+     */
+    T &join(const QString &table, const QString &first, const QString &op, const QString &second, const QString &type = "INNER") {
+        internalQuery.join(table, first, op, second, type);
+        return static_cast<T &>(*this);
+    }
+
     /**
      * @brief Adds a basic WHERE equality clause to the query.
      * @param field The database column or property name.
      * @param value The value to match.
      * @return T& A reference to this query helper for method chaining.
      */
-    T &where(const QString &field, const QVariant &value) { internalQuery.where(field, value); return static_cast<T &>(*this); }
+    T &where(const QString &field, const QVariant &value) { internalQuery.andWhere(field, value); return static_cast<T &>(*this); }
 
     /**
      * @brief Adds a WHERE clause with a custom comparison operator.
@@ -49,20 +101,20 @@ public:
      * @param value The value to compare against.
      * @return T& A reference to this query helper for method chaining.
      */
-    T &where(const QString &field, const QString &op, const QVariant &value) { internalQuery.where(field, op, value); return static_cast<T &>(*this); }
+    T &where(const QString &field, const QString &op, const QVariant &value) { internalQuery.andWhere(field, op, value); return static_cast<T &>(*this); }
 
     /*!
         Adds a @c WHERE @p field @c IN (@p values) condition to the underlying
         query and returns a reference to this @c T for chaining.
     */
-    T &whereIn(const QString &field, const QVariantList &values) { internalQuery.where(field, "IN", values); return static_cast<T &>(*this); }
+    T &whereIn(const QString &field, const QVariantList &values) { internalQuery.andWhere(field, "IN", values); return static_cast<T &>(*this); }
 
     /**
      * @brief Adds a raw SQL WHERE expression string to the query.
      * @param expression The raw SQL condition snippet.
      * @return T& A reference to this query helper for method chaining.
      */
-    T &whereRaw(const QString &expression) { internalQuery.whereRaw(expression); return static_cast<T &>(*this); }
+    T &whereRaw(const QString &expression) { internalQuery.andWhereRaw(expression); return static_cast<T &>(*this); }
 
     /**
      * @brief Appends an AND WHERE equality clause to the query.
@@ -85,7 +137,7 @@ public:
         Adds a @c WHERE @p field @c IN (@p values) condition to the underlying
         query and returns a reference to this @c T for chaining.
     */
-    T &andWhereIn(const QString &field, const QVariantList &values) { internalQuery.where(field, "IN", values); return static_cast<T &>(*this); }
+    T &andWhereIn(const QString &field, const QVariantList &values) { internalQuery.andWhere(field, "IN", values); return static_cast<T &>(*this); }
 
     /**
      * @brief Appends a raw SQL AND expression to the query.
@@ -117,32 +169,6 @@ public:
      * @return T& A reference to this query helper for method chaining.
      */
     T &orWhereRaw(const QString &expression) { internalQuery.orWhereRaw(expression); return static_cast<T &>(*this); }
-
-    /**
-     * @brief Adds an INNER JOIN clause to the query.
-     * @param table The target table name to join.
-     * @param first The local or reference column.
-     * @param op The comparison operator (typically "=").
-     * @param second The foreign column to join on.
-     * @return T& A reference to this query helper for method chaining.
-     */
-    T &innerJoin(const QString &table, const QString &first, const QString &op, const QString &second) {
-        return join(table, first, op, second, "INNER");
-    }
-
-    /**
-     * @brief Adds a customized SQL JOIN clause to the query.
-     * @param table The target table name.
-     * @param first The first column.
-     * @param op The comparison operator.
-     * @param second The second column.
-     * @param type The join type (e.g., "INNER", "LEFT", "RIGHT").
-     * @return T& A reference to this query helper for method chaining.
-     */
-    T &join(const QString &table, const QString &first, const QString &op, const QString &second, const QString &type = "INNER") {
-        internalQuery.join(table, first, op, second, type);
-        return static_cast<T &>(*this);
-    }
 
     /**
      * @brief Adds a GROUP BY clause to the query.

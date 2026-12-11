@@ -20,6 +20,9 @@ public:
     };
 
     ID();
+    ID(qint64 value);
+    ID(const QString &value);
+    ID(const QUuid &uuid);
     ID(const QVariant &value, IDType type);
     ID(const ID &other);
 
@@ -29,8 +32,7 @@ public:
     ID &operator=(const QString &v) { setValue(v); return *this; }
     ID &operator=(const QUuid &v) { setValue(v); return *this; }
 
-    bool operator==(const ID &other) const;
-    inline bool operator!=(const ID &other) const { return !operator==(other); }
+    std::strong_ordering operator<=>(const ID &other) const;
 
     bool isInteger() const;
     qint64 integer() const;
@@ -50,13 +52,17 @@ public:
 
     QVariant generateValue(const DataContext &context) const override;
 
-    bool isNull() const override;
     bool isDirty() const override;
+    void setDirty(bool dirty = true) override;
+
+    bool isNull() const override;
 
     IDType idType() const;
     QMetaType metaType() const override;
 
     ID *clone() const override { return new ID(*this); }
+
+    void swap(ID &other);
 
     operator qint64() const { return integer(); }
     operator QString() const { return string(); }
@@ -68,13 +74,11 @@ public:
 
 private:
     QVariant m_value;
-    bool m_dirty;
     IDType m_type;
+    bool m_dirty;
 };
 
 } // namespace QEloquent
-
-Q_DECLARE_METATYPE(QEloquent::ID)
 
 inline bool operator==(qint64 n, const QEloquent::ID &o)
 { return (o.isInteger() ? n == o.integer() : false); }

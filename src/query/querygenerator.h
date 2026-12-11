@@ -20,9 +20,7 @@ public:
     static QString selectStatement(const QString fields, const Query &query);
 
     static QString insertStatement(const DataMap &data, const Query &query);
-
     static QString updateStatement(const DataMap &data, const Query &query);
-
     static QString deleteStatement(const Query &query);
 
 #ifdef QELOQUENT_MIGRATIONS_SUPPORT

@@ -9,6 +9,9 @@
 #include <QVariant>
 #include <QDateTime>
 #include <QTimeZone>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QJsonArray>
 
 namespace QEloquent {
 
@@ -57,6 +60,11 @@ QString MetaProperty::fieldName() const
 QMetaType MetaProperty::metaType() const
 {
     return data->metaType;
+}
+
+QTimeZone MetaProperty::timeZone() const
+{
+    return data->timeZone;
 }
 
 bool MetaProperty::hasAttribute(PropertyAttributeFlag flag) const
@@ -114,25 +122,10 @@ QVariant MetaProperty::read(const Model *model) const
     return value;
 }
 
-bool MetaProperty::write(Model *model, const QVariant &value) const
+bool MetaProperty::write(Model *model, const QVariant &value, bool dirty) const
 {
     if (model == nullptr)
         return false;
-
-    auto fixValue = [this](const QVariant &value) {
-        // When parsing datetime from string, we consider it as UTC time
-        if (matchTypes<QDateTime, QString>(value)) {
-            const QString str = value.toString();
-            if (str.isEmpty())
-                return QVariant();
-
-            QDateTime time = QDateTime::fromString(str, Qt::ISODate);
-            time.setTimeZone(QTimeZone::utc());
-            return QVariant(time);
-        }
-
-        return value;
-    };
 
     QVariant val;
 
@@ -149,6 +142,9 @@ bool MetaProperty::write(Model *model, const QVariant &value) const
             d->clear();
         else if (!d->setValue(fixValue(value)))
             return false;
+
+        if (!dirty)
+            d->setDirty(false);
     } else {
         val = fixValue(value);
     }
@@ -178,6 +174,93 @@ bool MetaProperty::generate(Model *model, bool overwrite) const
         return false;
 
     return writeRaw(model, raw);
+}
+
+QVariant MetaProperty::fixValue(const QVariant &value) const
+{
+    if (!value.metaType().isValid() || !data->metaType.isValid())
+        return value;
+
+    if (value.metaType() == data->metaType)
+        return value;
+
+    auto transform = [&value](const std::function<QVariant(const QString &)> &callback) {
+        const QString &str = value.toString();
+        if (str.isEmpty())
+            return value;
+
+        const QVariant fixed = callback(str);
+        return (fixed.isNull() ? value : fixed);
+    };
+
+    // Auto parse datetime (UTC if no tz data available)
+    if (MetaValue::matchString<QDateTime>(value, data)) {
+        return transform([this](const QString &str) {
+            static const QList<Qt::DateFormat> formats =
+                { Qt::ISODateWithMs, Qt::ISODate, Qt::RFC2822Date, Qt::TextDate };
+
+            QDateTime dt;
+            for (const Qt::DateFormat &format : formats) {
+                dt = QDateTime::fromString(str, format);
+                if (dt.isValid())
+                    break;
+            }
+
+            if (!dt.isValid())
+                return QVariant();
+
+            Qt::TimeSpec spec = dt.timeSpec();
+            if (spec == Qt::UTC || spec == Qt::OffsetFromUTC || spec == Qt::TimeZone)
+                dt = dt.toTimeZone(data->timeZone);
+            else
+                dt = QDateTime(dt.date(), dt.time(), data->timeZone);
+
+            return QVariant::fromValue(dt);
+        });
+    }
+
+    // Auto parse date
+    if (MetaValue::matchString<QDate>(value, data)) {
+        return transform([](const QString &str) {
+            const QDate date = QDate::fromString(str, Qt::ISODate);
+            return date.isValid() ? QVariant::fromValue(date) : QVariant();
+        });
+    }
+
+    // Auto parse time
+    if (MetaValue::matchString<QTime>(value, data)) {
+        return transform([](const QString &str) {
+            const QTime time = QTime::fromString(str, Qt::ISODate);
+            return time.isValid() ? QVariant::fromValue(time) : QVariant();
+        });
+    }
+
+    // Auto parse JSON Object
+    if (MetaValue::matchBasicString<QJsonObject>(value, data)) {
+        return transform([](const QString &str) {
+            QJsonParseError error;
+            const QJsonDocument doc = QJsonDocument::fromJson(str.toUtf8(), &error);
+            if (error.error == QJsonParseError::NoError && doc.isObject())
+                return QVariant::fromValue(doc.object());
+            else
+                return QVariant();
+        });
+    }
+
+    // Auto parse JSON Array
+    if (MetaValue::matchBasicString<QJsonArray>(value, data)) {
+        return transform([](const QString &str) {
+            QJsonParseError error;
+            const QJsonDocument doc = QJsonDocument::fromJson(str.toUtf8(), &error);
+            if (error.error == QJsonParseError::NoError && doc.isArray())
+                return QVariant::fromValue(doc.array());
+            else
+                return QVariant();
+        });
+    }
+
+    // If we can't fix, we return as is
+    return value;
 }
 
 bool MetaProperty::isWritable() const
@@ -228,7 +311,7 @@ bool MetaProperty::writeRaw(Model *model, const QVariant &value) const
         return false;
 
     if (data->propertyType == StandardProperty && data->metaProperty.isValid()) {
-        if (value.isNull() && data->metaProperty.isResettable())
+        if (value.isNull() && (!AbstractData::inside(value) && data->metaProperty.isResettable()))
             return data->metaProperty.resetOnGadget(model);
         else
             return data->metaProperty.writeOnGadget(model, value);

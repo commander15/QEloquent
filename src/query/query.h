@@ -24,9 +24,9 @@ public:
     QString tableName() const;
     Query &table(const QString &tableName);
 
-    bool hasRawSql() const;
-    QString rawSql() const;
     Query &raw(const QString &statement);
+
+    Query &join(const QString &table, const QString &first, const QString &op, const QString &second, const QString &type = "INNER");
 
     Query &where(const QString &field, const QVariant &value) { return andWhere(field, "=", value); }
     Query &where(const QString &field, const QString &op, const QVariant &value) { return andWhere(field, op, value); }
@@ -40,8 +40,6 @@ public:
     Query &orWhere(const QString &field, const QString &op, const QVariant &value);
     Query &orWhereRaw(const QString &expression);
 
-    Query &join(const QString &table, const QString &first, const QString &op, const QString &second, const QString &type = "INNER");
-
     Query &groupBy(const QString &field);
     Query &orderBy(const QString &field, Qt::SortOrder order = Qt::DescendingOrder);
 
@@ -54,6 +52,9 @@ public:
     Connection connection() const;
     QString connectionName() const;
     Query &connection(const QString &connectionName);
+
+    bool hasRawSql() const;
+    QString rawSql() const;
 
     bool hasJoins() const;
     QString joinClauses() const;

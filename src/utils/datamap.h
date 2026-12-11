@@ -33,6 +33,7 @@ public:
     QList<Value> values() const;
 
     bool contains(const Key &key) const;
+    Value get(const Key &key) const;
     Value value(const Key &key) const;
     void insert(const Key &key, const Value &value);
     void insert(const Key &key, const DataMap &map);

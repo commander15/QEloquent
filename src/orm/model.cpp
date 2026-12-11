@@ -30,12 +30,12 @@ namespace QEloquent {
  * introspection system (e.g., during meta-object registration or dynamic creation).
  *
  * \param metaObject The QMetaObject describing the model's properties and metadata.
- * \param data Internal data pointer intended to be used by library classes.
+ * \param d Internal data pointer intended to be used by library classes.
  */
-Model::Model(const QMetaObject &metaObject, ModelData *data)
-    : data(data == nullptr ? new ModelData() : data)
+Model::Model(const QMetaObject &metaObject, ModelData *d)
+    : data(d == nullptr ? new ModelData() : d)
 {
-    this->data->metaObject = MetaObject::fromQtMetaObject(metaObject);
+    data->metaObject = MetaObject::fromQtMetaObject(metaObject);
 }
 
 /*!
@@ -55,42 +55,27 @@ Model::Model(ModelData *data)
 /*!
  * \brief Copy constructor.
  */
-Model::Model(const Model &rhs)
-    : data{rhs.data}
-{}
+Model::Model(const Model &rhs) = default;
 
 /*!
  * \brief Move constructor.
  */
-Model::Model(Model &&rhs)
-    : data{std::move(rhs.data)}
-{}
+Model::Model(Model &&rhs) = default;
 
 /*!
  * \brief Copy assignment operator.
  */
-Model &Model::operator=(const Model &rhs)
-{
-    if (this != &rhs)
-        data = rhs.data;
-    return *this;
-}
+Model &Model::operator=(const Model &rhs) = default;
 
 /*!
  * \brief Move assignment operator.
  */
-Model &Model::operator=(Model &&rhs)
-{
-    if (this != &rhs)
-        data = std::move(rhs.data);
-    return *this;
-}
+Model &Model::operator=(Model &&rhs) = default;
 
 /*!
  * \brief Virtual destructor.
  */
-Model::~Model()
-{}
+Model::~Model() = default;
 
 /*!
  * \brief Returns the value of the primary key.
@@ -192,13 +177,16 @@ void Model::setField(const QString &name, const QVariant &value)
  */
 bool Model::exists()
 {
-    auto result = exec([this](const Query &query) {
-        const MetaProperty primary = data->metaObject.primaryProperty();
+    const MetaProperty primary = data->metaObject.primaryProperty();
+    if (!primary.isValid() || primary.isNull(this))
+        return false;
+
+    auto result = exec([&primary](const Query &query) {
         return QueryGenerator::selectStatement(primary.fieldName(), query);
     }, true);
 
     if (result && result->next()) {
-        setPrimary(result->value(0));
+        primary.write(this, result->value(0));
         return true;
     } else {
         return false;
@@ -377,7 +365,7 @@ void Model::deserialize(const QList<DataMap> &data, bool all)
     for (const MetaProperty &property : std::as_const(properties)) {
         const QString fieldName = property.fieldName();
         if (map.contains(fieldName) && property.isWritable())
-            property.write(this, map.value(fieldName));
+            property.write(this, map.value(fieldName), all ? false : true);
     }
 }
 
@@ -565,3 +553,7 @@ Result<QSqlQuery, QSqlError> Model::exec(const std::function<QString (const Quer
 }
 
 } // namespace QEloquent
+
+template<>
+QEloquent::ModelData *QSharedDataPointer<QEloquent::ModelData>::clone()
+{ return d->clone(); }
