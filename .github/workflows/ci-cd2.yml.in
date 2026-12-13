@@ -170,7 +170,6 @@ jobs:
           make_latest: true
 
   deploy-doc:
-    if: env.DOCUMENTATION_ALLOWED
     needs: release
     runs-on: ubuntu-24.04
 
@@ -184,6 +183,7 @@ jobs:
 
     steps:
       - name: Deploy to GitHub Pages
+        if: ${{ env.DOCUMENTATION_ALLOWED }}
         id: deployment
         uses: actions/deploy-pages@v4
 
