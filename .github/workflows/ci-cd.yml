@@ -15,13 +15,13 @@ env:
   PACKAGING_ALLOWED: true
   DOCUMENTATION_ALLOWED: true
 
-  RELEASE_NOTE_FILENAME: RELEASE-${{ env.PACKAGE_VERSION }}.md
-  RELEASE_NOTE_FILE_URL: https://raw.githubusercontent.com/${{ github.repository }}/refs/heads/main/notes/${{ env.RELEASE_NOTE_FILENAME }}
+  RELEASE_NOTE_FILENAME: RELEASE-2.2.0.md
+  RELEASE_NOTE_FILE_URL: https://raw.githubusercontent.com/${{ github.repository }}/refs/heads/main/notes/RELEASE-2.2.0.md
 
   BUILD_DIR: ${{ github.workspace }}/build
-  PACKAGE_DIR: ${{ env.BUILD_DIR }}/packages
-  DOC_ROOT_DIR: ${{ env.BUILD_DIR }}/doc/doxygen
-  DOC_HTML_DIR: ${{ env.DOC_ROOT_DIR }}/html
+  PACKAGE_DIR: ${{ github.workspace }}/build/packages
+  DOC_ROOT_DIR: ${{ github.workspace }}/build/doc/doxygen
+  DOC_HTML_DIR: ${{ github.workspace }}/build/doc/doxygen/html
 
   CMAKE_GENERATOR: Ninja
   CMAKE_BUILD_TYPE: Release
