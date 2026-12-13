@@ -31,16 +31,13 @@ env:
   QT_MODULES:
   QT_VERSION: "6.9.0"
 
-  WINDOWS_RUNNER: windows-2022
-  LINUX_RUNNER: ubuntu-24.04
-
 jobs:
   build:
     strategy:
       matrix:
         include:
           - platform: Linux
-            runner: ${{env.LINUX_RUNNER}}
+            runner: ubuntu-24.04
             os: linux
             target: desktop
             arch: linux_gcc_64
@@ -50,7 +47,7 @@ jobs:
             documentation-generator: true
 
           - platform: Windows (MSVC 2022 x64)
-            runner: ${{env.WINDOWS_RUNNER}}
+            runner: windows-2022
             os: windows
             target: desktop
             arch: win64_msvc2022_64
@@ -59,7 +56,7 @@ jobs:
             pm-packages: doxygen.install
 
           - platform: Windows (MinGW x64)
-            runner: ${{env.WINDOWS_RUNNER}}
+            runner: windows-2022
             os: windows
             target: desktop
             arch: win64_mingw
