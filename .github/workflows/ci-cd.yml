@@ -60,6 +60,7 @@ jobs:
             os: windows
             target: desktop
             arch: win64_mingw
+            tools: tools_mingw1310
             cmake-args:
             pm: choco
             pm-packages: doxygen.install
@@ -70,12 +71,6 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Setup MSVC (Windows only)
-        if: contains(matrix.arch, 'msvc')
-        uses: ilammy/msvc-dev-cmd@v1
-        with:
-          arch: x64
-
       - name: Install Qt
         if: ${{ env.QT_VERSION != '' }}
         uses: jurplel/install-qt-action@v4
@@ -85,6 +80,27 @@ jobs:
           version: ${{ env.QT_VERSION }}
           arch: ${{ matrix.arch }}
           modules: ${{ env.QT_MODULES }}
+          tools: ${{ matrix.tools }}
+
+      - name: Setup MSVC (Windows only)
+        if: contains(matrix.arch, 'msvc')
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Setup MinGW (Windows only)
+        if: contains(matrix.arch, 'mingw')
+        run: |
+          if ($env:IQTA_TOOLS) {
+            $mingwBin = (Get-ChildItem -Path $env:IQTA_TOOLS -Filter "g++.exe" -Recurse | Select-Object -First 1).Directory.FullName
+            if ($mingwBin) {
+              "$mingwBin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+              $env:PATH = "$mingwBin;$env:PATH"
+            }
+          }
+          g++ --version
+          where.exe g++
+          where.exe libstdc++-6.dll
 
       - name: Install dependencies (PM)
         if: ${{ matrix.pm-packages != '' }}
