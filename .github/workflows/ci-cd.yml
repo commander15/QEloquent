@@ -36,16 +36,6 @@ jobs:
     strategy:
       matrix:
         include:
-          - platform: Linux AMD64
-            runner: ubuntu-24.04
-            os: linux
-            target: desktop
-            arch: linux_gcc_64
-            cmake-args: -DQELOQUENT_BUILD_DOC=ON
-            pm: sudo apt
-            pm-packages: doxygen patchelf
-            documentation-generator: true
-
           - platform: Windows MSVC 2022
             runner: windows-2022
             os: windows
@@ -64,6 +54,16 @@ jobs:
             cmake-args: -DQELOQUENT_BUILD_DOC=OFF
             pm: choco
             pm-packages:
+
+          - platform: Linux GCC
+            runner: ubuntu-24.04
+            os: linux
+            target: desktop
+            arch: linux_gcc_64
+            cmake-args: -DQELOQUENT_BUILD_DOC=ON
+            pm: sudo apt
+            pm-packages: doxygen patchelf
+            documentation-generator: true
 
     runs-on: ${{matrix.runner}}
 
