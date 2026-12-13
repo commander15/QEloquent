@@ -79,7 +79,7 @@ macro(qeloquent_test name)
         target_sources(${exec_name} PRIVATE ${HEADERS} ${ORIGINAL_HEADERS} ${SOURCES})
     endif()
 
-    gtest_discover_tests(${exec_name})
+    gtest_discover_tests(${exec_name} DISCOVERY_MODE PRE_TEST)
 
     # add_test(NAME QEloquent${name}Test COMMAND ${exec_name})
 endmacro()
