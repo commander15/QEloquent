@@ -91,6 +91,7 @@ jobs:
         run: ${{ matrix.pm }} install -y ${{ matrix.pm-packages }}
 
       - name: Configure CMake
+        shell: bash
         run: |
           cmake -S "${{ github.workspace }}" -B "${{ env.BUILD_DIR }}" -G ${{ env.CMAKE_GENERATOR }} \
             -DCMAKE_BUILD_TYPE=${{ env.CMAKE_BUILD_TYPE }} \
