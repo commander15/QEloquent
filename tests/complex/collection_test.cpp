@@ -21,3 +21,19 @@ TEST_F(CollectionTest, basicTest)
     SmartProduct p = collection.first();
     ASSERT_EQ(p.property("id").toInt(), 1);
 }
+
+TEST_F(CollectionTest, findFunctionTest)
+{
+    migrateAndSeed();
+    using QEloquent::Collection;
+
+    QEloquent::QueryBuilder<SmartProduct> q;
+
+    Collection<SmartProduct> collection = q.get().value_or(Collection<SmartProduct>());
+    ASSERT_GE(collection.size(), 1);
+
+    SmartProduct product = collection.find(1);
+
+    bool ok = product.exists();
+    ASSERT_TRUE(ok);
+}

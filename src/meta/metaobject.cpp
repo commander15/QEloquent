@@ -296,10 +296,12 @@ DataMap MetaObject::read(const Model *model, const QList<MetaProperty> &properti
         }
 
         if (property.propertyType() == MetaProperty::RelationProperty) {
-            property.read(model); // We trigger lazy load
-            if (!model->data->relationData.contains(property.propertyName())) continue;
+            auto &relationData = static_cast<const ModelPrivate *>(model->data.get())->relationData;
 
-            auto relation = model->data->relationData.value(property.propertyName());
+            property.read(model); // We trigger lazy load
+            if (!relationData.contains(property.propertyName())) continue;
+
+            auto relation = relationData.value(property.propertyName());
             const QList<DataMap> maps = relation->serialize(false);
             if (relation->isListSerializable())
                 data.insert(name, maps);

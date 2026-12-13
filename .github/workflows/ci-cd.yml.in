@@ -80,7 +80,7 @@ jobs:
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ env.PACKAGE_NAME }}-${{ env.PACKAGE_VERSION }}-${{ matrix.platform }}
+          name: ${{ env.PACKAGE_NAME }}-${{ env.PACKAGE_VERSION }}-${{ matrix.arch }}
           path: |
             ${{ env.BUILD_DIR }}/packages/*.zip
             ${{ env.BUILD_DIR }}/packages/*.tar.gz
@@ -137,7 +137,7 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4        
-          
+
   notify:
     needs: release
     runs-on: ubuntu-24.04

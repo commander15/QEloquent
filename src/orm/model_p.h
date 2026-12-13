@@ -14,16 +14,17 @@
 #include <QMetaProperty>
 #include <QSqlQuery>
 
+#define MODEL_DATA(Class) Class##Private *data = static_cast<Class##Private *>(Model::data.get());
+
 namespace QEloquent {
 
-class ModelData : public QSharedData
+class ModelPrivate : public ModelData
 {
 public:
-    virtual ~ModelData() = default;
+    virtual ~ModelPrivate() = default;
 
     DataMap dynamicProperties;
     QMap<QString, QExplicitlySharedDataPointer<RelationData>> relationData;
-    MetaObject metaObject;
 
     Query lastQuery;
     Error lastError;
@@ -42,8 +43,8 @@ public:
         return result;
     }
 
-    virtual ModelData *clone() const
-    { return new ModelData(*this); }
+    virtual ModelPrivate *clone() const override
+    { return new ModelPrivate(*this); }
 };
 
 } // namespace QELoquent

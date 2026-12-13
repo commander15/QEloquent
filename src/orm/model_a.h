@@ -25,7 +25,18 @@ class MetaObject;
 class Query;
 class Error;
 class Connection;
-class ModelData;
+
+
+class QELOQUENT_EXPORT ModelData : public QSharedData
+{
+public:
+    virtual ~ModelData() = default;
+
+    MetaObject metaObject;
+
+    virtual ModelData *clone() const
+    { return new ModelData(*this); }
+};
 
 class QELOQUENT_EXPORT Model : public Entity,
                                public Serializable,
@@ -275,5 +286,10 @@ inline RelationBuilder Model::belongsToManyThrough(const QString &table,
 }
 
 } // namespace QEloquent
+
+
+template<>
+inline QEloquent::ModelData *QSharedDataPointer<QEloquent::ModelData>::clone()
+{ return d->clone(); }
 
 #endif // QELOQUENT_MODEL_A_H

@@ -9,14 +9,20 @@ set(CMAKE_INCLUDE_CURRENT_DIR ON)
 set(TEST_DATA ${PROJECT_SOURCE_DIR}/testdata)
 
 # Get Google Test
+set(GTest_VERSION 1.14.0)
 set(BUILD_GMOCK OFF)
 set(INSTALL_GTEST OFF)
 include(FetchContent)
 
+set(GTest_find_args "")
+if (LINUX)
+    set(GTest_find_args FIND_PACKAGE_ARGS NAMES GTest ${GTest_VERSION})
+endif()
+
 FetchContent_Declare(GTest
     GIT_REPOSITORY https://github.com/google/googletest.git
-    GIT_TAG v1.14.0
-    FIND_PACKAGE_ARGS NAMES GTest 1.14.0
+    GIT_TAG v${GTest_VERSION}
+    ${GTest_find_args}
 )
 
 FetchContent_MakeAvailable(GTest)
@@ -79,7 +85,7 @@ macro(qeloquent_test name)
         target_sources(${exec_name} PRIVATE ${HEADERS} ${ORIGINAL_HEADERS} ${SOURCES})
     endif()
 
-    gtest_discover_tests(${exec_name})
+    gtest_discover_tests(${exec_name} DISCOVERY_MODE PRE_TEST)
 
     # add_test(NAME QEloquent${name}Test COMMAND ${exec_name})
 endmacro()

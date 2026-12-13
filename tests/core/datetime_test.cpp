@@ -6,7 +6,7 @@
 
 class DateTimeTest : public Test {};
 
-TEST_F(DateTimeTest, parsingStringWithNoTzDataFail)
+TEST_F(DateTimeTest, parsingStringWithNoTzDataSucceed)
 {
     const QEloquent::MetaObject metaObject = QEloquent::MetaObject::from<SimpleProduct>();
     const QEloquent::MetaProperty prop = metaObject.property("createdAt");

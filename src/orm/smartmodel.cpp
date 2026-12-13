@@ -2,8 +2,6 @@
 
 #include "model_p.h"
 
-#define MODEL_DATA(Class) Class##Data &data = *static_cast<Class##Data *>(Model::data.get());
-
 namespace QEloquent {
 
 /**
@@ -22,7 +20,7 @@ namespace QEloquent {
  * \note You can also withdraw createdAt and/or updatedAt using "orm:map-".
  */
 
-class SmartModelData : public ModelData
+class SmartModelPrivate : public ModelPrivate
 {
 public:
     ID id;
@@ -32,12 +30,12 @@ public:
 
     bool preserveIdType = false;
 
-    SmartModelData *clone() const override
-    { return new SmartModelData(*this); }
+    SmartModelPrivate *clone() const override
+    { return new SmartModelPrivate(*this); }
 };
 
 SmartModel::SmartModel(const QMetaObject &metaObject, IDType idType)
-    : Model(metaObject, new SmartModelData())
+    : Model(metaObject, new SmartModelPrivate())
 {
     MODEL_DATA(SmartModel);
 
@@ -45,12 +43,12 @@ SmartModel::SmartModel(const QMetaObject &metaObject, IDType idType)
     case IntegerID:
     case StringID:
     case UuidID:
-        data.id = ID(QVariant(), static_cast<ID::IDType>(idType));
-        data.preserveIdType = true;
+        data->id = ID(QVariant(), static_cast<ID::IDType>(idType));
+        data->preserveIdType = true;
         break;
 
     case GenericID:
-        data.preserveIdType = false;
+        data->preserveIdType = false;
         break;
     }
 }
@@ -99,7 +97,7 @@ SmartModel::~SmartModel() = default;
 ID SmartModel::id() const
 {
     MODEL_DATA(const SmartModel);
-    return data.id;
+    return data->id;
 }
 
 /*!
@@ -111,10 +109,10 @@ bool SmartModel::setId(const ID &id)
 {
     MODEL_DATA(SmartModel);
 
-    if (data.preserveIdType && id.idType() != data.id.idType())
+    if (data->preserveIdType && id.idType() != data->id.idType())
         return false;
 
-    data.id = id;
+    data->id = id;
     return true;
 }
 
@@ -128,7 +126,7 @@ bool SmartModel::setId(const ID &id)
 Timestamp SmartModel::createdAt() const
 {
     MODEL_DATA(const SmartModel);
-    return data.createdAt;
+    return data->createdAt;
 }
 
 /*!
@@ -141,7 +139,7 @@ Timestamp SmartModel::createdAt() const
 Timestamp SmartModel::updatedAt() const
 {
     MODEL_DATA(const SmartModel);
-    return data.updatedAt;
+    return data->updatedAt;
 }
 
 /*!
@@ -155,25 +153,25 @@ Timestamp SmartModel::updatedAt() const
 Timestamp SmartModel::deletedAt() const
 {
     MODEL_DATA(const SmartModel);
-    return data.deletedAt;
+    return data->deletedAt;
 }
 
 void SmartModel::setCreatedAt(const Timestamp &time)
 {
     MODEL_DATA(SmartModel);
-    data.createdAt = time;
+    data->createdAt = time;
 }
 
 void SmartModel::setUpdatedAt(const Timestamp &time)
 {
     MODEL_DATA(SmartModel);
-    data.updatedAt = time;
+    data->updatedAt = time;
 }
 
 void SmartModel::setDeletedAt(const Timestamp &time)
 {
     MODEL_DATA(SmartModel);
-    data.deletedAt = time;
+    data->deletedAt = time;
 }
 
 } // namespace QEloquent
