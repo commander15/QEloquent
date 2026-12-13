@@ -170,7 +170,7 @@ jobs:
           make_latest: true
 
   deploy-doc:
-    if: ${{ env.DOCUMENTATION_ALLOWED }}
+    if: env.DOCUMENTATION_ALLOWED
     needs: release
     runs-on: ubuntu-24.04
 
@@ -186,3 +186,21 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+  notify:
+    needs: release
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Send mails
+        uses: dawidd6/action-send-mail@v3
+        continue-on-error: true
+        with:
+          server_address: ${{ secrets.MAIL_SERVER_ADDRESS }}
+          server_port: ${{ secrets.MAIL_SERVER_PORT }}
+          username: ${{ secrets.MAIL_ADDRESS }}
+          password: ${{ secrets.MAIL_PASSWORD }}
+          subject: ${{ env.PACKAGE_DISPLAY_NAME }} ${{ env.PACKAGE_VERSION }} released !
+          from: ${{ secrets.MAIL_AUTHOR }}
+          to: ${{ secrets.MAIL_RECEIVERS }}
+          body: "Hello, ${{ env.PACKAGE_DISPLAY_NAME }} ${{ env.PACKAGE_VERSION }} has just been released, look at the new features !\n\n# QEloquent v2.2.0 🚀\n\n*Qt6's expressive, Eloquent-inspired C++20 ORM framework.*\n\nWe are excited to announce **QEloquent v2.2.0**! \n\nThis release introduces per-property time zone support via class info, a new `Collection<Object>` container, `QueryGenerator` / `Queryable` / `MetaPropertyBuilder` refactors, dirty/non-null property filtering on writes, and a modular CMake + Google Test/CTest suite.\n\n---\n\n## 🌟 Major Highlights in v2.2.0\n\n### Per-Property Time Zones & UTC Timestamp Defaults\n\n* Added `<Prop>TimeZone` (`%1TimeZone`) class-info support defaulting to `UTC`, helping normalize strings without embedded time zone data (such as SQLite timestamps) into the target `QTimeZone`.\n\n\n* Added `MetaProperty::timeZone()` and updated `QDateTime` string parsing across `Qt::ISODateWithMs`, `Qt::ISODate`, `Qt::RFC2822Date`, and `Qt::TextDate` to handle explicit time specs and naive timestamps consistently.\n\n\n* Added `MySQLDriver::currentTimestamp()` (`UTC_TIMESTAMP()`) and `PostgresDriver::currentTimestamp()` (`CURRENT_TIMESTAMP AT TIME ZONE 'UTC'`).\n\n\n\n### `Collection<Object>` & Query Chaining Ergonomics\n\n* Introduced `QEloquent::Collection<Object>`, inheriting from `QList<Object>` and `Serializable`, with `find()`, `only()`, `except()`, `fresh()`, `load()`, `serialize()`, and `fromList()` helpers.\n\n\n* Updated `QueryBuilder` query methods (`get()`, `getOr()`, `paginate()`, `paginateOr()`, and `operator Collection<Model>()`) to return `Collection<Model>`.\n\n\n* Added `QueryBuilder::select(...)`.\n\n\n* Extracted shared query-chaining methods into `Queryable<T>` and bound `Relation` and `RelationBuilder` queries cleanly.\n\n\n\n### Metadata, Dirty Tracking & Value Fixing\n\n* Added `MetaObject::DirtyPropertiesOnly` and `MetaObject::NonNullProperiesOnly` property filters, and updated `Model::doInsert()` and `Model::doUpdate()` to read dirty/non-null fields accordingly.\n\n\n* Added `MetaProperty::fixValue()` with `MetaValue` type-matching helpers to auto-parse `QDateTime`, `QDate`, `QTime`, `QJsonObject`, and `QJsonArray` values.\n\n\n* Extended `AbstractData`, `Data<T>`, and `ID` with `isDirty()`, `setDirty()`, `clone()`, `cloneInVariant()`, and `dump()` / `QDebug` formatting, and updated `Uuid::generateUuid()` to default to version 7.\n\n\n* Added `QELOQUENT_MODEL(Class[, ID])` and `GenericID` (`SmartModelData::preserveIdType`) support for smart models.\n\n\n\n### Naming Conventions & Error Handling\n\n* Added `NamingConvention::conventionName()`, `NamingConvention::registerConvention()`, and `NamingConvention::setDefault()` along with `One One` convention refinements.\n\n\n* Expanded `Dictionary::singular()` and `Dictionary::plural()` with irregular noun mappings, uncountable nouns, vowel/sibilant suffix rules, and case preservation.\n\n\n* Added `Error::UnknownError`, moved `Error::message()` out-of-line, and added a `con.isOpen()` check in `TransactionGuard`.\n\n\n\n### Build System, Docs & Test Suite\n\n* Renamed `QueryBuilder` SQL generation to `QueryGenerator` across query, migration, and runner modules.\n\n\n\n---\n\n## ⚠️ Breaking Changes & Removals\n\n* Renamed SQL statement generation class `QueryBuilder` to `QueryGenerator`.\n\n\n* Replaced `QueryHelper` with `QueryBuilder` (inheriting `Queryable`).\n\n\n* Renamed `QELOQUENT_HELPERS(Class)` to `QELOQUENT_MODEL_HELPERS(Class)` and changed `QELOQUENT_DATA(Type)` macro usage to `QELOQUENT_DATA`.\n\n\n* Replaced `ID::operator==` / `operator!=` with `std::strong_ordering operator<=>` and `ID::swap()`.\n\n\n* Removed legacy `src/models/user.h`, `src/models/user.cpp`, and superseded test files under `tests/`.\n\n\n\n---\n\nThank you for building with QEloquent! Check the [Documentation Hub](https://commander15.github.io/QEloquent) for full guides, examples, and API references.\n\nDownload and try: https://github.com/${{ github.repository }}/releases/latest"
