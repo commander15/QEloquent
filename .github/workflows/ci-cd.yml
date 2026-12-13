@@ -9,7 +9,7 @@ on:
 env:
   PACKAGE_NAME: qeloquent
   PACKAGE_DISPLAY_NAME: QEloquent
-  PACKAGE_VERSION: 2.2.0
+  PACKAGE_VERSION: "2.2.0"
 
   TESTING_ALLOWED: true
   PACKAGING_ALLOWED: true
@@ -26,7 +26,7 @@ env:
   CMAKE_GENERATOR: Ninja
   CMAKE_BUILD_TYPE: Release
   CMAKE_PARALLEL: 2
-  CMAKE_CONFIGURE_ARGS: -DBUILD_SHARED_LIBS=ON -DQELOQUENT_BUILD_TESTS=ON -DQELOQUENT_BUILD_DOC=ON -DQELOQUENT_BUILD_EXAMPLES=ON
+  CMAKE_CONFIGURE_ARGS: -DBUILD_SHARED_LIBS=ON -DQELOQUENT_BUILD_TESTS=ON -DQELOQUENT_BUILD_EXAMPLES=ON
 
   QT_MODULES:
   QT_VERSION: "6.9.0"
@@ -36,40 +36,44 @@ jobs:
     strategy:
       matrix:
         include:
-          - platform: Linux
+          - platform: Linux AMD64
             runner: ubuntu-24.04
             os: linux
             target: desktop
             arch: linux_gcc_64
-            cmake-args: 
+            cmake-args: -DQELOQUENT_BUILD_DOC=ON
             pm: sudo apt
             pm-packages: doxygen patchelf
             documentation-generator: true
 
-          - platform: Windows (MSVC 2022 x64)
+          - platform: Windows MSVC 2022
             runner: windows-2022
             os: windows
             target: desktop
             arch: win64_msvc2022_64
-            cmake-args:
+            cmake-args: -DQELOQUENT_BUILD_DOC=OFF
             pm: choco
-            pm-packages: doxygen.install
+            pm-packages:
 
-          - platform: Windows (MinGW x64)
+          - platform: Windows MinGW 13.1.0
             runner: windows-2022
             os: windows
             target: desktop
             arch: win64_mingw
             tools: tools_mingw1310
-            cmake-args:
+            cmake-args: -DQELOQUENT_BUILD_DOC=OFF
             pm: choco
-            pm-packages: doxygen.install
+            pm-packages:
 
     runs-on: ${{matrix.runner}}
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+
+      - name: Install dependencies (PM)
+        if: ${{ matrix.pm-packages != '' }}
+        run: ${{ matrix.pm }} install -y ${{ matrix.pm-packages }}
 
       - name: Install Qt
         if: ${{ env.QT_VERSION != '' }}
@@ -102,10 +106,6 @@ jobs:
           where.exe g++
           where.exe libstdc++-6.dll
 
-      - name: Install dependencies (PM)
-        if: ${{ matrix.pm-packages != '' }}
-        run: ${{ matrix.pm }} install -y ${{ matrix.pm-packages }}
-
       - name: Configure CMake
         shell: bash
         run: |
@@ -132,7 +132,7 @@ jobs:
         if: ${{ env.PACKAGING_ALLOWED }}
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ env.PACKAGE_NAME }}-${{ env.PACKAGE_VERSION }}-${{ matrix.platform }}
+          name: ${{ env.PACKAGE_NAME }}-${{ env.PACKAGE_VERSION }}-${{ matrix.arch }}
           path: |
             ${{ env.PACKAGE_DIR }}/*.zip
             ${{ env.PACKAGE_DIR }}/*.tar.gz
