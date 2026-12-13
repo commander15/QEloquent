@@ -9,7 +9,7 @@
 
 namespace QEloquent {
 
-class SmartModelData;
+class SmartModelPrivate;
 class QELOQUENT_EXPORT SmartModel : public Model
 {
     Q_GADGET

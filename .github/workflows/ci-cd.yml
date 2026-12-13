@@ -10,89 +10,127 @@ env:
   PACKAGE_NAME: qeloquent
   PACKAGE_DISPLAY_NAME: QEloquent
   PACKAGE_VERSION: 2.2.0
-  QT_VERSION: 6.9.0
-  QT_MODULES: 
+
+  TESTING_ALLOWED: true
+  PACKAGING_ALLOWED: true
+  DOCUMENTATION_ALLOWED: true
+
+  RELEASE_NOTE_FILENAME: RELEASE-${{ env.PACKAGE_VERSION }}.md
+  RELEASE_NOTE_FILE_URL: https://raw.githubusercontent.com/${{ github.repository }}/refs/heads/main/notes/${{ env.RELEASE_NOTE_FILENAME }}
+
   BUILD_DIR: ${{ github.workspace }}/build
-  CMAKE_CONFIGURE_ARGS: -DBUILD_SHARED_LIBS=ON -DQELOQUENT_BUILD_TESTS=ON -DQELOQUENT_BUILD_DOC=ON -DQELOQUENT_BUILD_EXAMPLES=ON
+  PACKAGE_DIR: ${{ env.BUILD_DIR }}/packages
+  DOC_ROOT_DIR: ${{ env.BUILD_DIR }}/doc/doxygen
+  DOC_HTML_DIR: ${{ env.DOC_ROOT_DIR }}/html
+
+  CMAKE_GENERATOR: Ninja
+  CMAKE_BUILD_TYPE: Release
   CMAKE_PARALLEL: 2
+  CMAKE_CONFIGURE_ARGS: -DBUILD_SHARED_LIBS=ON -DQELOQUENT_BUILD_TESTS=ON -DQELOQUENT_BUILD_DOC=ON -DQELOQUENT_BUILD_EXAMPLES=ON
+
+  QT_MODULES:
+  QT_VERSION: "6.9.0"
+
+  WINDOWS_RUNNER: windows-2022
+  LINUX_RUNNER: ubuntu-24.04
 
 jobs:
   build:
     strategy:
       matrix:
         include:
-          - platform: Windows
-            os: windows-2022
-            host: windows
-            arch: win64_msvc2022_64
-            target: desktop
-            cmake-args: 
-            pm: choco
-            dependencies: doxygen.install
-
           - platform: Linux
-            os: ubuntu-24.04
-            host: linux
-            arch: linux_gcc_64
+            runner: ${{env.LINUX_RUNNER}}
+            os: linux
             target: desktop
+            arch: linux_gcc_64
             cmake-args: 
             pm: sudo apt
-            dependencies: doxygen patchelf
+            pm-packages: doxygen patchelf
+            documentation-generator: true
 
-    runs-on: ${{matrix.os}}
+          - platform: Windows (MSVC 2022 x64)
+            runner: ${{env.WINDOWS_RUNNER}}
+            os: windows
+            target: desktop
+            arch: win64_msvc2022_64
+            cmake-args:
+            pm: choco
+            pm-packages: doxygen.install
+
+          - platform: Windows (MinGW x64)
+            runner: ${{env.WINDOWS_RUNNER}}
+            os: windows
+            target: desktop
+            arch: win64_mingw
+            cmake-args:
+            pm: choco
+            pm-packages: doxygen.install
+
+    runs-on: ${{matrix.runner}}
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
       - name: Setup MSVC (Windows only)
-        if: ${{ matrix.platform == 'Windows' }}
+        if: contains(matrix.arch, 'msvc')
         uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: x64
 
       - name: Install Qt
+        if: ${{ env.QT_VERSION != '' }}
         uses: jurplel/install-qt-action@v4
         with:
-          version: ${{ env.QT_VERSION }}
-          host: ${{ matrix.host }}
+          host: ${{ matrix.os }}
           target: ${{ matrix.target }}
+          version: ${{ env.QT_VERSION }}
           arch: ${{ matrix.arch }}
           modules: ${{ env.QT_MODULES }}
 
       - name: Install dependencies (PM)
-        run: ${{ matrix.pm }} install -y ${{ matrix.dependencies }}
+        if: ${{ matrix.pm-packages != '' }}
+        run: ${{ matrix.pm }} install -y ${{ matrix.pm-packages }}
 
       - name: Configure CMake
-        run: cmake -S ${{ github.workspace }} -B ${{ env.BUILD_DIR }}  ${{ env.CMAKE_CONFIGURE_ARGS }} ${{ matrix.cmake-args }} -G Ninja -DCMAKE_BUILD_TYPE=Release
+        run: |
+          cmake -S "${{ github.workspace }}" -B "${{ env.BUILD_DIR }}" -G ${{ env.CMAKE_GENERATOR }} \
+            -DCMAKE_BUILD_TYPE=${{ env.CMAKE_BUILD_TYPE }} \
+            -DCPACK_PACKAGE_DIRECTORY="${{ env.PACKAGE_DIR }}" \
+            -DDOXYGEN_OUTPUT_DIRECTORY="${{ env.DOC_ROOT_DIR }}" \
+            ${{ env.CMAKE_CONFIGURE_ARGS }} ${{ matrix.cmake-args }}
 
       - name: Build
         run: cmake --build ${{ env.BUILD_DIR }} --target all --parallel ${{ env.CMAKE_PARALLEL }}
-        
+
       - name: Test
+        if: ${{ env.TESTING_ALLOWED }}
         env:
           CTEST_OUTPUT_ON_FAILURE: ON
         run: cmake --build ${{ env.BUILD_DIR }} --target test
-        
+
       - name: Package
+        if: ${{ env.PACKAGING_ALLOWED }}
         run: cmake --build ${{ env.BUILD_DIR }} --target package --parallel ${{ env.CMAKE_PARALLEL }}
 
-      - name: Upload Artifact
+      - name: Upload Package Artifacts
+        if: ${{ env.PACKAGING_ALLOWED }}
         uses: actions/upload-artifact@v4
         with:
           name: ${{ env.PACKAGE_NAME }}-${{ env.PACKAGE_VERSION }}-${{ matrix.platform }}
           path: |
-            ${{ env.BUILD_DIR }}/packages/*.zip
-            ${{ env.BUILD_DIR }}/packages/*.tar.gz
-            ${{ env.BUILD_DIR }}/packages/*.deb
-            ${{ env.BUILD_DIR }}/packages/*.rpm
-            ${{ env.BUILD_DIR }}/packages/*.exe
-            
+            ${{ env.PACKAGE_DIR }}/*.zip
+            ${{ env.PACKAGE_DIR }}/*.tar.gz
+            ${{ env.PACKAGE_DIR }}/*.deb
+            ${{ env.PACKAGE_DIR }}/*.rpm
+            ${{ env.PACKAGE_DIR }}/*.exe
+
       - name: Upload documentation files (Linux only)
-        if: ${{ matrix.platform == 'Linux' }}
+        if: ${{ env.DOCUMENTATION_ALLOWED && matrix.documentation-generator }}
         uses: actions/upload-pages-artifact@v3
         with:
-          path: ${{ env.BUILD_DIR }}/doc/doxygen/html
+          path: ${{ env.DOC_HTML_DIR }}
 
   release:
     if: github.event_name == 'push' && github.ref_type == 'tag'
@@ -103,9 +141,22 @@ jobs:
 
     steps:
       - name: Download release note
-        run: wget https://raw.githubusercontent.com/${{ github.repository }}/refs/heads/main/notes/RELEASE-${{ env.PACKAGE_VERSION }}.md
+        if: ${{ env.RELEASE_NOTE_FILE_URL != '' }}
+        run: wget ${{ env.RELEASE_NOTE_FILE_URL }}
+
+      - name: Prepare release note
+        continue-on-error: true
+        run: |
+          dst="${{ env.RELEASE_NOTE_FILENAME }}"
+          if [ -f "$dst" ]; then
+            echo 'Release note ready !'
+          else
+            : > "$dst"
+            echo 'Release note ready !'
+          fi
 
       - name: Download artifacts
+        if: ${{ env.PACKAGING_ALLOWED }}
         uses: actions/download-artifact@v4
         with:
           pattern: "${{ env.PACKAGE_NAME }}-${{ env.PACKAGE_VERSION }}-*"
@@ -116,42 +167,25 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           name: ${{ env.PACKAGE_DISPLAY_NAME }} ${{ env.PACKAGE_VERSION }}
-          body_path: ${{ github.workspace }}/RELEASE-${{ env.PACKAGE_VERSION }}.md
-          tag_name: v${{ env.PACKAGE_VERSION }}
+          body_path: if(env.RELEASE_NOTE_FILENAME != '') ${{ github.workspace }}/${{ env.RELEASE_NOTE_FILENAME }}
+          tag_name: ${{ github.ref_name }}
           files: "binaries/*.*"
           make_latest: true
-          
-  deploy:
+
+  deploy-doc:
+    if: ${{ env.DOCUMENTATION_ALLOWED }}
     needs: release
     runs-on: ubuntu-24.04
-    
+
     permissions:
       pages: write      # to deploy to Pages
       id-token: write   # to verify the deployment originates from an appropriate source
-    
+
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-      
+
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4        
-          
-  notify:
-    needs: release
-    runs-on: ubuntu-24.04
-    
-    steps:
-      - name: Send mails
-        uses: dawidd6/action-send-mail@v3
-        continue-on-error: true
-        with:
-          server_address: ${{ secrets.MAIL_SERVER_ADDRESS }}
-          server_port: ${{ secrets.MAIL_SERVER_PORT }}
-          username: ${{ secrets.MAIL_ADDRESS }}
-          password: ${{ secrets.MAIL_PASSWORD }}
-          subject: ${{ env.PACKAGE_DISPLAY_NAME }} ${{ env.PACKAGE_VERSION }} released !
-          from: ${{ secrets.MAIL_AUTHOR }}
-          to: ${{ secrets.MAIL_RECEIVERS }}
-          body: "Hello, ${{ env.PACKAGE_DISPLAY_NAME }} ${{ env.PACKAGE_VERSION }} has just been released, look at the new features !\n\n# QEloquent v2.2.0 🚀\n\n*Qt6's expressive, Eloquent-inspired C++20 ORM framework.*\n\nWe are excited to announce **QEloquent v2.2.0**! \n\nThis release introduces per-property time zone support via class info, a new `Collection<Object>` container, `QueryGenerator` / `Queryable` / `MetaPropertyBuilder` refactors, dirty/non-null property filtering on writes, and a modular CMake + Google Test/CTest suite.\n\n---\n\n## 🌟 Major Highlights in v2.2.0\n\n### Per-Property Time Zones & UTC Timestamp Defaults\n\n* Added `<Prop>TimeZone` (`%1TimeZone`) class-info support defaulting to `UTC`, helping normalize strings without embedded time zone data (such as SQLite timestamps) into the target `QTimeZone`.\n\n\n* Added `MetaProperty::timeZone()` and updated `QDateTime` string parsing across `Qt::ISODateWithMs`, `Qt::ISODate`, `Qt::RFC2822Date`, and `Qt::TextDate` to handle explicit time specs and naive timestamps consistently.\n\n\n* Added `MySQLDriver::currentTimestamp()` (`UTC_TIMESTAMP()`) and `PostgresDriver::currentTimestamp()` (`CURRENT_TIMESTAMP AT TIME ZONE 'UTC'`).\n\n\n\n### `Collection<Object>` & Query Chaining Ergonomics\n\n* Introduced `QEloquent::Collection<Object>`, inheriting from `QList<Object>` and `Serializable`, with `find()`, `only()`, `except()`, `fresh()`, `load()`, `serialize()`, and `fromList()` helpers.\n\n\n* Updated `QueryBuilder` query methods (`get()`, `getOr()`, `paginate()`, `paginateOr()`, and `operator Collection<Model>()`) to return `Collection<Model>`.\n\n\n* Added `QueryBuilder::select(...)`.\n\n\n* Extracted shared query-chaining methods into `Queryable<T>` and bound `Relation` and `RelationBuilder` queries cleanly.\n\n\n\n### Metadata, Dirty Tracking & Value Fixing\n\n* Added `MetaObject::DirtyPropertiesOnly` and `MetaObject::NonNullProperiesOnly` property filters, and updated `Model::doInsert()` and `Model::doUpdate()` to read dirty/non-null fields accordingly.\n\n\n* Added `MetaProperty::fixValue()` with `MetaValue` type-matching helpers to auto-parse `QDateTime`, `QDate`, `QTime`, `QJsonObject`, and `QJsonArray` values.\n\n\n* Extended `AbstractData`, `Data<T>`, and `ID` with `isDirty()`, `setDirty()`, `clone()`, `cloneInVariant()`, and `dump()` / `QDebug` formatting, and updated `Uuid::generateUuid()` to default to version 7.\n\n\n* Added `QELOQUENT_MODEL(Class[, ID])` and `GenericID` (`SmartModelData::preserveIdType`) support for smart models.\n\n\n\n### Naming Conventions & Error Handling\n\n* Added `NamingConvention::conventionName()`, `NamingConvention::registerConvention()`, and `NamingConvention::setDefault()` along with `One One` convention refinements.\n\n\n* Expanded `Dictionary::singular()` and `Dictionary::plural()` with irregular noun mappings, uncountable nouns, vowel/sibilant suffix rules, and case preservation.\n\n\n* Added `Error::UnknownError`, moved `Error::message()` out-of-line, and added a `con.isOpen()` check in `TransactionGuard`.\n\n\n\n### Build System, Docs & Test Suite\n\n* Renamed `QueryBuilder` SQL generation to `QueryGenerator` across query, migration, and runner modules.\n\n\n\n---\n\n## ⚠️ Breaking Changes & Removals\n\n* Renamed SQL statement generation class `QueryBuilder` to `QueryGenerator`.\n\n\n* Replaced `QueryHelper` with `QueryBuilder` (inheriting `Queryable`).\n\n\n* Renamed `QELOQUENT_HELPERS(Class)` to `QELOQUENT_MODEL_HELPERS(Class)` and changed `QELOQUENT_DATA(Type)` macro usage to `QELOQUENT_DATA`.\n\n\n* Replaced `ID::operator==` / `operator!=` with `std::strong_ordering operator<=>` and `ID::swap()`.\n\n\n* Removed legacy `src/models/user.h`, `src/models/user.cpp`, and superseded test files under `tests/`.\n\n\n\n---\n\nThank you for building with QEloquent! Check the [Documentation Hub](https://commander15.github.io/QEloquent) for full guides, examples, and API references.\n\nDownload and try: https://github.com/${{ github.repository }}/releases/latest"
+        uses: actions/deploy-pages@v4

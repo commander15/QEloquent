@@ -29,7 +29,7 @@ QExplicitlySharedDataPointer<RelationData> RelationData::create(Query &query, co
     }
 
     Model *pa = const_cast<Model *>(builder->parent);
-    ModelData *d = pa->data.get();
+    ModelPrivate *d = static_cast<ModelPrivate *>(pa->data.get());
     if (d->relationData.contains(name)) {
         auto p = d->relationData.value(name);
         p->parent = pa; // we update the parent model

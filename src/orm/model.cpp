@@ -9,8 +9,6 @@
 #include <QJsonObject>
 #include <QSqlRecord>
 
-#define MODEL_DATA(Class) Class##Data &data = *static_cast<Class##Data *>(Model::data.get());
-
 namespace QEloquent {
 
 /*!
@@ -29,11 +27,11 @@ namespace QEloquent {
  * This constructor is typically used when creating model instances from Qt's
  * introspection system (e.g., during meta-object registration or dynamic creation).
  *
- * \param metaObject The QMetaObject describing the model's properties and metadata.
+ * \param metaObject The QMetaObject describing the model's properties and metadata->
  * \param d Internal data pointer intended to be used by library classes.
  */
 Model::Model(const QMetaObject &metaObject, ModelData *d)
-    : data(d == nullptr ? new ModelData() : d)
+    : data(d == nullptr ? new ModelPrivate() : d)
 {
     data->metaObject = MetaObject::fromQtMetaObject(metaObject);
 }
@@ -43,7 +41,7 @@ Model::Model(const QMetaObject &metaObject, ModelData *d)
  * \brief Constructs a Model instance from an existing ModelData pointer.
  *
  * Takes ownership of the provided ModelData pointer. This constructor is
- * intended for internal use or when reusing pre-initialized model data.
+ * intended for internal use or when reusing pre-initialized model data->
  *
  * \param data Pointer to an already initialized ModelData object.
  *             The Model takes ownership of this pointer.
@@ -110,7 +108,7 @@ QVariant Model::label() const
 bool Model::isNull(const QString &name) const
 {
     MODEL_DATA(const Model);
-    const MetaProperty property = data.metaObject.property(name, MetaObject::ResolveByPropertyName);
+    const MetaProperty property = data->metaObject.property(name, MetaObject::ResolveByPropertyName);
     return (property.isValid() ? property.isNull(this) : true);
 }
 
@@ -120,8 +118,8 @@ bool Model::isNull(const QString &name) const
 QVariant Model::property(const QString &name) const
 {
     MODEL_DATA(const Model);
-    const MetaProperty property = data.metaObject.property(name, MetaObject::ResolveByPropertyName);
-    return (property.isValid() ? property.read(this) : data.dynamicProperties.value(name));
+    const MetaProperty property = data->metaObject.property(name, MetaObject::ResolveByPropertyName);
+    return (property.isValid() ? property.read(this) : data->dynamicProperties.value(name));
 }
 
 /*!
@@ -130,13 +128,13 @@ QVariant Model::property(const QString &name) const
 void Model::setProperty(const QString &name, const QVariant &value)
 {
     MODEL_DATA(Model);
-    const MetaProperty property = data.metaObject.property(name);
+    const MetaProperty property = data->metaObject.property(name);
     if (property.isValid())
         property.write(this, value);
-    else if (value.isNull() && data.dynamicProperties.contains(name))
-        data.dynamicProperties.remove(name);
+    else if (value.isNull() && data->dynamicProperties.contains(name))
+        data->dynamicProperties.remove(name);
     else
-        data.dynamicProperties.insert(name, value);
+        data->dynamicProperties.insert(name, value);
 }
 
 /*!
@@ -147,12 +145,12 @@ QVariant Model::field(const QString &name) const
     MODEL_DATA(const Model);
 
     // First we check if it's known
-    const MetaProperty property = data.metaObject.property(name, MetaObject::ResolveByFieldName);
+    const MetaProperty property = data->metaObject.property(name, MetaObject::ResolveByFieldName);
     if (property.isValid()) return property.read(this);
 
     // Fallback to dynamic properties
-    const QString prop = data.metaObject.namingConvention()->propertyName(name, data.metaObject.tableName());
-    return data.dynamicProperties.value(prop);
+    const QString prop = data->metaObject.namingConvention()->propertyName(name, data->metaObject.tableName());
+    return data->dynamicProperties.value(prop);
 }
 
 /*!
@@ -161,15 +159,15 @@ QVariant Model::field(const QString &name) const
 void Model::setField(const QString &name, const QVariant &value)
 {
     MODEL_DATA(Model);
-    const MetaProperty property = data.metaObject.property(name, MetaObject::ResolveByFieldName);
+    const MetaProperty property = data->metaObject.property(name, MetaObject::ResolveByFieldName);
     if (property.isValid()) {
         property.write(this, value);
         return;
     }
 
     // Fallback to dynamic properties
-    const QString prop = data.metaObject.namingConvention()->propertyName(name, data.metaObject.tableName());
-    data.dynamicProperties.insert(prop, value);
+    const QString prop = data->metaObject.namingConvention()->propertyName(name, data->metaObject.tableName());
+    data->dynamicProperties.insert(prop, value);
 }
 
 /*!
@@ -206,6 +204,8 @@ bool Model::load(const QString &relation)
  */
 bool Model::load(const QStringList &relations)
 {
+    MODEL_DATA(Model)
+
     for (const QString &relation : relations) {
         const MetaProperty property = data->metaObject.property(relation);
         if (property.isValid()) {
@@ -230,7 +230,7 @@ bool Model::load(const QStringList &relations)
 Query Model::lastQuery() const
 {
     MODEL_DATA(const Model);
-    return data.lastQuery;
+    return data->lastQuery;
 }
 
 /*!
@@ -239,7 +239,7 @@ Query Model::lastQuery() const
 Error Model::lastError() const
 {
     MODEL_DATA(const Model);
-    return data.lastError;
+    return data->lastError;
 }
 
 /*!
@@ -256,7 +256,7 @@ MetaObject Model::metaObject() const
 Connection Model::connection() const
 {
     MODEL_DATA(const Model);
-    return data.metaObject.connection();
+    return data->metaObject.connection();
 }
 
 QString Model::serializationContext() const
@@ -286,12 +286,14 @@ QList<DataMap> Model::serialize(bool all) const
         return QList<DataMap>() << fullDataMap();
     }
 
-    const QList<MetaProperty> properties = data->metaObject.properties([this](const MetaProperty &prop) {
+    MODEL_DATA(const Model)
+
+    const QList<MetaProperty> properties = data->metaObject.properties([&data](const MetaProperty &prop) {
         if (prop.hasAttribute(MetaProperty::HiddenProperty))
             return false; // We hide hidden properties
 
         if (prop.propertyType() == MetaProperty::RelationProperty)
-            return this->data->relationData.contains(prop.propertyName()); // Hide unloaded relations
+            return data->relationData.contains(prop.propertyName()); // Hide unloaded relations
 
         return true;
     });
@@ -374,6 +376,8 @@ void Model::deserialize(const QList<DataMap> &data, bool all)
  */
 DataMap Model::fullDataMap() const
 {
+    MODEL_DATA(const Model)
+
     DataMap map = data->metaObject.read(this, MetaObject::ResolveByFieldName);
     map.insert(data->dynamicProperties);
     return map;
@@ -388,7 +392,7 @@ bool Model::doGet()
     MODEL_DATA(Model);
 
     if (!primary().isValid()) {
-        data.lastError = Error(Error::NotFoundError, "Primary key not provided");
+        data->lastError = Error(Error::NotFoundError, "Primary key not provided");
         return false;
     }
 
@@ -399,13 +403,13 @@ bool Model::doGet()
     if (result) {
         if (result->next()) {
             fill(result->record());
-            load(data.metaObject.relations());
+            load(data->metaObject.relations());
             return true;
         } else {
-            data.lastError = Error(Error::NotFoundError, "Model not found");
+            data->lastError = Error(Error::NotFoundError, "Model not found");
         }
     } else {
-        data.lastError = Error(Error::DatabaseError, QString(), result.error());
+        data->lastError = Error(Error::DatabaseError, QString(), result.error());
     }
 
     return false;
@@ -419,14 +423,14 @@ bool Model::doInsert()
     MODEL_DATA(Model);
 
     // Auto gen
-    data.metaObject.generate(this, false);
+    data->metaObject.generate(this, false);
 
-    const MetaProperty primary = data.metaObject.primaryProperty();
+    const MetaProperty primary = data->metaObject.primaryProperty();
 
-    const MetaProperty timestamp = data.metaObject.creationTimestamp();
+    const MetaProperty timestamp = data->metaObject.creationTimestamp();
     if (timestamp.isValid()) timestamp.write(this, now());
 
-    DataMap values = data.metaObject.read(
+    DataMap values = data->metaObject.read(
         this,
         MetaProperty::DatabaseField,
         MetaObject::AllProperties | MetaObject::DirtyPropertiesOnly | MetaObject::NonNullProperiesOnly,
@@ -453,12 +457,12 @@ bool Model::doUpdate()
 {
     MODEL_DATA(Model);
 
-    const MetaProperty primary = data.metaObject.primaryProperty();
+    const MetaProperty primary = data->metaObject.primaryProperty();
 
-    const MetaProperty timestamp = data.metaObject.updateTimestamp();
+    const MetaProperty timestamp = data->metaObject.updateTimestamp();
     if (timestamp.isValid()) timestamp.write(this, now());
 
-    DataMap values = data.metaObject.read(
+    DataMap values = data->metaObject.read(
         this,
         MetaProperty::DatabaseField,
         MetaObject::AllProperties | MetaObject::DirtyPropertiesOnly,
@@ -481,7 +485,7 @@ bool Model::doDelete()
     MODEL_DATA(Model);
 
     // If soft delete is enabled (deletion timestamp available), we just update it value
-    const MetaProperty timestamp = data.metaObject.deletionTimestamp();
+    const MetaProperty timestamp = data->metaObject.deletionTimestamp();
     if (timestamp.isValid() && timestamp.hasAttribute(MetaProperty::DatabaseField)) {
         const QDateTime now = this->now();
         timestamp.write(this, now);
@@ -545,6 +549,8 @@ Query Model::newQuery(const std::function<QString (const Query &)> &statementGen
  */
 Result<QSqlQuery, QSqlError> Model::exec(const std::function<QString (const Query &)> &statementGenerator, bool filter)
 {
+    MODEL_DATA(Model)
+
     data->lastQuery = newQuery(statementGenerator, filter);
     auto result = QueryRunner::exec(data->lastQuery.rawSql(), data->lastQuery.connection());
     if (!result)
@@ -553,7 +559,3 @@ Result<QSqlQuery, QSqlError> Model::exec(const std::function<QString (const Quer
 }
 
 } // namespace QEloquent
-
-template<>
-QEloquent::ModelData *QSharedDataPointer<QEloquent::ModelData>::clone()
-{ return d->clone(); }

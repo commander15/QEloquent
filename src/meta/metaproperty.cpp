@@ -284,8 +284,9 @@ QVariant MetaProperty::readRaw(const Model *model) const
         value = data->metaProperty.readOnGadget(model);
     }
 
-    if (data->propertyType == DynamicProperty && model->data->dynamicProperties.contains(data->propertyName)) {
-        value = model->data->dynamicProperties.value(data->propertyName);
+    auto &dynamicProperties = static_cast<const ModelPrivate *>(model->data.get())->dynamicProperties;
+    if (data->propertyType == DynamicProperty && dynamicProperties.contains(data->propertyName)) {
+        value = dynamicProperties.value(data->propertyName);
     }
 
     if (data->propertyType == ComputedProperty && data->getter.isValid()) {
@@ -318,7 +319,7 @@ bool MetaProperty::writeRaw(Model *model, const QVariant &value) const
     }
 
     if (data->propertyType == DynamicProperty) {
-        DataMap &dynamic = model->data->dynamicProperties;
+        DataMap &dynamic = static_cast<ModelPrivate *>(model->data.get())->dynamicProperties;
         dynamic.insert(data->propertyName, value);
         return true;
     }

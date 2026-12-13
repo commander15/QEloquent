@@ -91,4 +91,4 @@ endif()
 include(CPack)
 
 # Generate CI/CD workflow file
-configure_file(.github/workflows/ci-cd.yml.in ${CMAKE_CURRENT_SOURCE_DIR}/.github/workflows/ci-cd.yml @ONLY)
+configure_file(.github/workflows/ci-cd2.yml.in ${CMAKE_CURRENT_SOURCE_DIR}/.github/workflows/ci-cd.yml @ONLY)
