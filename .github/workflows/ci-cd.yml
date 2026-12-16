@@ -41,6 +41,7 @@ jobs:
             os: windows
             target: desktop
             arch: win64_msvc2022_64
+            package-suffix: msvc2022_amd64
             cmake-args: -DQELOQUENT_BUILD_DOC=OFF
             pm: choco
             pm-packages:
@@ -50,6 +51,7 @@ jobs:
             os: windows
             target: desktop
             arch: win64_mingw
+            package-suffix: mingw1310_amd64
             tools: tools_mingw1310
             cmake-args: -DQELOQUENT_BUILD_DOC=OFF
             pm: choco
@@ -60,6 +62,7 @@ jobs:
             os: linux
             target: desktop
             arch: linux_gcc_64
+            package-suffix: amd64
             cmake-args: -DQELOQUENT_BUILD_DOC=ON
             pm: sudo apt
             pm-packages: doxygen patchelf
@@ -102,15 +105,13 @@ jobs:
               $env:PATH = "$mingwBin;$env:PATH"
             }
           }
-          g++ --version
-          where.exe g++
-          where.exe libstdc++-6.dll
 
       - name: Configure CMake
         shell: bash
         run: |
           cmake -S "${{ github.workspace }}" -B "${{ env.BUILD_DIR }}" -G ${{ env.CMAKE_GENERATOR }} \
-            -DCMAKE_BUILD_TYPE=${{ env.CMAKE_BUILD_TYPE }} \
+            -DCMAKE_BUILD_TYPE="${{ env.CMAKE_BUILD_TYPE }}" \
+            -DCPACK_PACKAGE_FILE_NAME="${{ env.PACKAGE_NAME }}-${{ env.PACKAGE_VERSION }}_${{ matrix.package-suffix }}" \
             -DCPACK_PACKAGE_DIRECTORY="${{ env.PACKAGE_DIR }}" \
             -DDOXYGEN_OUTPUT_DIRECTORY="${{ env.DOC_ROOT_DIR }}" \
             ${{ env.CMAKE_CONFIGURE_ARGS }} ${{ matrix.cmake-args }}
@@ -132,7 +133,7 @@ jobs:
         if: ${{ env.PACKAGING_ALLOWED }}
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ env.PACKAGE_NAME }}-${{ env.PACKAGE_VERSION }}-${{ matrix.arch }}
+          name: ${{ env.PACKAGE_NAME }}-${{ env.PACKAGE_VERSION }}_${{ matrix.package-suffix }}
           path: |
             ${{ env.PACKAGE_DIR }}/*.zip
             ${{ env.PACKAGE_DIR }}/*.tar.gz
@@ -181,7 +182,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           name: ${{ env.PACKAGE_DISPLAY_NAME }} ${{ env.PACKAGE_VERSION }}
-          body_path: if(env.RELEASE_NOTE_FILENAME != '') ${{ github.workspace }}/${{ env.RELEASE_NOTE_FILENAME }}
+          body_path: ${{ github.workspace }}/${{ env.RELEASE_NOTE_FILENAME }}
           tag_name: ${{ github.ref_name }}
           files: "binaries/*.*"
           make_latest: true

@@ -1,24 +1,50 @@
 find_package(Doxygen)
-
-if(DOXYGEN_FOUND)
-    set(DOXYGEN_IN ${CMAKE_CURRENT_SOURCE_DIR}/Doxyfile.in)
-    set(DOXYGEN_OUT ${CMAKE_CURRENT_BINARY_DIR}/Doxyfile)
-    configure_file(${DOXYGEN_IN} ${DOXYGEN_OUT} @ONLY)
-
-    file(GLOB MARKDOWNS *.md)
-
-    add_custom_target(doc ALL
-        COMMAND ${DOXYGEN_EXECUTABLE} ${DOXYGEN_OUT}
-        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
-        COMMENT "Generating API documentation with Doxygen"
-        SOURCES
-            Doxyfile.in
-            ${MARKDOWNS}
-        VERBATIM
-    )
-
-    include(GNUInstallDirs)
-    install(DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/doxygen/ DESTINATION ${CMAKE_INSTALL_DOCDIR})
-else()
-    message(STATUS "Doxygen not found, 'doc' target will not be available")
+if (NOT Doxygen_FOUND)
+    return()
 endif()
+
+# Inputs
+file(GLOB MARKDOWNS *.md)
+set(SOURCES_DIRS
+    ${CMAKE_CURRENT_SOURCE_DIR}
+    ${PROJECT_SOURCE_DIR}/src/core
+    ${PROJECT_SOURCE_DIR}/src/migration
+    ${PROJECT_SOURCE_DIR}/src/orm
+    ${PROJECT_SOURCE_DIR}/src/query
+    ${PROJECT_SOURCE_DIR}/src/seeding
+    ${PROJECT_SOURCE_DIR}/src/serialization
+    ${PROJECT_SOURCE_DIR}/src/utils
+)
+
+macro(doxy option)
+    set(DOXYGEN_${option} ${ARGN})
+endmacro()
+
+doxy(FILE_PATTERNS *.h *.cpp *.md)
+
+# Markdown
+doxy(USE_MDFILE_AS_MAINPAGE ../README.md)
+
+# Layout and Style
+doxy(GENERATE_HTML         YES)
+doxy(GENERATE_LATEX        NO)
+
+# Extraction
+doxy(EXTRACT_ALL           NO)
+doxy(EXTRACT_PACKAGE       YES)
+doxy(EXTRACT_STATIC        YES)
+doxy(EXTRACT_LOCAL_CLASSES NO)
+doxy(EXTRACT_LOCAL_METHODS NO)
+
+# Features
+doxy(GENERATE_TREEVIEW  YES)
+doxy(MARKDOWN_SUPPORT   YES)
+doxy(AUTOLINK_SUPPORT   YES)
+doxy(HIDE_UNDOC_MEMBERS YES)
+doxy(HIDE_UNDOC_CLASSES YES)
+doxy(SORT_MEMBER_DOCS   NO)
+
+# Diagrams
+doxy(COLLABORATION_GRAPH NO)
+
+doxygen_add_docs(doc ../README.md ${MARKDOWNS} ${SOURCES_DIRS} ALL)

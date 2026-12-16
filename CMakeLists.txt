@@ -71,11 +71,18 @@ string(REPLACE "\n" "\\n" MAIL_TEXT ${MAIL_TEXT})
 # Packaging
 set(CPACK_PACKAGE_NAME qeloquent)
 set(CPACK_PACKAGE_VENDOR Amadou Benjamain)
-set(CPACK_PACKAGE_DIRECTORY packages)
+set(CPACK_PACKAGE_CONTACT "Amadou Benjamain <amadoubenjamain@gmail.com>")
 set(CPACK_GENERATOR ZIP)
 
 if (LINUX)
-    list(APPEND CPACK_GENERATOR TGZ)
+    set(DEBIAN_DEPS
+        "libqt6core6 (>= 6.9.0)"
+        "libqt6sql6 (>= 6.9.0)"
+    )
+    string(JOIN ", " CPACK_DEBIAN_PACKAGE_DEPENDS ${DEBIAN_DEPS})
+
+    set(CPACK_DEBIAN_PACKAGE_DEPENDS "libqt6sql6")
+    list(APPEND CPACK_GENERATOR TGZ DEB)
 endif()
 
 include(CPack)
