@@ -41,7 +41,7 @@ jobs:
             os: windows
             target: desktop
             arch: win64_msvc2022_64
-            package-suffix: msvc2022_amd64
+            package-suffix: win_msvc2022_amd64
             cmake-args: -DQELOQUENT_BUILD_DOC=OFF
             pm: choco
             pm-packages:
@@ -51,7 +51,7 @@ jobs:
             os: windows
             target: desktop
             arch: win64_mingw
-            package-suffix: mingw1310_amd64
+            package-suffix: win_mingw1310_amd64
             tools: tools_mingw1310
             cmake-args: -DQELOQUENT_BUILD_DOC=OFF
             pm: choco
@@ -62,7 +62,7 @@ jobs:
             os: linux
             target: desktop
             arch: linux_gcc_64
-            package-suffix: amd64
+            package-suffix: linux_amd64
             cmake-args: -DQELOQUENT_BUILD_DOC=ON
             pm: sudo apt
             pm-packages: doxygen patchelf
