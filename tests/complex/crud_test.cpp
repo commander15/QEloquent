@@ -82,7 +82,7 @@ TEST_F(ComplexCRUDTest, RetrieveWithBelongsToMany) {
     User admin = userResult.value();
 
     auto groupsRelation = admin.groups();
-    ASSERT_TRUE(groupsRelation.get());
+    ASSERT_TRUE(groupsRelation.get()) << TEST_STR(groupsRelation->lastError().message());
     ASSERT_GE(groupsRelation.count(), 1);
 
     bool foundManagers = false;

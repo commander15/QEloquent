@@ -1,24 +1,14 @@
 #include "relation.h"
-#include "relation_p.h"
 
 #include <QEloquent/model_a.h>
 #include <QEloquent/private/model_p.h>
 
 namespace QEloquent {
 
-RelationData::RelationData() = default;
-RelationData::RelationData(const RelationData &other) = default;
-RelationData::~RelationData() = default;
-
-QString RelationData::serializationContext() const
+RelationDataPointer RelationData::make(const RelationBuilder &builder)
 {
-    return parent->serializationContext() + '.' + name;
-}
-
-QExplicitlySharedDataPointer<RelationData> RelationData::create(Query &query, const RelationBuilderData *builder)
-{
-    QString name(builder->location.function_name());
-
+    // 1. Generate relation name from source_location
+    QString name(builder.data->location.function_name());
     const QStringList parts = name.split(' ');
     for (const QString &part : parts) {
         if (!part.endsWith(')')) continue;
@@ -28,58 +18,31 @@ QExplicitlySharedDataPointer<RelationData> RelationData::create(Query &query, co
         name.remove(i, name.length() - i);
     }
 
-    Model *pa = const_cast<Model *>(builder->parent);
-    ModelPrivate *d = static_cast<ModelPrivate *>(pa->data.get());
-    if (d->relationData.contains(name)) {
-        auto p = d->relationData.value(name);
-        p->parent = pa; // we update the parent model
-        return p;
-    } else {
-        auto p = QExplicitlySharedDataPointer<RelationData>(builder->callback());
-        p->name = name;
-        p->parent = pa;
-        p->primaryObject = pa->metaObject();
-        p->query = &query;
-        p->init(d->metaObject.namingConvention());
-        d->relationData.insert(name, p);
-        return p;
-    }
+    // 2. Check if the parent model already have the relation data, if so we just return that
+    auto parent = const_cast<Model *>(builder.data->parent);
+    auto parentData = static_cast<ModelPrivate *>(parent->data.get());
+    auto finalize = [&parent](RelationDataPointer &pointer) {
+        pointer->parent = parent; // we update the parent model
+        return pointer;
+    };
+
+    if (parentData->relationData.contains(name))
+        return finalize(parentData->relationData[name]);
+
+    // 3. Create a new relation data instance and register it on the parent model
+    RelationDataPointer data(builder.data->callback());
+    data->name = name;
+    data->parent = parent;
+    //p->primaryObject = parentData->metaObject;
+    data->getQuery = builder.data->query;
+    data->init();
+    parentData->relationData.insert(name, data);
+    return data;
 }
 
-QVariant RelationData::parentPrimary() const
+QString RelationData::serializationContext() const
 {
-    return (parent == nullptr ? QVariant() : parent->primary());
-}
-
-void RelationData::setParentPrimary(const QVariant &value)
-{
-    if (parent != nullptr)
-        parent->setPrimary(value);
-}
-
-QVariant RelationData::parentField(const QString &name) const
-{
-    return (parent == nullptr ? QVariant() : parent->field(name));
-}
-
-void RelationData::setParentField(const QString &name, const QVariant &value)
-{
-    if (parent != nullptr)
-        parent->setField(name, value);
-}
-
-void RelationData::conserve(const Query &query)
-{
-}
-
-void RelationData::conserve(const Query &query, const Error &error)
-{
+    return parent->serializationContext() + '.' + name;
 }
 
 } // namespace QEloquent
-
-template<>
-QEloquent::RelationData *QExplicitlySharedDataPointer<QEloquent::RelationData>::clone()
-{
-    return d->clone();
-}

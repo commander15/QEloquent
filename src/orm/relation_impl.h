@@ -1,24 +1,26 @@
 #ifndef QELOQUENT_RELATION_IMPL_H
 #define QELOQUENT_RELATION_IMPL_H
 
-#include <QEloquent/private/relation_p.h>
+#include <QEloquent/relation.h>
 #include <QEloquent/namingconvention.h>
 #include <QEloquent/querybuilder.h>
 
 namespace QEloquent {
 
+namespace Relationships {
+
 template<typename RelatedModel>
-class BasicRelationData : public RelationData
+class Base : public RelationData
 {
 public:
-    BasicRelationData() { relatedObject = MetaObject::from<RelatedModel>(); }
-    virtual ~BasicRelationData() = default;
+    Base() { relatedObject = MetaObject::from<RelatedModel>(); }
+    virtual ~Base() = default;
 
     /** @brief Returns true if any related models have been fetched */
     bool exists() override final { return related.count() > 0; }
 
-    void *relatedList() const override final
-    { return &const_cast<BasicRelationData<RelatedModel> *>(this)->related; }
+    const void *constRelatedList() const override final { return this->related; }
+    void *relatedList() override final { return this->related; }
 
     QList<DataMap> serialize(bool all) const override final {
         QList<DataMap> maps;
@@ -32,16 +34,32 @@ public:
         return maps;
     }
 
+    void log(const Query &query) { this->lastQuery = query; }
+    void log(const Error &error) { }
+    void log(const Query &query, const Error &error) { this->lastQuery = query; }
+
+    MetaObject primaryObject;
+    MetaObject relatedObject;
+
     QList<RelatedModel> related;
+
+protected:
+    // We allow impl miss for mutating operations
+    virtual bool doSave() { return false; }
+    bool doInsert() override final { return doSave(); }
+    bool doUpdate() override final { return doSave(); }
+    bool doDelete() override { return false; }
 };
 
+/* This class handle both HasOne and HasMany relationships */
 template<typename RelatedModel>
-class HasRelationData : public BasicRelationData<RelatedModel>
+class HasBase : public Base<RelatedModel>
 {
 public:
-    virtual ~HasRelationData() = default;
+    HasBase(bool multiple) : m_multiple(multiple) {}
+    virtual ~HasBase() = default;
 
-    void init(NamingConvention *) override
+    void init() override
     {
         if (foreignKey.isEmpty())
             foreignKey = this->primaryObject.foreignProperty().fieldName();
@@ -52,27 +70,41 @@ public:
 
     bool doGet() override
     {
-        QueryBuilder<RelatedModel> q(*this->query);
+        QueryBuilder<RelatedModel> q(*this->getQuery);
         q.where(foreignKey, this->parentField(localKey));
         if (!this->multiple()) q.limit(1);
 
         auto result = q.get();
         if (result) {
             this->related = result.value();
-            this->conserve(q);
+            this->log(q);
             return true;
         } else {
-            this->conserve(q, result.error());
+            this->log(q, result.error());
             return false;
         }
     }
 
+    bool isListSerializable() const override
+    { return m_multiple; }
+
+    HasBase *clone() const override { return new HasBase(*this); }
+
     QString foreignKey;
     QString localKey;
+
+private:
+    bool m_multiple;
 };
 
 template<typename RelatedModel>
-class HasOneRelationData final : public HasRelationData<RelatedModel>
+using HasOne = HasBase<RelatedModel>;
+
+template<typename RelatedModel>
+using HasMany = HasBase<RelatedModel>;
+
+template<typename RelatedModel>
+class HasOneRelationData final : public HasBase<RelatedModel>
 {
 public:
     HasOneRelationData *clone() const override { return new HasOneRelationData(*this); }
@@ -80,7 +112,7 @@ public:
 };
 
 template<typename RelatedModel>
-class HasManyRelationData final : public HasRelationData<RelatedModel>
+class HasManyRelationData final : public HasBase<RelatedModel>
 {
 public:
     HasManyRelationData *clone() const override { return new HasManyRelationData(*this); }
@@ -88,10 +120,10 @@ public:
 };
 
 template<typename RelatedModel, typename ThroughModel>
-class HasManyThroughRelationData final : public BasicRelationData<RelatedModel>
+class HasManyThroughRelationData final : public Base<RelatedModel>
 {
 public:
-    void init(NamingConvention *) override
+    void init() override
     {
         const MetaObject through = MetaObject::from<ThroughModel>();
 
@@ -120,7 +152,7 @@ public:
 
         const MetaObject through = MetaObject::from<ThroughModel>();
 
-        QueryBuilder<RelatedModel> q(*this->query);
+        QueryBuilder<RelatedModel> q(*this->getQuery);
         q.join(through.tableName(),
                this->relatedObject.tableName() + "." + throughForeignKey,
                "=",
@@ -131,15 +163,15 @@ public:
         auto result = q.get();
         if (result) {
             this->related = result.value();
-            this->conserve(q);
+            this->log(q);
             return true;
         } else {
-            this->conserve(q, result.error());
+            this->log(q, result.error());
             return false;
         }
     }
 
-    bool multiple() const override { return true; }
+    bool isListSerializable() const override { return true; }
 
     HasManyThroughRelationData *clone() const override { return new HasManyThroughRelationData(*this); }
 
@@ -150,10 +182,10 @@ public:
 };
 
 template<typename RelatedModel>
-class BelongsToRelationData final : public BasicRelationData<RelatedModel>
+class BelongsToRelationData final : public Base<RelatedModel>
 {
 public:
-    void init(NamingConvention *) override
+    void init() override
     {
         if (foreignKey.isEmpty())
             foreignKey = this->relatedObject.foreignProperty().fieldName();
@@ -164,7 +196,7 @@ public:
 
     bool doGet() override
     {
-        QueryBuilder<RelatedModel> q(*this->query);
+        QueryBuilder<RelatedModel> q(*this->getQuery);
         q.where(ownerKey, this->parentField(foreignKey));
 
         auto result = q.get();
@@ -175,7 +207,7 @@ public:
         return false;
     }
 
-    bool multiple() const override { return false; }
+    bool isListSerializable() const override { return false; }
 
     BelongsToRelationData *clone() const override { return new BelongsToRelationData(*this); }
 
@@ -184,15 +216,15 @@ public:
 };
 
 template<typename RelatedModel>
-class BelongsToManyRelationData final : public BasicRelationData<RelatedModel>
+class BelongsToManyRelationData final : public Base<RelatedModel>
 {
 public:
-    void init(NamingConvention *convention) override
+    void init() override
     {
         if (table.isEmpty()) {
             QStringList tables = { this->primaryObject.tableName(), this->relatedObject.tableName() };
             tables.sort();
-            table = convention->pivotTableName(tables.first(), tables.last());
+            table = this->primaryObject.namingConvention()->pivotTableName(tables.first(), tables.last());
         }
 
         if (foreignPivotKey.isEmpty())
@@ -214,7 +246,7 @@ public:
         // INNER JOIN pivot ON related.related_key = pivot.related_pivot_key
         // WHERE pivot.foreign_pivot_key = parent.parent_key
         
-        QueryBuilder<RelatedModel> q(*this->query);
+        QueryBuilder<RelatedModel> q(*this->getQuery);
         q.join(table, 
                this->relatedObject.tableName() + "." + relatedKey,
                "=", 
@@ -225,15 +257,15 @@ public:
         auto result = q.get();
         if (result) {
             this->related = result.value();
-            this->conserve(q);
+            this->log(q);
             return true;
         } else {
-            this->conserve(q, result.error());
+            this->log(q, result.error());
             return false;
         }
     }
 
-    bool multiple() const override { return true; }
+    bool isListSerializable() const override { return true; }
 
     BelongsToManyRelationData *clone() const override { return new BelongsToManyRelationData(*this); }
 
@@ -245,15 +277,15 @@ public:
 };
 
 template<typename RelatedModel, typename ThroughModel>
-class BelongsToManyThroughRelationData final : public BasicRelationData<RelatedModel>
+class BelongsToManyThroughRelationData final : public Base<RelatedModel>
 {
 public:
-    void init(NamingConvention *convention) override
+    void init() override
     {
         const MetaObject through = MetaObject::from<ThroughModel>();
 
         if (table.isEmpty()) {
-            table = convention->pivotTableName(through.tableName(), this->relatedObject.tableName());
+            table = this->primaryObject.namingConvention()->pivotTableName(through.tableName(), this->relatedObject.tableName());
         }
 
         if (foreignPivotKey.isEmpty())
@@ -275,7 +307,7 @@ public:
         // INNER JOIN pivot ON related.related_key = pivot.related_pivot_key
         // WHERE pivot.foreign_pivot_key = parent.parent_key
         
-        QueryBuilder<RelatedModel> q(*this->query);
+        QueryBuilder<RelatedModel> q(*this->getQuery);
         q.join(table, 
                this->relatedObject.tableName() + "." + relatedKey,
                "=", 
@@ -286,15 +318,15 @@ public:
         auto result = q.get();
         if (result) {
             this->related = result.value();
-            this->conserve(q);
+            this->log(q);
             return true;
         } else {
-            this->conserve(q, result.error());
+            this->log(q, result.error());
             return false;
         }
     }
 
-    bool multiple() const override { return true; }
+    bool isListSerializable() const override { return true; }
 
     BelongsToManyThroughRelationData *clone() const override { return new BelongsToManyThroughRelationData(*this); }
 
@@ -304,6 +336,8 @@ public:
     QString parentKey;
     QString relatedKey;
 };
+
+} // namespace Relationships
 
 } // namespace QEloquent
 

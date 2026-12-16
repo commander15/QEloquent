@@ -34,19 +34,19 @@ public:
     /**
      * @brief Constructs a default query helper initialized with model table bindings.
      */
-    QueryBuilder() : Queryable<QueryBuilder<Model, ModelMaker<Model>>>(m_query) { fixQuery(m_query); }
+    QueryBuilder() { fixQuery(m_query); }
 
     /**
      * @brief Constructs a query helper wrapping an existing lvalue query.
      * @param query The `Query` configuration object to wrap.
      */
-    QueryBuilder(const Query &query) : Queryable<QueryBuilder<Model, ModelMaker<Model>>>(m_query) { m_query = std::move(query); fixQuery(m_query); }
+    QueryBuilder(const Query &query) { m_query = std::move(query); fixQuery(m_query); }
 
     /**
      * @brief Constructs a query helper wrapping an existing rvalue query.
      * @param query The rvalue `Query` configuration object to move from.
      */
-    QueryBuilder(Query &&query) : Queryable<QueryBuilder<Model, ModelMaker<Model>>>(m_query) { m_query = std::move(query); fixQuery(m_query); }
+    QueryBuilder(Query &&query) { m_query = std::move(query); fixQuery(m_query); }
 
     /**
      * @brief Allow interactions with soft deleted records.
@@ -285,6 +285,8 @@ private:
 
         return query;
     }
+
+    Query &internalQuery() override { return m_query; }
 
     Result<Collection<Model>, Error> doGet(Query &query, QString *statement = nullptr) {
         const MetaObject metaObject = Maker::metaObject();

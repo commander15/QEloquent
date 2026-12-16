@@ -7,13 +7,48 @@
 #include <QEloquent/listproxy.h>
 #include <QEloquent/serializable.h>
 #include <QEloquent/relationbuilder.h>
-#include <QEloquent/private/relation_p.h>
+#include <QEloquent/datamap.h>
 
 #include <QList>
 
 namespace QEloquent {
 
-class RelationData;
+using RelationDataPointer = QExplicitlySharedDataPointer<RelationData>;
+
+class QELOQUENT_EXPORT RelationData : public QSharedData, public Entity, public Serializable
+{
+public:
+    virtual ~RelationData();
+
+    virtual void init() = 0;
+
+    QString serializationContext() const override final;
+
+    template<typename T>
+    const QList<T> &relatedModels() const
+    { return *static_cast<const QList<T> *>(constRelatedList()); }
+
+    template<typename T>
+    QList<T> &relatedModels()
+    { return *static_cast<QList<T> *>(relatedList()); }
+
+    virtual RelationData *clone() const = 0;
+
+    QString name;
+    QMap<int, DataMap> pivotData;
+    Model *parent = nullptr;
+
+    Query getQuery;
+    Query lastQuery;
+
+    bool loaded = false;
+
+    static RelationDataPointer make(const RelationBuilder &builder);
+
+protected:
+    virtual const void *constRelatedList() const = 0;
+    virtual void *relatedList() = 0;
+};
 
 /**
  * @brief User-facing class for managing model relationships.
@@ -40,9 +75,9 @@ class Relation : public Entity,
 
 public:
     /** @brief Default constructor (uninitialized) */
-    Relation() : Queryable<Relation<Model>>(query) {}
+    Relation() = delete;
     /** @brief Internal constructor used by Model factory methods */
-    Relation(const RelationBuilder &builder) : Queryable<Relation<Model>>(query), query(builder.query()), data(RelationData::create(query, builder.data.get())) {}
+    Relation(const RelationBuilder &builder) : data(RelationData::make(builder)) {}
     /** @brief Copy constructor */
     Relation(const Relation &other) = default;
     /** @brief Move constructor */
@@ -71,7 +106,7 @@ public:
     QList<RelatedModel> related() const { ensureLoaded(); return data->relatedModels<RelatedModel>(); }
 
     QString serializationContext() const override final { return data->serializationContext(); }
-    bool isListSerializable() const override final { return data->multiple(); }
+    bool isListSerializable() const override final { return data->isListSerializable(); }
     QList<DataMap> serialize(bool all) const override final { return data->serialize(all); }
 
 private:
@@ -86,9 +121,9 @@ private:
 
     /** @internal @brief Internal helper to trigger lazy loading if needed */
     void ensureLoaded() const {
-        if (!data->isLoaded) {
+        if (!data->loaded) {
             data->get();
-            data->isLoaded = true;
+            data->loaded = true;
         }
     }
 
@@ -120,11 +155,18 @@ private:
         return &data->relatedModels<RelatedModel>();
     }
 
-    Query query;
-    QExplicitlySharedDataPointer<RelationData> data;
+    Query &internalQuery() override {
+        return data->getQuery;
+    }
+
+    RelationDataPointer data;
 };
 
 } // namespace QEloquent
+
+template<>
+inline QEloquent::RelationData *QExplicitlySharedDataPointer<QEloquent::RelationData>::clone()
+{ return d->clone(); }
 
 Q_DECLARE_SEQUENTIAL_CONTAINER_METATYPE(QEloquent::Relation)
 

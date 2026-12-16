@@ -32,8 +32,6 @@ class QELOQUENT_EXPORT ModelData : public QSharedData
 public:
     virtual ~ModelData() = default;
 
-    MetaObject metaObject;
-
     virtual ModelData *clone() const
     { return new ModelData(*this); }
 };

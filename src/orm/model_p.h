@@ -29,6 +29,8 @@ public:
     Query lastQuery;
     Error lastError;
 
+    MetaObject metaObject;
+
     Result<::QSqlQuery, ::QSqlError> exec(const QString &statement, Query query, Model *model)
     {
         query

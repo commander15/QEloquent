@@ -48,8 +48,8 @@ public:
 protected:
     // No need for full CRUD for now, insert/update not handled separately
     virtual bool doSave() { return false; }
-    bool doInsert() override final { return doSave(); }
-    bool doUpdate() override final { return doSave(); };
+    bool doInsert() override { return doSave(); }
+    bool doUpdate() override { return doSave(); };
     bool doDelete() override { return false; }
 
     QVariant parentPrimary() const;
