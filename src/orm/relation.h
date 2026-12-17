@@ -8,21 +8,27 @@
 #include <QEloquent/serializable.h>
 #include <QEloquent/relationbuilder.h>
 #include <QEloquent/datamap.h>
+#include <QEloquent/error.h>
 
 #include <QList>
 
 namespace QEloquent {
 
-using RelationDataPointer = QExplicitlySharedDataPointer<RelationData>;
+class MetaObject;
 
-class QELOQUENT_EXPORT RelationData : public QSharedData, public Entity, public Serializable
+using RelationDataPointer = QExplicitlySharedDataPointer<RelationPrivate>;
+
+class QELOQUENT_EXPORT RelationPrivate : public QSharedData, public Serializable
 {
 public:
-    virtual ~RelationData();
+    virtual ~RelationPrivate() = default;
 
-    virtual void init() = 0;
+    virtual void init(const MetaObject &primaryMetaObject) = 0;
 
-    QString serializationContext() const override final;
+    virtual bool checkExists(Model *parent) { return false; }
+    virtual bool doGet(Model *parent) = 0;
+    virtual bool doSave(Model *parent) { return false; }
+    virtual bool doDelete(Model *parent) { return false; }
 
     template<typename T>
     const QList<T> &relatedModels() const
@@ -32,18 +38,22 @@ public:
     QList<T> &relatedModels()
     { return *static_cast<QList<T> *>(relatedList()); }
 
-    virtual RelationData *clone() const = 0;
+    virtual RelationPrivate *clone() const = 0;
 
     QString name;
     QMap<int, DataMap> pivotData;
-    Model *parent = nullptr;
 
     Query getQuery;
     Query lastQuery;
+    Error lastError;
 
     bool loaded = false;
 
+    static RelationDataPointer make();
     static RelationDataPointer make(const RelationBuilder &builder);
+
+    static QVariant readField(const QString &field, const Model *model);
+    static bool writeField(const QString &field, const QVariant &value, Model *model);
 
 protected:
     virtual const void *constRelatedList() const = 0;
@@ -75,9 +85,9 @@ class Relation : public Entity,
 
 public:
     /** @brief Default constructor (uninitialized) */
-    Relation() = delete;
+    Relation() : parent(nullptr), data(RelationPrivate::make()) {}
     /** @brief Internal constructor used by Model factory methods */
-    Relation(const RelationBuilder &builder) : data(RelationData::make(builder)) {}
+    Relation(const RelationBuilder &builder) : parent(builder.parent()), data(RelationPrivate::make(builder)) {}
     /** @brief Copy constructor */
     Relation(const Relation &other) = default;
     /** @brief Move constructor */
@@ -100,7 +110,7 @@ public:
     { data->pivotData[index].insert(name, value); }
 
     /** @brief Returns true if related models exist in the database (triggers load) */
-    bool exists() override { ensureLoaded(); return data->exists(); }
+    bool exists() override { return (parent == nullptr ? false : data->checkExists(parent)); }
 
     /** @brief Explicitly returns the list of related models */
     QList<RelatedModel> related() const { ensureLoaded(); return data->relatedModels<RelatedModel>(); }
@@ -109,22 +119,33 @@ public:
     bool isListSerializable() const override final { return data->isListSerializable(); }
     QList<DataMap> serialize(bool all) const override final { return data->serialize(all); }
 
+    /** @brief Returns the last executed query on the relation */
+    Query lastQuery() const { return data->lastQuery; }
+
+    /** @brief Returns the last error that occured on the relation */
+    Error lastError() const { return data->lastError; }
+
 private:
     /** @internal @brief Manually fetches related models from the database */
-    bool doGet() override { ensureLoaded(); return data->get(); }
+    bool doGet() override { return ensureLoaded(); }
     /** @internal @brief Unsupported for relations directly */
-    bool doInsert() override { return data->insert(); }
+    bool doInsert() override { return (parent == nullptr ? false : data->doSave(parent)); }
     /** @internal @brief Unsupported for relations directly */
-    bool doUpdate() override { return data->update(); }
+    bool doUpdate() override { return (parent == nullptr ? false : data->doSave(parent)); }
     /** @internal @brief Unsupported for relations directly */
-    bool doDelete() override { return data->deleteData(); }
+    bool doDelete() override { return (parent == nullptr ? false : data->doDelete(parent)); }
 
     /** @internal @brief Internal helper to trigger lazy loading if needed */
-    void ensureLoaded() const {
-        if (!data->loaded) {
-            data->get();
+    bool ensureLoaded() const {
+        if (data->loaded)
+            return true;
+
+        if (parent != nullptr && data->doGet(parent)) {
             data->loaded = true;
+            return true;
         }
+
+        return false;
     }
 
     const RelatedModel *constItem() const override {
@@ -159,13 +180,14 @@ private:
         return data->getQuery;
     }
 
+    ParentModel *parent = nullptr;
     RelationDataPointer data;
 };
 
 } // namespace QEloquent
 
 template<>
-inline QEloquent::RelationData *QExplicitlySharedDataPointer<QEloquent::RelationData>::clone()
+inline QEloquent::RelationPrivate *QExplicitlySharedDataPointer<QEloquent::RelationPrivate>::clone()
 { return d->clone(); }
 
 Q_DECLARE_SEQUENTIAL_CONTAINER_METATYPE(QEloquent::Relation)

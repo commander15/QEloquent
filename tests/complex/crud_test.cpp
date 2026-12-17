@@ -82,7 +82,7 @@ TEST_F(ComplexCRUDTest, RetrieveWithBelongsToMany) {
     User admin = userResult.value();
 
     auto groupsRelation = admin.groups();
-    ASSERT_TRUE(groupsRelation.get()) << TEST_STR(groupsRelation->lastError().message());
+    ASSERT_TRUE(groupsRelation.get()) << TEST_STR(groupsRelation.lastError().message());
     ASSERT_GE(groupsRelation.count(), 1);
 
     bool foundManagers = false;
@@ -182,4 +182,17 @@ TEST_F(ComplexCRUDTest, FriendlyApiWorks) {
         ASSERT_FALSE(p.name.isEmpty());
     }
     ASSERT_EQ(count, 2);
+}
+
+
+TEST_F(ComplexCRUDTest, relationFilteringWorks) {
+    // Migration and seeding
+    migrateAndSeed();
+
+    auto pResult = Category::find(1); // Fruits
+    Category fruits = pResult.value();
+
+    auto products = fruits.products().where("name", "LIKE", "A%");
+    ASSERT_TRUE(products.get()) << TEST_STR(products.lastError().text());
+    ASSERT_EQ(TEST_STR(products.lastQuery().whereClause()), "WHERE \"name\" LIKE 'A%' AND \"category_id\" = 1");
 }

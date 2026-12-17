@@ -20,6 +20,10 @@ namespace QEloquent {
  * and Q_PROPERTY macros to enable reflection and database mapping.
  */
 
+Model::Model()
+    : Model(Model::staticMetaObject, nullptr)
+{}
+
 /*!
  * \brief Constructs a Model instance from a QMetaObject.
  *
@@ -33,6 +37,7 @@ namespace QEloquent {
 Model::Model(const QMetaObject &metaObject, ModelData *d)
     : data(d == nullptr ? new ModelPrivate() : d)
 {
+    MODEL_DATA(Model);
     data->metaObject = MetaObject::fromQtMetaObject(metaObject);
 }
 
@@ -80,6 +85,7 @@ Model::~Model() = default;
  */
 QVariant Model::primary() const
 {
+    MODEL_DATA(const Model);
     return data->metaObject.primaryProperty().read(this);
 }
 
@@ -88,6 +94,7 @@ QVariant Model::primary() const
  */
 void Model::setPrimary(const QVariant &value)
 {
+    MODEL_DATA(Model);
     data->metaObject.primaryProperty().write(this, value);
 }
 
@@ -96,6 +103,7 @@ void Model::setPrimary(const QVariant &value)
  */
 QVariant Model::label() const
 {
+    MODEL_DATA(const Model);
     const MetaProperty property = data->metaObject.labelProperty();
     return (property.isValid() ? property.read(this) : QVariant());
 }
@@ -175,6 +183,8 @@ void Model::setField(const QString &name, const QVariant &value)
  */
 bool Model::exists()
 {
+    MODEL_DATA(Model);
+
     const MetaProperty primary = data->metaObject.primaryProperty();
     if (!primary.isValid() || primary.isNull(this))
         return false;
@@ -217,8 +227,7 @@ bool Model::load(const QStringList &relations)
             continue;
 
         auto r = data->relationData.value(relation);
-        r->parent = this; // We make sure that the relation is linked to 'this' instance
-        if (!r->get()) return false;
+        if (!r->doGet(this)) return false;
     }
 
     return true;
@@ -247,6 +256,7 @@ Error Model::lastError() const
  */
 MetaObject Model::metaObject() const
 {
+    MODEL_DATA(const Model);
     return data->metaObject;
 }
 
@@ -261,6 +271,7 @@ Connection Model::connection() const
 
 QString Model::serializationContext() const
 {
+    MODEL_DATA(const Model);
     const QString className = data->metaObject.className();
 
     const QString id = primary().toString();
@@ -348,20 +359,22 @@ QList<DataMap> Model::serialize(bool all) const
     return { data->metaObject.read(this, sortedProperties, MetaObject::ResolveByFieldName) };
 }
 
-void Model::deserialize(const QList<DataMap> &data, bool all)
+void Model::deserialize(const QList<DataMap> &serialized, bool all)
 {
-    if (data.isEmpty())
+    MODEL_DATA(Model);
+
+    if (serialized.isEmpty())
         return;
 
-    const DataMap map = data.constFirst();
+    const DataMap map = serialized.constFirst();
     if (map.isEmpty())
         return;
 
     QList<MetaProperty> properties;
     if (all) {
-        properties = this->data->metaObject.properties(MetaObject::AllProperties);
+        properties = data->metaObject.properties(MetaObject::AllProperties);
     } else {
-        properties = this->data->metaObject.properties(MetaProperty::FillableProperty, MetaObject::AllProperties);
+        properties = data->metaObject.properties(MetaProperty::FillableProperty, MetaObject::AllProperties);
     }
 
     for (const MetaProperty &property : std::as_const(properties)) {
@@ -530,6 +543,8 @@ QDateTime Model::now() const
  */
 Query Model::newQuery(const std::function<QString (const Query &)> &statementGenerator, bool filter = true) const
 {
+    MODEL_DATA(const Model);
+
     Query query;
 
     if (filter) {

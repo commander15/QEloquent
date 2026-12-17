@@ -74,7 +74,7 @@ public:
      * @return T& A reference to this query helper for method chaining.
      */
     T &join(const QString &table, const QString &first, const QString &op, const QString &second, const QString &type = "INNER") {
-        query().join(table, first, op, second, type);
+        internalQuery().join(table, first, op, second, type);
         return self();
     }
 

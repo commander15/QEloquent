@@ -5,7 +5,14 @@
 
 namespace QEloquent {
 
-RelationDataPointer RelationData::make(const RelationBuilder &builder)
+RelationDataPointer RelationPrivate::make()
+{
+    RelationDataPointer data(new Relationships::HasBase<Model>(true));
+    data->init(MetaObject::from<Model>());
+    return data;
+}
+
+RelationDataPointer RelationPrivate::make(const RelationBuilder &builder)
 {
     // 1. Generate relation name from source_location
     QString name(builder.data->location.function_name());
@@ -21,28 +28,31 @@ RelationDataPointer RelationData::make(const RelationBuilder &builder)
     // 2. Check if the parent model already have the relation data, if so we just return that
     auto parent = const_cast<Model *>(builder.data->parent);
     auto parentData = static_cast<ModelPrivate *>(parent->data.get());
-    auto finalize = [&parent](RelationDataPointer &pointer) {
-        pointer->parent = parent; // we update the parent model
-        return pointer;
-    };
 
     if (parentData->relationData.contains(name))
-        return finalize(parentData->relationData[name]);
+        return parentData->relationData[name];
 
     // 3. Create a new relation data instance and register it on the parent model
     RelationDataPointer data(builder.data->callback());
     data->name = name;
-    data->parent = parent;
-    //p->primaryObject = parentData->metaObject;
     data->getQuery = builder.data->query;
-    data->init();
+    data->init(parentData->metaObject);
     parentData->relationData.insert(name, data);
     return data;
 }
 
-QString RelationData::serializationContext() const
+QVariant RelationPrivate::readField(const QString &field, const Model *model)
 {
-    return parent->serializationContext() + '.' + name;
+    return (model == nullptr ? QVariant() : model->field(field));
+}
+
+bool RelationPrivate::writeField(const QString &field, const QVariant &value, Model *model)
+{
+    if (model == nullptr)
+        return false;
+
+    model->setField(field, value);
+    return true;
 }
 
 } // namespace QEloquent

@@ -43,7 +43,7 @@ class QELOQUENT_EXPORT Model : public Entity,
     Q_GADGET
 
 public:
-    Model() = delete;
+    Model();
     Model(const Model &);
     Model(Model &&);
     Model &operator=(const Model &);
@@ -78,7 +78,7 @@ public:
     QString serializationContext() const override final;
     bool isListSerializable() const override final;
     QList<DataMap> serialize(bool all) const override final;
-    void deserialize(const QList<DataMap> &data, bool all = false) override final;
+    void deserialize(const QList<DataMap> &serialized, bool all = false) override final;
 
     DataMap fullDataMap() const;
 
@@ -133,7 +133,7 @@ private:
 
     friend class MetaObject;
     friend class MetaProperty;
-    friend class RelationData;
+    friend class RelationPrivate;
 };
 
 /*!
@@ -160,7 +160,7 @@ template<typename T>
 inline RelationBuilder Model::hasOne(const QString &foreignKey, const QString &localKey, const std::source_location &location) const
 {
     return RelationBuilder::make(this, location, [=]() {
-        auto d = new HasOneRelationData<T>();
+        auto d = new Relationships::HasBase<T>(true);
         d->foreignKey = foreignKey;
         d->localKey = localKey;
         return d;
@@ -179,7 +179,7 @@ template<typename T>
 inline RelationBuilder Model::hasMany(const QString &foreignKey, const QString &localKey, const std::source_location &location) const
 {
     return RelationBuilder::make(this, location, [=]() {
-        auto d = new HasManyRelationData<T>();
+        auto d = new Relationships::HasBase<T>(false);
         d->foreignKey = foreignKey;
         d->localKey = localKey;
         return d;
@@ -201,7 +201,7 @@ inline RelationBuilder Model::hasManyThrough(const QString &foreignKey, const QS
                                          const std::source_location &location) const
 {
     return RelationBuilder::make(this, location, [=]() {
-        auto d = new HasManyThroughRelationData<T, Through>();
+        auto d = new Relationships::HasManyThrough<T, Through>();
         d->foreignKey = foreignKey;
         d->localKey = localKey;
         d->throughForeignKey = throughForeignKey;
@@ -222,7 +222,7 @@ template<typename T>
 inline RelationBuilder Model::belongsTo(const QString &foreignKey, const QString &ownerKey, const std::source_location &location) const
 {
     return RelationBuilder::make(this, location, [=]() {
-        auto d = new BelongsToRelationData<T>();
+        auto d = new Relationships::BelongsTo<T>();
         d->foreignKey = foreignKey;
         d->ownerKey = ownerKey;
         return d;
@@ -246,7 +246,7 @@ inline RelationBuilder Model::belongsToMany(const QString &table,
                                         const std::source_location &location) const
 {
     return RelationBuilder::make(this, location, [=]() {
-        auto d = new BelongsToManyRelationData<T>();
+        auto d = new Relationships::BelongsToMany<T>();
         d->table = table;
         d->foreignPivotKey = foreignPivotKey;
         d->relatedPivotKey = relatedPivotKey;
@@ -273,7 +273,7 @@ inline RelationBuilder Model::belongsToManyThrough(const QString &table,
                                                const std::source_location &location) const
 {
     return RelationBuilder::make(this, location, [=]() {
-        auto d = new BelongsToManyThroughRelationData<T, Through>();
+        auto d = new Relationships::BelongsToManyThrough<T, Through>();
         d->table = table;
         d->foreignPivotKey = foreignPivotKey;
         d->relatedPivotKey = relatedPivotKey;

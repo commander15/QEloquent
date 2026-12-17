@@ -13,5 +13,5 @@ target_sources(QEloquent
     PRIVATE
         data.cpp id.cpp
         model.cpp smartmodel.cpp
-        relation.cpp
+        relation.cpp relationbuilder.cpp
 )
