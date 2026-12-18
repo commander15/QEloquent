@@ -10,16 +10,16 @@ class Category;
 class SaleItem;
 class UserGroup;
 
-class Product : public SimpleProduct, public QEloquent::ModelHelpers<Product>
+class Product : public SimpleProduct
 {
     Q_GADGET
     Q_CLASSINFO("orm:with+", "stock")
     Q_CLASSINFO("orm:append+", "fullDescription, priced")
-    QELOQUENT_MODEL_HELPERS(Product)
+    Q_CLASSINFO("orm:xyz", "hello")
+
+    QELOQUENT_MODEL(Product)
 
 public:
-    Product();
-
     Q_INVOKABLE QString fullDescription() const;
     Q_INVOKABLE QString priced() const;
 
@@ -27,32 +27,29 @@ public:
     Q_INVOKABLE QEloquent::Relation<Category> category() const;
 };
 
-class Stock : public SimpleStock, public QEloquent::ModelHelpers<Stock>
+class Stock : public SimpleStock
 {
     Q_GADGET
-    QELOQUENT_MODEL_HELPERS(Stock)
+    QELOQUENT_MODEL(Stock)
 
 public:
-    Stock();
-
     Q_INVOKABLE QEloquent::Relation<Product> product() const;
 };
 
-class Category : public SimpleCategory, public QEloquent::ModelHelpers<Category>
+class Category : public SimpleCategory
 {
     Q_GADGET
     Q_CLASSINFO("orm:append+", "productCount")
-    QELOQUENT_MODEL_HELPERS(Category)
+
+    QELOQUENT_MODEL(Category)
 
 public:
-    Category();
-
     Q_INVOKABLE int productCount() const;
     Q_INVOKABLE QEloquent::Relation<Product> products() const;
     Q_INVOKABLE QEloquent::Relation<SaleItem> saleItems() const;
 };
 
-class User : public QEloquent::Model, public QEloquent::ModelHelpers<User>
+class User : public QEloquent::Model
 {
     Q_GADGET
     Q_PROPERTY(int id MEMBER id)
@@ -60,12 +57,12 @@ class User : public QEloquent::Model, public QEloquent::ModelHelpers<User>
     Q_PROPERTY(QString email MEMBER email)
     Q_PROPERTY(QString password MEMBER password)
 
-    Q_CLASSINFO("table", "Users")
-    Q_CLASSINFO("hidden", "password")
+    Q_CLASSINFO("orm:table", "Users")
+    Q_CLASSINFO("orm:hidden", "password")
+
+    QELOQUENT_MODEL(User)
 
 public:
-    User();
-
     int id = 0;
     QString name;
     QString email;
@@ -74,36 +71,36 @@ public:
     Q_INVOKABLE QEloquent::Relation<UserGroup> groups() const;
 };
 
-class UserGroup : public QEloquent::Model, public QEloquent::ModelHelpers<UserGroup>
+class UserGroup : public QEloquent::Model
 {
     Q_GADGET
     Q_PROPERTY(int id MEMBER id)
     Q_PROPERTY(QString name MEMBER name)
 
-    Q_CLASSINFO("table", "UserGroups")
+    Q_CLASSINFO("orm:table", "UserGroups")
+
+    QELOQUENT_MODEL(UserGroup)
 
 public:
-    UserGroup();
-
     int id = 0;
     QString name;
 
     Q_INVOKABLE QEloquent::Relation<User> users() const;
 };
 
-class Sale : public QEloquent::Model, public QEloquent::ModelHelpers<Sale>
+class Sale : public QEloquent::Model
 {
     Q_GADGET
     Q_PROPERTY(int id MEMBER id)
     Q_PROPERTY(int number MEMBER number)
     Q_PROPERTY(double amount MEMBER amount)
 
-    Q_CLASSINFO("hidden", "sellerId");
-    Q_CLASSINFO("table", "Sales")
+    Q_CLASSINFO("orm:hidden", "sellerId");
+    Q_CLASSINFO("orm:table", "Sales")
+
+    QELOQUENT_MODEL(Sale)
 
 public:
-    Sale();
-
     int id = 0;
     int number = 0;
     double amount = 0.0;
@@ -112,19 +109,19 @@ public:
     Q_INVOKABLE QEloquent::Relation<UserGroup> groups() const;
 };
 
-class SaleItem : public QEloquent::Model, public QEloquent::ModelHelpers<SaleItem>
+class SaleItem : public QEloquent::Model
 {
     Q_GADGET
     Q_PROPERTY(int id MEMBER id)
     Q_PROPERTY(double unitPrice MEMBER unitPrice)
     Q_PROPERTY(int quantity MEMBER quantity)
 
-    Q_CLASSINFO("hidden", "saleId, productId");
-    Q_CLASSINFO("table", "SaleItems")
+    Q_CLASSINFO("orm:hidden", "saleId, productId");
+    Q_CLASSINFO("orm:table", "SaleItems")
+
+    QELOQUENT_MODEL(SaleItem)
 
 public:
-    SaleItem();
-
     int id = 0;
     double unitPrice = 0.0;
     int quantity = 0;
@@ -135,7 +132,7 @@ public:
 
 // ========= Smart Models =========
 
-class SmartProduct : public QEloquent::SmartModel, public QEloquent::ModelHelpers<SmartProduct>
+class SmartProduct : public QEloquent::SmartModel
 {
     Q_GADGET
     Q_PROPERTY(QEloquent::Data<QString> name MEMBER name USER true)
@@ -144,13 +141,15 @@ class SmartProduct : public QEloquent::SmartModel, public QEloquent::ModelHelper
     Q_PROPERTY(QString barcode MEMBER barcode)
     // categoryId: int (dynamic)
 
-    Q_CLASSINFO("table", "Products")
-    Q_CLASSINFO("foreign", "productId")
-    Q_CLASSINFO("hidden", "categoryId")
-    Q_CLASSINFO("append", "since")
+    Q_CLASSINFO("orm:table", "Products")
+    Q_CLASSINFO("orm:foreign", "productId")
+    Q_CLASSINFO("orm:hidden", "categoryId")
+    Q_CLASSINFO("orm:append", "since")
+
+    QELOQUENT_MODEL(SmartProduct)
 
 public:
-    SmartProduct() : QEloquent::SmartModel(this, IntegerID) { }
+    SmartProduct() : QEloquent::SmartModel(IntegerID) { }
 
     QEloquent::Data<QString> name;
     QString description;
@@ -163,10 +162,12 @@ class SmartTestModel : public QEloquent::SmartModel
     Q_GADGET
     Q_PROPERTY(QEloquent::Timestamp testedAt MEMBER testedAt)
     Q_CLASSINFO("orm:table", "Products")
-    Q_CLASSINFO("generated", "testedAt")
+    Q_CLASSINFO("orm:generated", "testedAt")
+
+    QELOQUENT_MODEL(SmartTestModel)
 
 public:
-    SmartTestModel() : QEloquent::SmartModel(this, UuidID) {}
+    SmartTestModel() : QEloquent::SmartModel(UuidID) {}
 
     QEloquent::Timestamp testedAt;
 };

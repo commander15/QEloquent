@@ -107,8 +107,9 @@ public:
     bool isValid() const;
 
     template<typename T, std::enable_if<std::is_base_of<Model, T>::value>::type* = nullptr>
-    static MetaObject from() { return fromQtMetaObject(T::staticMetaObject); }
-    static MetaObject fromQtMetaObject(const QMetaObject &metaObject);
+    static const MetaObject &from() { return fromQtMetaObject(T::staticMetaObject, true); }
+    static const MetaObject &fromQtMetaObject(const QMetaObject &metaObject, bool cache = true);
+    static const MetaObject &fallback();
 
 private:
     MetaObject(MetaObjectPrivate *data);

@@ -392,7 +392,7 @@ QVariant Timestamp::generateValue(const DataContext &context) const
     Connection con = Connection::connection(context.connectionName);
     return con.now()
         .transform([](const QDateTime &t) { return QVariant(t); })
-        .value_or(QVariant());
+        .valueOr(QVariant());
 }
 
 } // namespace QEloquent

@@ -3,12 +3,13 @@
 
 #include <QEloquent/datamap.h>
 #include <QEloquent/metaproperty.h>
-#include <QEloquent/metaobjectgenerator.h>
+#include <QEloquent/metaobjectregistry.h>
 #include <QEloquent/namingconvention.h>
 #include <QEloquent/connection.h>
 #include <QEloquent/model_a.h>
 #include <QEloquent/private/model_p.h>
 #include <QEloquent/private/metaproperty_p.h>
+#include <QEloquent/private/metaobjectgeneration_p.h>
 
 namespace QEloquent {
 
@@ -433,10 +434,27 @@ bool MetaObject::isValid() const
     return d->primaryPropertyIndex >= 0;
 }
 
-MetaObject MetaObject::fromQtMetaObject(const QMetaObject &metaObject)
+const MetaObject &MetaObject::fromQtMetaObject(const QMetaObject &metaObject, bool cache)
 {
-    static MetaObjectGenerator generator;
-    return generator.generate(metaObject, true);
+    const QString className(metaObject.className());
+
+    // Cache hit: return from registry
+    if (cache && MetaObjectRegistry::contains(className))
+        return MetaObjectRegistry::metaObject(className);
+
+    // Cache miss: generate on the fly and cache
+    MetaObjectGeneration gen(&metaObject);
+    MetaObject object = gen.generate();
+
+    if (cache)
+        return MetaObjectRegistry::registerMetaObject(object);
+    else
+        return MetaObjectRegistry::s_defaultMetaObject;
+}
+
+const MetaObject &MetaObject::fallback()
+{
+    return MetaObjectRegistry::s_defaultMetaObject;
 }
 
 }

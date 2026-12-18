@@ -6,7 +6,7 @@
 
 #include <QDateTime>
 
-class SimpleProduct : public QEloquent::Model, public QEloquent::ModelHelpers<SimpleProduct>
+class SimpleProduct : public QEloquent::Model
 {
     Q_GADGET
     Q_PROPERTY(int id MEMBER id)
@@ -23,9 +23,9 @@ class SimpleProduct : public QEloquent::Model, public QEloquent::ModelHelpers<Si
     Q_CLASSINFO("orm:hidden", "categoryId")
     Q_CLASSINFO("orm:append", "since")
 
+    QELOQUENT_MODEL(SimpleProduct)
+
 public:
-    SimpleProduct() : QEloquent::Model(this) {}
-    template<typename T> SimpleProduct(T *m) : QEloquent::Model(m) {}
     virtual ~SimpleProduct() = default;
 
     Q_INVOKABLE QString since() const
@@ -40,7 +40,7 @@ public:
     QDateTime updatedAt;
 };
 
-class SimpleStock : public QEloquent::Model, public QEloquent::ModelHelpers<SimpleStock>
+class SimpleStock : public QEloquent::Model
 {
     Q_GADGET
     Q_PROPERTY(int id MEMBER id)
@@ -48,12 +48,12 @@ class SimpleStock : public QEloquent::Model, public QEloquent::ModelHelpers<Simp
     Q_PROPERTY(QString createdAt MEMBER createdAt)
     Q_PROPERTY(QString updatedAt MEMBER updatedAt)
 
-    Q_CLASSINFO("table", "Stocks")
-    Q_CLASSINFO("hidden", "productId")
+    Q_CLASSINFO("orm:table", "Stocks")
+    Q_CLASSINFO("orm:hidden", "productId")
+
+    QELOQUENT_MODEL(SimpleStock)
 
 public:
-    SimpleStock() : QEloquent::Model(this) {}
-    template<typename T> SimpleStock(T *m) : QEloquent::Model(m) {}
     virtual ~SimpleStock() = default;
 
     int id = 0;
@@ -62,7 +62,7 @@ public:
     QString updatedAt;
 };
 
-class SimpleCategory : public QEloquent::Model, public QEloquent::ModelHelpers<SimpleCategory>
+class SimpleCategory : public QEloquent::Model
 {
     Q_GADGET
     Q_PROPERTY(int id MEMBER id)
@@ -71,9 +71,9 @@ class SimpleCategory : public QEloquent::Model, public QEloquent::ModelHelpers<S
     Q_PROPERTY(QDateTime createdAt MEMBER createdAt)
     Q_PROPERTY(QDateTime updatedAt MEMBER updatedAt)
 
+    QELOQUENT_MODEL(SimpleCategory)
+
 public:
-    SimpleCategory() : QEloquent::Model(this) {}
-    template<typename T> SimpleCategory(T *m) : QEloquent::Model(m) {}
     virtual ~SimpleCategory() = default;
 
     int id = 0;

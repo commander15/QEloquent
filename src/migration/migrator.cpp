@@ -265,7 +265,7 @@ Result<int, Error> Migrator::prepareMigrations()
     // We create the migrations table if it doesn't exists already
     if (!Schema::hasTable(MIGRATIONS_TABLE)) {
         auto result = createMigrationsTable();
-        if (!result) return result;
+        if (!result) return failWith(result.error());
     }
 
     // We get migrations data

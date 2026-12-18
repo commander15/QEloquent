@@ -34,22 +34,20 @@ public:
     { return new SmartModelPrivate(*this); }
 };
 
-SmartModel::SmartModel(const QMetaObject &metaObject, IDType idType)
-    : Model(metaObject, new SmartModelPrivate())
+SmartModel::SmartModel()
+    : SmartModel(GenericID)
+{}
+
+SmartModel::SmartModel(IDType idType)
+    : Model(new SmartModelPrivate())
 {
     MODEL_DATA(SmartModel);
 
-    switch (idType) {
-    case IntegerID:
-    case StringID:
-    case UuidID:
+    if (idType == GenericID) {
+        data->preserveIdType = false;
+    } else {
         data->id = ID(QVariant(), static_cast<ID::IDType>(idType));
         data->preserveIdType = true;
-        break;
-
-    case GenericID:
-        data->preserveIdType = false;
-        break;
     }
 }
 

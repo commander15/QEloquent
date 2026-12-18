@@ -28,10 +28,10 @@ class Collection : public QList<Object>, public Serializable
 
 public:
     /** Constructs an empty collection. **/
-    Collection() : m_objects(*this) {}
+    Collection() : m_objects(*this), m_array(true) {}
 
     /** Constructs a collection with @p objects. **/
-    Collection(const QList<Object> &objects) : m_objects(*this) { m_objects = objects; }
+    Collection(const QList<Object> &objects) : m_objects(*this), m_array(true) { m_objects = objects; }
 
     /*!
         Constructs a copy of @p other bound to this container.
@@ -39,6 +39,7 @@ public:
     Collection(const Collection &other)
         : QList<Object>(other)
         , m_objects(*this)
+        , m_array(other.m_array)
     {}
 
     /*!
@@ -47,6 +48,7 @@ public:
     Collection(Collection &&other) noexcept
         : QList<Object>(std::move(other))
         , m_objects(*this)
+        , m_array(other.m_array)
     {}
 
     /*!
@@ -62,6 +64,7 @@ public:
         if (this != &other) {
             QList<Object>::operator=(other);
             m_objects = *this;
+            m_array = other.m_array;
         }
         return *this;
     }
@@ -72,6 +75,7 @@ public:
         if (this != &other) {
             QList<Object>::operator=(std::move(other));
             m_objects = *this;
+            m_array = other.m_array;
         }
         return *this;
     }
@@ -102,7 +106,7 @@ public:
     /*!
         Compares two collections using @c QList element ordering.
     */
-    bool operator<=>(const Collection &other) const
+    std::strong_ordering operator<=>(const Collection &other) const
     {
         return m_objects <=> m_objects;
     }
@@ -195,7 +199,7 @@ public:
     /*!
         Indicates that this serializable represents a list of items.
     */
-    bool isListSerializable() const override { return true; }
+    bool isListSerializable() const override { return m_array; }
 
     /*!
         Serializes all elements in the collection into a list of @c DataMap objects.
@@ -210,8 +214,17 @@ public:
         return maps;
     }
 
+    static Collection collect(const Object &object)
+    { return collect(QList<Object>() << object, false); }
+
+    static Collection collect(const QList<Object> &objects)
+    { return collect(objects, true); }
+
+    static Collection collect(const QList<Object> &objects, bool array)
+    { Collection c; c.m_objects = objects; c.m_array = array; return c; }
+
     static Collection fromList(const QList<Object> &objects)
-    { Collection c; c.m_objects = objects; return c; }
+    { return collect(objects); }
 
 private:
     static constexpr void checkSerializable()
@@ -227,6 +240,7 @@ private:
     }
 
     QList<Object> &m_objects;
+    bool m_array = true;
 };
 
 } // namespace QEloquent

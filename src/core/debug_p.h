@@ -9,5 +9,6 @@
 #define qelCritical() qCCritical(qeloquent).noquote().nospace()
 
 Q_DECLARE_LOGGING_CATEGORY(qeloquent)
+Q_DECLARE_LOGGING_CATEGORY(qeloquentMetaObject)
 
 #endif // QELOQUENT_DEBUG_P_H

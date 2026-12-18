@@ -29,22 +29,6 @@ public:
     Query lastQuery;
     Error lastError;
 
-    MetaObject metaObject;
-
-    Result<::QSqlQuery, ::QSqlError> exec(const QString &statement, Query query, Model *model)
-    {
-        query
-            .raw(statement)
-            .table(metaObject.tableName())
-            .connection(metaObject.connectionName());
-
-        auto result = QueryRunner::exec(statement, query.connection());
-        lastQuery = query.raw(statement);
-        if (!result)
-            lastError = Error::fromSqlError(result.error());
-        return result;
-    }
-
     virtual ModelPrivate *clone() const override
     { return new ModelPrivate(*this); }
 };

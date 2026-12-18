@@ -5,8 +5,6 @@
 #include <QEloquent/model_a.h>
 #include <QEloquent/id.h>
 
-#include <type_traits>
-
 namespace QEloquent {
 
 class SmartModelPrivate;
@@ -27,7 +25,8 @@ public:
         GenericID
     };
 
-    SmartModel() = delete;
+    SmartModel();
+    SmartModel(IDType idType);
     SmartModel(const SmartModel &other);
     SmartModel(SmartModel &&other);
     SmartModel &operator=(const SmartModel &other);
@@ -41,12 +40,6 @@ public:
     QEloquent::Timestamp createdAt() const;
     QEloquent::Timestamp updatedAt() const;
     QEloquent::Timestamp deletedAt() const;
-
-protected:
-    template<typename T, typename = std::enable_if_t<std::is_base_of_v<SmartModel, T>>>
-    SmartModel(T *, IDType idType = GenericID) : SmartModel(T::staticMetaObject, idType) {}
-
-    SmartModel(const QMetaObject &metaObject, IDType idType);
 
 private:
     void setCreatedAt(const QEloquent::Timestamp &time);

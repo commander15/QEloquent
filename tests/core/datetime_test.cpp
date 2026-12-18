@@ -13,9 +13,18 @@ TEST_F(DateTimeTest, parsingStringWithNoTzDataSucceed)
     ASSERT_TRUE(prop.isValid());
 
     const QStringList strings = {
+        // ISO-like timestamps
         "2026-12-11 14:12:38",
         "2026-12-11T14:12:38",
-        "2026-12-11T14:12:38Z"
+        "2026-12-11T14:12:38Z",
+
+        // Fractional seconds (milliseconds & microseconds)
+        "2026-12-11T14:12:38.500Z",
+        "2026-12-11 14:12:38.123456",
+        "2026-12-11T14:12:38.123+00:00",
+
+        // Human-readable formats
+        "2026/12/11 14:12:38",
     };
 
     for (const QString &str : strings) {

@@ -75,9 +75,9 @@ protected:
  */
 template<typename Model>
 class Relation : public Entity,
+                 public Serializable,
                  public AbstractItemProxy<Model>,
                  public AbstractListProxy<Model>,
-                 public Serializable,
                  public Queryable<Relation<Model>>
 {
     using ParentModel = QEloquent::Model;

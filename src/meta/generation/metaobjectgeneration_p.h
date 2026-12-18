@@ -4,6 +4,8 @@
 #include <QEloquent/metaobject.h>
 #include <QEloquent/metaproperty.h>
 
+#include "metainfoextractor_p.h"
+
 #include <QMetaType>
 #include <QList>
 #include <QMap>
@@ -38,21 +40,12 @@ namespace QEloquent {
 class MetaObjectGeneration
 {
 public:
-    using RawInfo = QPair<QString, QStringList>;
-    using RawInfoList = QList<RawInfo>;
     MetaObjectGeneration(const QMetaObject *qtMetaObject);
 
     MetaObject generate();
     QMap<MetaProperty::PropertyType, QStringList> propertyTypes() const;
     QStringList propertyNames() const;
     QMap<MetaProperty::PropertyAttributeFlag, QStringList> propertyAttributes(const QStringList &properties) const;
-
-    bool hasInfo(const QString &name) const;
-    QString info(const QString &name, const QString &defaultValue = QString()) const;
-    QStringList infoList(const QString &name, const QString &defaultValue) const;
-    QStringList infoList(const QString &name, const QStringList &defaultValue = QStringList()) const;
-    RawInfoList rawInfo(const QString &name, const QStringList suffixes = QStringList(), int depth = 100) const;
-    QList<const QMetaObject *> getMetaObjects(bool fromBaseToChild) const;
 
 private:
     struct PropertyOptions {
@@ -71,7 +64,11 @@ private:
     QMap<MetaProperty::PropertyAttributeFlag, QStringList> m_propertyAttributes;
     QList<std::function<void()>> m_pendingTasks;
     static const QString s_propertyAll;
+
+    MetaInfoExtractor infos;
 };
+
+
 
 } // namespace QEloquent
 

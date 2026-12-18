@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 
 #include <QCoreApplication>
+#include <QLocale>
 #include <QLoggingCategory>
 
 #include "test.h"
@@ -11,7 +12,11 @@ int main(int argc, char *argv[])
 
     QCoreApplication app(argc, argv);
 
-    if (qEnvironmentVariable("QELOQUENT_TEST_VERBOSE", "false") == "true") {
+    // For localization aware processing
+    QLocale::setDefault(QLocale(QLocale::English, QLocale::UnitedStates));
+
+    bool verbose = (qEnvironmentVariable("QELOQUENT_TEST_VERBOSE", "false").compare("true", Qt::CaseInsensitive) == 0);
+    if (!verbose) {
         static QLoggingCategory::CategoryFilter oldFilter = nullptr;
 
         auto newFilter = [](QLoggingCategory *cat) {

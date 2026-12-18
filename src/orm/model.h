@@ -5,37 +5,26 @@
 #include <QEloquent/smartmodel.h>
 #include <QEloquent/modelhelpers.h>
 
-#define QELOQUENT_MODEL_GET_MACRO(_1, _2, NAME, ...) NAME
-
 /*!
-    @macro QELOQUENT_MODEL(Class[, ID])
-    @brief Dispatches to @c QELOQUENT_MODEL_BASE(Class) when given one argument,
-    or @c QELOQUENT_MODEL_SMART(Class, ID) when given two arguments.
+    @macro QELOQUENT_MODEL(Class)
 */
-#define QELOQUENT_MODEL(...) \
-    QELOQUENT_MODEL_GET_MACRO(__VA_ARGS__, QELOQUENT_MODEL_SMART, QELOQUENT_MODEL_BASE)(__VA_ARGS__)
+#define QELOQUENT_MODEL(Class) _QELOQUENT_MODEL_A(Class)
+#define QELOQUENT_MODEL_X(...) _QELOQUENT_MODEL_M(__VA_ARGS__, _QELOQUENT_MODEL_X, _QELOQUENT_MODEL_A)(__VA_ARGS__)
+#define _QELOQUENT_MODEL_M(_1, _2, NAME, ...) NAME
+#define _QELOQUENT_MODEL_A(Class) \
+    QELOQUENT_MODEL_HELPERS_A(Class) \
+    QELOQUENT_MODEL_BASE(Class)
+#define _QELOQUENT_MODEL_X(Class, Base) \
+    QELOQUENT_MODEL_HELPERS_A(Class) \
+    QELOQUENT_MODEL_BASE(Class)
 
 /*!
     @macro QELOQUENT_MODEL_BASE(Class)
-    @brief Generates a templated constructor accepting a pointer to any type @c T
-    derived from @a Class, forwarding its @c QMetaObject to @c Class(const QMetaObject &).
 */
-#define QELOQUENT_MODEL_BASE(Class) \
-    protected: \
-        template<typename T, typename = std::enable_if_t<std::is_base_of_v<Class, T>>> \
-        explicit Class(T *) : Class(T::staticMetaObject) {} \
-    QELOQUENT_MODEL_HELPERS(Class)
-
-/*!
-    @macro QELOQUENT_MODEL_SMART(Class, ID)
-    @brief Generates a templated constructor accepting a pointer to any type @c T
-    derived from @a Class along with an @c IDType defaulting to @a ID, forwarding
-    @c T::staticMetaObject and the ID mode to @a Class.
-*/
-#define QELOQUENT_MODEL_SMART(Class, ID) \
-    protected: \
-        template<typename T, typename = std::enable_if_t<std::is_base_of_v<Class, T>>> \
-        explicit Class(T *, IDType idType = ID) : Class(T::staticMetaObject, idType) {} \
-    QELOQUENT_MODEL_HELPERS(Class)
+#define QELOQUENT_MODEL_BASE(Class)  \
+public: \
+    const QEloquent::MetaObject &metaObject() const override \
+    { return buildMetaObject(Class::staticMetaObject); } \
+private:
 
 #endif // QELOQUENT_MODEL_H

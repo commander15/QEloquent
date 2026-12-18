@@ -22,6 +22,7 @@ class QSqlError;
 namespace QEloquent {
 
 class MetaObject;
+class MetaProperty;
 class Query;
 class Error;
 class Connection;
@@ -72,7 +73,7 @@ public:
     Query lastQuery() const;
     Error lastError() const;
 
-    MetaObject metaObject() const;
+    virtual const MetaObject &metaObject() const;
     Connection connection() const;
 
     QString serializationContext() const override final;
@@ -83,11 +84,9 @@ public:
     DataMap fullDataMap() const;
 
 protected:
-    template<typename T, std::enable_if<std::is_base_of<Model, T>::value>::type* = nullptr>
-    inline Model(T *self, ModelData *data = nullptr) : Model(T::staticMetaObject, data) {}
-
-    Model(const QMetaObject &metaObject, ModelData *d = nullptr);
     Model(ModelData *data);
+
+    bool updateTimestamp(const MetaProperty &property);
 
     bool doGet() override;
     bool doInsert() override;
@@ -95,6 +94,7 @@ protected:
     bool doDelete() override;
 
     QDateTime now() const;
+    static const MetaObject &buildMetaObject(const QMetaObject &qtMetaObject);
 
     template<typename T>
     RelationBuilder hasOne(const QString &foreignKey = QString(), const QString &localKey = QString(),
@@ -135,12 +135,6 @@ private:
     friend class MetaProperty;
     friend class RelationPrivate;
 };
-
-/*!
- * \brief Construct a Model instance and use the QMetaObject of 'self' as base for meta functions.
- * \note Typically, you must use QEloquent::Model(this) on your model classes.
- */
-
 
 } // namespace QEloquent
 

@@ -10,17 +10,38 @@
 #include <QSqlRecord>
 #include <QJsonObject>
 
-#define QELOQUENT_MODEL_HELPERS(Class) \
+#define __QELOQUENT_MODEL_HELPERS_GET_MACRO(_1, _2, NAME, ...) NAME
+
+#define QELOQUENT_MODEL_HELPERS(...) __QELOQUENT_MODEL_HELPERS_GET_MACRO(__VA_ARGS__, QELOQUENT_MODEL_HELPERS_X, QELOQUENT_MODEL_HELPERS_A)(__VA_ARGS__)
+#define QELOQUENT_MODEL_HELPERS_A(Class) QELOQUENT_MODEL_HELPERS_X(Class, QEloquent::ModelMaker<Class>)
+#define QELOQUENT_MODEL_HELPERS_X(Class, ...) \
 public: \
-    using QEloquent::ModelHelpers<Class>::make; \
-    using QEloquent::ModelHelpers<Class>::create; \
-    using QEloquent::ModelHelpers<Class>::find; \
-    using QEloquent::ModelHelpers<Class>::count; \
-    using QEloquent::ModelHelpers<Class>::all; \
-    using QEloquent::ModelHelpers<Class>::where; \
-    using QEloquent::ModelHelpers<Class>::whereRaw; \
-    using QEloquent::ModelHelpers<Class>::with; \
-    using QEloquent::ModelHelpers<Class>::query; \
+    static Class make(const QJsonObject &object = QJsonObject()) \
+    { return ::QEloquent::ModelHelpers<Class, ##__VA_ARGS__>::make(object); } \
+    static ::QEloquent::Collection<Class> make(const QList<QJsonObject> &objects) \
+    { return ::QEloquent::ModelHelpers<Class, ##__VA_ARGS__>::make(objects); } \
+    static ::QEloquent::Result<Class, ::QEloquent::Error> create(const QJsonObject &object) \
+    { return ::QEloquent::ModelHelpers<Class, ##__VA_ARGS__>::create(object); } \
+    static ::QEloquent::Result<::QEloquent::Collection<Class>, ::QEloquent::Error> create(const QList<QJsonObject> &objects) \
+    { return ::QEloquent::ModelHelpers<Class, ##__VA_ARGS__>::create(objects); } \
+    static ::QEloquent::Result<Class, ::QEloquent::Error> find(const QVariant &primary) \
+    { return ::QEloquent::ModelHelpers<Class, ##__VA_ARGS__>::find(primary); } \
+    static ::QEloquent::Result<int, ::QEloquent::Error> count() \
+    { return ::QEloquent::ModelHelpers<Class, ##__VA_ARGS__>::count(); } \
+    static ::QEloquent::Result<::QEloquent::Collection<Class>, ::QEloquent::Error> all() \
+    { return ::QEloquent::ModelHelpers<Class, ##__VA_ARGS__>::all(); } \
+    static ::QEloquent::QueryBuilder<Class, ##__VA_ARGS__> where(const QString &field, const QVariant &value) \
+    { return ::QEloquent::ModelHelpers<Class, ##__VA_ARGS__>::where(field, value); } \
+    static ::QEloquent::QueryBuilder<Class, ##__VA_ARGS__> where(const QString &field, const QString &op, const QVariant &value) \
+    { return ::QEloquent::ModelHelpers<Class, ##__VA_ARGS__>::where(field, op, value); } \
+    static ::QEloquent::QueryBuilder<Class, ##__VA_ARGS__> whereRaw(const QString &expression) \
+    { return ::QEloquent::ModelHelpers<Class, ##__VA_ARGS__>::whereRaw(expression); } \
+    static ::QEloquent::QueryBuilder<Class, ##__VA_ARGS__> with(const QString &relation) \
+    { return ::QEloquent::ModelHelpers<Class, ##__VA_ARGS__>::with(relation); } \
+    static ::QEloquent::QueryBuilder<Class, ##__VA_ARGS__> with(const QStringList &relations) \
+    { return ::QEloquent::ModelHelpers<Class, ##__VA_ARGS__>::with(relations); } \
+    static ::QEloquent::QueryBuilder<Class, ##__VA_ARGS__> query() \
+    { return ::QEloquent::ModelHelpers<Class, ##__VA_ARGS__>::query(); } \
 private:
 
 namespace QEloquent {
@@ -43,21 +64,21 @@ public:
     /** @brief Creates a model instance with optional JSON data */
     static Model make(const QJsonObject &object = QJsonObject());
     /** @brief Creates a list of model instances from a list of JSON objects */
-    static QList<Model> make(const QList<QJsonObject> &objects);
+    static Collection<Model> make(const QList<QJsonObject> &objects);
 
     /** @brief Creates and persists a new model from JSON data */
     static Result<Model, Error> create(const QJsonObject &object);
     /** @brief Creates and persists multiple models from JSON data */
-    static Result<QList<Model>, Error> create(const QList<QJsonObject> &objects);
+    static Result<Collection<Model>, Error> create(const QList<QJsonObject> &objects);
 
     /** @brief Finds a model by its primary key */
     static Result<Model, Error> find(const QVariant &primary);
 
+    /** @brief Finds all models */
+    static Result<Collection<Model>, Error> all() { return query().get(); }
+
     /** @brief Counts the total number of records matching the model's table criteria. */
     static Result<int, Error> count() { return query().count(); }
-
-    /** @brief Finds all models */
-    static Result<QList<Model>, Error> all() { return query().get(); }
 
     /** \brief Adds a basic where clause to the query with an implicit equality operator. */
     static QueryBuilder<Model, Maker> where(const QString &field, const QVariant &value) { return query().where(field, value); }
@@ -84,9 +105,9 @@ inline Model ModelHelpers<Model, Maker>::make(const QJsonObject &object)
 }
 
 template<typename Model, typename Maker>
-inline QList<Model> ModelHelpers<Model, Maker>::make(const QList<QJsonObject> &objects)
+inline Collection<Model> ModelHelpers<Model, Maker>::make(const QList<QJsonObject> &objects)
 {
-    QList<Model> models;
+    Collection<Model> models;
     for (const QJsonObject &object : objects) {
         Model m = Maker::make();
         QueryBuilder<Model, Maker>::safeModel(m).fill(object);
@@ -111,13 +132,13 @@ inline Result<Model, Error> ModelHelpers<Model, Maker>::create(const QJsonObject
     if (QueryBuilder<Model, Maker>::safeModel(model).save())
         return model;
     else
-        return failWith(safeModel(model).lastError());
+        return failWith(QueryBuilder<Model, Maker>::safeModel(model).lastError());
 }
 
 template<typename Model, typename Maker>
-inline Result<QList<Model>, Error> ModelHelpers<Model, Maker>::create(const QList<QJsonObject> &objects)
+inline Result<Collection<Model>, Error> ModelHelpers<Model, Maker>::create(const QList<QJsonObject> &objects)
 {
-    QList<Model> models;
+    Collection<Model> models;
 
     for (const QJsonObject &object : objects) {
         auto result = create(object);

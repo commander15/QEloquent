@@ -106,7 +106,7 @@ void Test::runSqlScript(const QString &sqlFileName)
 
     for (const QString &statement : statements) {
         auto result = QEloquent::QueryRunner::exec(statement, connection);
-        ASSERT_TRUE(result.has_value()) << (result.has_value() ? "" : convertString(result.error().text()));
+        ASSERT_TRUE(result.hasValue()) << (result.hasValue() ? "" : convertString(result.error().text()));
     }
 }
 

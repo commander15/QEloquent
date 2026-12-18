@@ -36,7 +36,7 @@ RelationDataPointer RelationPrivate::make(const RelationBuilder &builder)
     RelationDataPointer data(builder.data->callback());
     data->name = name;
     data->getQuery = builder.data->query;
-    data->init(parentData->metaObject);
+    data->init(parent->metaObject());
     parentData->relationData.insert(name, data);
     return data;
 }
