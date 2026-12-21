@@ -120,7 +120,7 @@ template<typename Model, typename Maker>
 inline Result<Model, Error> ModelHelpers<Model, Maker>::find(const QVariant &primary)
 {
     return query()
-        .where(Maker::metaObject().primaryProperty().fieldName(), primary)
+        .where(Maker::metaObject()->primaryProperty().fieldName(), primary)
         .first();
 }
 

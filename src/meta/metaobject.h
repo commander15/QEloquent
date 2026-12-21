@@ -16,6 +16,7 @@ class QSqlField;
 namespace QEloquent {
 
 class MetaProperty;
+class MetaNamespace;
 class DataMap;
 class Model;
 class NamingConvention;
@@ -50,8 +51,9 @@ public:
 
     bool operator==(const MetaObject &rhs) const;
 
-    QString className() const;
+    QByteArray className() const;
     QString tableName() const;
+    QString fullTableName() const;
 
     MetaProperty primaryProperty() const;
     MetaProperty foreignProperty() const;
@@ -73,6 +75,8 @@ public:
                                    PropertyFilters filters = AllProperties) const;
     QList<MetaProperty> properties(PropertyFilters filters = AllProperties) const;
     QList<MetaProperty> properties(const std::function<bool(const MetaProperty &prop)> &pred) const;
+
+    const MetaNamespace *schema() const;
 
     DataMap read(const Model *model,
                  MetaProperty::PropertyAttributes attributes,
@@ -109,9 +113,8 @@ public:
     bool isValid() const;
 
     template<typename T, std::enable_if<std::is_base_of<Model, T>::value>::type* = nullptr>
-    static const MetaObject &from() { return fromQtMetaObject(T::staticMetaObject, true); }
-    static const MetaObject &fromQtMetaObject(const QMetaObject &metaObject, bool cache = true);
-    static const MetaObject &fallback();
+    static const MetaObject *from() { return fromQtMetaObject(&T::staticMetaObject, true); }
+    static const MetaObject *fromQtMetaObject(const QMetaObject *metaObject, bool cache = true);
 
 private:
     MetaObject(MetaObjectPrivate *data);

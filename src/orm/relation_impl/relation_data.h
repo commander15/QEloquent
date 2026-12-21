@@ -96,7 +96,7 @@ public:
         return new Data(implFactory, implDeleter);
     }
 
-    MetaObject relatedObject;
+    const MetaObject *relatedObject;
     QList<RelatedModel> relatedModels;
 
 private:

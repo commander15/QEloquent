@@ -6,24 +6,35 @@
 #include <QMultiMap>
 #include <QRegularExpression>
 
+namespace QEloquent {
+
 class MetaInfoExtractor
 {
 public:
     using RawInfo = QPair<QString, QStringList>;
     using RawInfoList = QList<RawInfo>;
 
-    bool has(const QString &name) const;
-    QString get(const QString &name, const QString &defaultValue = QString()) const;
-    QStringList getList(const QString &name, const QString &defaultValue) const;
-    QStringList getList(const QString &name, const QStringList &defaultValue = QStringList()) const;
-    RawInfoList getRaw(const QString &name, const QStringList suffixes = QStringList(), int depth = 100) const;
+    MetaInfoExtractor(const QList<struct MetaInfoValidator> &validators) : m_validators(validators) {}
 
-    void cacheInfos(const QMetaObject &qtMetaObject);
+    bool has(const QAnyStringView &name) const;
+    QString get(const QAnyStringView &name, const QString &defaultValue = QString()) const;
+    QStringList getList(const QAnyStringView &name, const QString &defaultValue) const;
+    QStringList getList(const QAnyStringView &name, const QStringList &defaultValue = QStringList()) const;
+    RawInfoList getRaw(QAnyStringView name, const QStringList suffixes = QStringList(), int depth = 100) const;
 
-    static QList<const QMetaObject *> getMetaObjects(const QMetaObject &qtMetaObject, bool fromBaseToChild);
+    void cacheInfos(const QMetaObject *qtMetaObject);
+
+    static QList<const QMetaObject *> getMetaObjects(const QMetaObject *qtMetaObject, bool fromBaseToChild);
+    static bool isNamespaceMetaObject(const QMetaObject *meta);
+    static QList<const QMetaObject *> collectNamespaceChain(const QMetaObject *qtMetaObject, bool fromBaseToChild);
 
 private:
-    QMultiMap<QString, QString> m_infoCache;
+    // RAW = string/regex
+    // Singleton {} = list like
+    // Pair {} = name + string/regex
+    const QList<struct MetaInfoValidator> m_validators;
+
+    QMultiMap<QAnyStringView, QString> m_infoCache;
 };
 
 struct MetaInfoValidator {
@@ -63,10 +74,10 @@ struct MetaInfoValidator {
         }
     }
 
-    bool validate(const QString &entry) const
+    bool validate(const QUtf8StringView &entry) const
     {
         if (isRegExpr)
-            return expr.match(entry).hasMatch();
+            return expr.matchView(entry.toString()).hasMatch();
         return texts.contains(entry);
     }
 
@@ -91,5 +102,7 @@ private:
         , isRegExpr(isRegEx(str))
     {}
 };
+
+} // namespace QEloquent
 
 #endif // METAINFOEXTRACTOR_P_H

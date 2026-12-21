@@ -15,7 +15,7 @@ public:
     /** @brief Creates a default model instance */
     static Model make() { return Model(); }
     /** @brief Returns the MetaObject for the model type */
-    static MetaObject metaObject() { return MetaObject::fromQtMetaObject(Model::staticMetaObject); }
+    static const MetaObject *metaObject() { return MetaObject::fromQtMetaObject(&Model::staticMetaObject); }
 };
 
 } // namespace QEloquent

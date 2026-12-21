@@ -72,7 +72,7 @@ public:
     Query lastQuery() const;
     Error lastError() const;
 
-    virtual const MetaObject &metaObject() const;
+    virtual const MetaObject *metaObject() const;
     Connection connection() const;
 
     QString serializationContext() const override final;
@@ -92,7 +92,7 @@ protected:
     bool doUpdate() override;
     bool doDelete() override;
 
-    static const MetaObject &buildMetaObject(const QMetaObject &qtMetaObject);
+    static const MetaObject *buildMetaObject(const QMetaObject *qtMetaObject);
 
     template<typename T>
     RelationBuilder hasOne(const QString &foreignKey = QString(), const QString &localKey = QString(),

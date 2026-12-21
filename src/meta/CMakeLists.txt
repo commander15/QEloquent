@@ -1,7 +1,8 @@
 target_headers(QEloquent
     PUBLIC
-        metaobjectregistry.h
+        metanamespace.h
         metaobject.h metaproperty.h
+        metaregistry.h
     PRIVATE
         metaobject_p.h metaproperty_p.h
         generation/metaobjectgeneration_p.h
@@ -10,8 +11,9 @@ target_headers(QEloquent
 
 target_sources(QEloquent
     PRIVATE
-        metaobjectregistry.cpp
+        metanamespace.cpp
         metaobject.cpp metaproperty.cpp
+        metaregistry.cpp
         generation/metaobjectgeneration.cpp
         generation/metainfoextractor.cpp
 )

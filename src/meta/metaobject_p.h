@@ -2,8 +2,8 @@
 #define QELOQUENT_METAOBJECT_P_H
 
 #include "metaobject.h"
-
-#include <QEloquent/metaproperty.h>
+#include "metaproperty.h"
+#include "metanamespace.h"
 
 #include <QMap>
 #include <QMetaType>
@@ -28,7 +28,9 @@ public:
     QString connectionName;
 
     QString namingConvention = QStringLiteral("Laravel");
-    const QMetaObject *metaObject = nullptr;
+    const MetaNamespace *metaNamespace = nullptr;
+
+    const QMetaObject *qtMetaObject = nullptr;
 };
 
 }

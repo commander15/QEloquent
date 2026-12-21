@@ -103,19 +103,19 @@ public:
     Query &connection(const QString &connectionName);
 
 private:
-    struct WhereOptions {
-        const char *link = "and"; bool negate = false;
+    struct FilteringOptions {
+        QLatin1StringView link = QLatin1StringView("and"); bool negate = false;
         bool inclusive() const { return QString(link).toLower() == "and"; }
     };
-    static const WhereOptions andOnly;
-    static const WhereOptions andNegate;
-    static const WhereOptions orOnly;
-    static const WhereOptions orNegate;
+    static constexpr FilteringOptions andOnly   { .link = QLatin1StringView("and"), .negate = false };
+    static constexpr FilteringOptions andNegate { .link = QLatin1StringView("and"), .negate = true  };
+    static constexpr FilteringOptions orOnly    { .link = QLatin1StringView("or"),  .negate = false };
+    static constexpr FilteringOptions orNegate  { .link = QLatin1StringView("or"),  .negate = true  };
 
-    Query &basicWhere(const QString &column, const QString &op, const QVariant &value, const WhereOptions &options);
-    Query &basicWhere(const QueryCallback &callback, const WhereOptions &options);
-    Query &basicWhereColumn(const QString &column1, const QString &op, const QString &column2, const WhereOptions &options);
-    Query &basicWhereRaw(const QString &expression, const WhereOptions &options);
+    Query &basicWhere(const QString &column, const QString &op, const QVariant &value, const FilteringOptions &options);
+    Query &basicWhere(const QueryCallback &callback, const FilteringOptions &options);
+    Query &basicWhereColumn(const QString &column1, const QString &op, const QString &column2, const FilteringOptions &options);
+    Query &basicWhereRaw(const QString &expression, const FilteringOptions &options);
 
     QSharedDataPointer<QueryData> data;
 

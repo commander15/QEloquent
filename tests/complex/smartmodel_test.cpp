@@ -10,10 +10,10 @@ TEST_F(SmartModelTest, metaTest)
 {
     using QEloquent::MetaObject;
     using Attr = QEloquent::MetaProperty::PropertyAttributeFlag;
-    const MetaObject meta = MetaObject::from<QEloquent::SmartModel>();
+    const MetaObject *meta = MetaObject::from<QEloquent::SmartModel>();
 
-    ASSERT_TRUE(meta.isValid());
-    ASSERT_FALSE(meta.deletionTimestamp().hasAttribute(Attr::DatabaseField));
+    ASSERT_TRUE(meta->isValid());
+    ASSERT_FALSE(meta->deletionTimestamp().hasAttribute(Attr::DatabaseField));
 }
 
 TEST_F(SmartModelTest, getTest)

@@ -341,7 +341,7 @@ Query &Query::connection(const QString &connectionName)
     return *this;
 }
 
-Query &Query::basicWhere(const QString &column, const QString &op, const QVariant &value, const WhereOptions &options)
+Query &Query::basicWhere(const QString &column, const QString &op, const QVariant &value, const FilteringOptions &options)
 {
     QueryData::Filter f;
     f.inclusive = options.inclusive();
@@ -353,7 +353,7 @@ Query &Query::basicWhere(const QString &column, const QString &op, const QVarian
     return *this;
 }
 
-Query &Query::basicWhere(const QueryCallback &callback, const WhereOptions &options)
+Query &Query::basicWhere(const QueryCallback &callback, const FilteringOptions &options)
 {
     Query subQuery;
     callback(subQuery.connection(data->connectionName).table(data->tableName));
@@ -369,7 +369,7 @@ Query &Query::basicWhere(const QueryCallback &callback, const WhereOptions &opti
     return *this;
 }
 
-Query &Query::basicWhereColumn(const QString &column1, const QString &op, const QString &column2, const WhereOptions &options)
+Query &Query::basicWhereColumn(const QString &column1, const QString &op, const QString &column2, const FilteringOptions &options)
 {
     QueryData::Filter f;
     f.inclusive = options.inclusive();
@@ -381,7 +381,7 @@ Query &Query::basicWhereColumn(const QString &column1, const QString &op, const 
     return *this;
 }
 
-Query &Query::basicWhereRaw(const QString &expression, const WhereOptions &options)
+Query &Query::basicWhereRaw(const QString &expression, const FilteringOptions &options)
 {
     QueryData::Filter f;
     f.inclusive = options.inclusive();
@@ -670,10 +670,5 @@ QStringList Query::relations() const
 {
     return data->relations;
 }
-
-const Query::WhereOptions Query::andOnly = { .link = "and", .negate = false };
-const Query::WhereOptions Query::andNegate = { .link = "and", .negate = true };
-const Query::WhereOptions Query::orOnly = { .link = "or", .negate = false };
-const Query::WhereOptions Query::orNegate = { .link = "or", .negate = true };
 
 } // namespace QEloquent

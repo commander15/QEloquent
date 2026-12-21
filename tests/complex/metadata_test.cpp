@@ -10,13 +10,13 @@ using namespace QEloquent;
 
 TEST_F(ComplexMetaDataTest, ValidComplexModelProducesValidMetaObject) {
     // Basic validity and naming
-    const MetaObject meta = MetaObject::from<Product>();
-    ASSERT_TRUE(meta.isValid()) << "valid model should produce valid MetaObject";
-    ASSERT_EQ(TEST_STR(meta.className()), "Product") << "incorrect class name";
-    ASSERT_EQ(TEST_STR(meta.tableName()), "Products") << "incorrect table name";
+    const MetaObject *meta = MetaObject::from<Product>();
+    ASSERT_TRUE(meta->isValid()) << "valid model should produce valid MetaObject";
+    ASSERT_EQ(TEST_STR(meta->className()), "Product") << "incorrect class name";
+    ASSERT_EQ(TEST_STR(meta->tableName()), "Products") << "incorrect table name";
 
     // Primary
-    const MetaProperty primary = meta.primaryProperty();
+    const MetaProperty primary = meta->primaryProperty();
     ASSERT_EQ(TEST_STR(primary.propertyName()), "id");
     ASSERT_EQ(TEST_STR(primary.fieldName()), "id");
     ASSERT_EQ(TEST_STR(primary.metaType().name()), "int");
@@ -24,15 +24,15 @@ TEST_F(ComplexMetaDataTest, ValidComplexModelProducesValidMetaObject) {
     ASSERT_EQ(primary.propertyType(), MetaProperty::StandardProperty);
 
     // Foreign
-    const MetaProperty foreign = meta.foreignProperty();
+    const MetaProperty foreign = meta->foreignProperty();
     ASSERT_EQ(TEST_STR(foreign.propertyName()), "productId");
     ASSERT_EQ(TEST_STR(foreign.fieldName()), "product_id");
     ASSERT_EQ(foreign.metaType().name(), primary.metaType().name());
     ASSERT_EQ(foreign.propertyType(), MetaProperty::StandardProperty);
 
     // Label
-    const MetaProperty label = meta.labelProperty();
-    ASSERT_TRUE(meta.hasLabelProperty()) << "label not found";
+    const MetaProperty label = meta->labelProperty();
+    ASSERT_TRUE(meta->hasLabelProperty()) << "label not found";
     ASSERT_EQ(TEST_STR(label.propertyName()), "name");
     ASSERT_EQ(TEST_STR(label.fieldName()), "name");
     ASSERT_EQ(TEST_STR(label.metaType().name()), "QString");
@@ -41,7 +41,7 @@ TEST_F(ComplexMetaDataTest, ValidComplexModelProducesValidMetaObject) {
     ASSERT_EQ(label.propertyType(), MetaProperty::StandardProperty);
 
     auto properties = [&meta](MetaProperty::PropertyAttributes attributes, MetaObject::PropertyFilters filters = MetaObject::AllProperties) {
-        const QList<MetaProperty> props = (attributes == MetaProperty::NoAttibutes ? meta.properties(filters) : meta.properties(attributes, filters));
+        const QList<MetaProperty> props = (attributes == MetaProperty::NoAttibutes ? meta->properties(filters) : meta->properties(attributes, filters));
         std::string str;
         for (int i(0); i < props.size(); ++i) {
             str.append(props.at(i).propertyName().toStdString());
@@ -63,16 +63,16 @@ TEST_F(ComplexMetaDataTest, ValidComplexModelProducesValidMetaObject) {
     ASSERT_EQ(properties(MetaProperty::NoAttibutes, MetaObject::RelationProperties), "stock, category");
 
     // Creation timestamp
-    ASSERT_TRUE(meta.hasCreationTimestamp()) << "creation timestamp not found";
+    ASSERT_TRUE(meta->hasCreationTimestamp()) << "creation timestamp not found";
 
-    const MetaProperty createdAt = meta.creationTimestamp();
+    const MetaProperty createdAt = meta->creationTimestamp();
     // ...
 
     // Update timestamp
-    ASSERT_TRUE(meta.hasUpdateTimestamp()) << "update timestamp not found";
+    ASSERT_TRUE(meta->hasUpdateTimestamp()) << "update timestamp not found";
 
-    const MetaProperty updatedAt = meta.updateTimestamp();
+    const MetaProperty updatedAt = meta->updateTimestamp();
     // ...
 
-    ASSERT_FALSE(meta.hasDeletionTimestamp()) << "found an unknown deletion timestamp";
+    ASSERT_FALSE(meta->hasDeletionTimestamp()) << "found an unknown deletion timestamp";
 }

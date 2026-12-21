@@ -1,0 +1,48 @@
+#ifndef QELOQUENT_METANAMESPACE_H
+#define QELOQUENT_METANAMESPACE_H
+
+#include <QEloquent/global.h>
+
+#include <QSharedData>
+
+namespace QEloquent {
+
+class NamingConvention;
+class Connection;
+
+class MetaNamespaceData;
+class QELOQUENT_EXPORT MetaNamespace
+{
+public:
+    MetaNamespace();
+    ~MetaNamespace();
+
+    QByteArray namespaceName() const;
+    QString schema() const;
+    QString tablePrefix() const;
+
+    QString namingConventionName() const;
+    NamingConvention *namingConvention() const;
+
+    QString connectionName() const;
+    Connection connection() const;
+
+    const QMetaObject *qtMetaObject() const;
+
+    bool isValid() const;
+
+    static const MetaNamespace *defaultNamespace();
+    template<typename T>
+    static const MetaNamespace *from() { return fromQtMetaObject(&T::staticMetaObject, true); }
+    static const MetaNamespace *fromName(const QByteArrayView &name);
+    static const MetaNamespace *fromQtMetaObject(const QMetaObject *metaObject, bool cache = false);
+
+private:
+    MetaNamespace(MetaNamespaceData *data);
+
+    QExplicitlySharedDataPointer<MetaNamespaceData> d;
+};
+
+} // namespace QEloquent
+
+#endif // QELOQUENT_METANAMESPACE_H

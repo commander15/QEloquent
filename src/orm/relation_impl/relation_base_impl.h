@@ -13,7 +13,7 @@ class Impl : public Serializable
 public:
     virtual ~Impl() = default;
 
-    virtual void init(const MetaObject &primaryMetaObject) = 0;
+    virtual void init(const MetaObject *primaryMetaObject) = 0;
 
     virtual bool checkExists(Model *parent) = 0;
     virtual bool doGet(Model *parent) = 0;

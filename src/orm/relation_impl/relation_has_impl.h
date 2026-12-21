@@ -15,13 +15,13 @@ public:
     HasBase(bool single) : m_multiple(!single) {}
     virtual ~HasBase() = default;
 
-    void init(const MetaObject &primaryObject) override
+    void init(const MetaObject *primaryObject) override
     {
         if (foreignKey.isEmpty())
-            foreignKey = primaryObject.foreignProperty().fieldName();
+            foreignKey = primaryObject->foreignProperty().fieldName();
 
         if (localKey.isEmpty())
-            localKey = primaryObject.primaryProperty().fieldName();
+            localKey = primaryObject->primaryProperty().fieldName();
     }
 
     bool doGet(Model *parent) override
@@ -54,24 +54,24 @@ template<typename RelatedModel, typename ThroughModel>
 class HasManyThrough final : public Base<RelatedModel>
 {
 public:
-    void init(const MetaObject &primaryObject) override
+    void init(const MetaObject *primaryObject) override
     {
-        const MetaObject through = MetaObject::from<ThroughModel>();
+        const MetaObject *through = MetaObject::from<ThroughModel>();
 
         if (localKey.isEmpty())
-            localKey = primaryObject.primaryProperty().fieldName();
+            localKey = primaryObject->primaryProperty().fieldName();
 
         if (throughForeignKey.isEmpty()) {
             RelatedModel m;
-            throughForeignKey = m.metaObject().foreignProperty().fieldName();
+            throughForeignKey = m.metaObject()->foreignProperty().fieldName();
         }
 
         if (throughLocalKey.isEmpty()) {
-            throughLocalKey = through.primaryProperty().fieldName();
+            throughLocalKey = through->primaryProperty().fieldName();
         }
 
         if (foreignKey.isEmpty()) {
-            foreignKey = through.foreignProperty().fieldName();
+            foreignKey = through->foreignProperty().fieldName();
         }
     }
 
@@ -81,15 +81,15 @@ public:
         // INNER JOIN through ON related.through_foreign_key = through.through_local_key
         // WHERE through.foreign_key = parent.local_key
 
-        const MetaObject through = MetaObject::from<ThroughModel>();
+        const MetaObject *through = MetaObject::from<ThroughModel>();
 
         QueryBuilder<RelatedModel> q(this->d->getQuery);
-        q.join(through.tableName(),
-               this->d->relatedObject.tableName() + "." + throughForeignKey,
+        q.join(through->tableName(),
+               this->d->relatedObject->tableName() + "." + throughForeignKey,
                "=",
-               through.tableName() + "." + throughLocalKey);
+               through->tableName() + "." + throughLocalKey);
 
-        q.where(through.tableName() + "." + foreignKey, this->readField(localKey, parent));
+        q.where(through->tableName() + "." + foreignKey, this->readField(localKey, parent));
 
         auto result = q.get();
         if (result) {

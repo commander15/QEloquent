@@ -211,11 +211,11 @@ public:
      * @return Result<int, Error> The number of affected rows on success, or an Error object on failure.
      */
     Result<int, Error> deleteData() {
-        const MetaObject metaObject = Maker::metaObject();
+        const MetaObject *metaObject = Maker::metaObject();
 
         Query query(m_query);
-        if (!m_trashed && metaObject.hasDeletionTimestamp())
-            query.where(metaObject.deletionTimestamp().fieldName(), QVariant());
+        if (!m_trashed && metaObject->hasDeletionTimestamp())
+            query.where(metaObject->deletionTimestamp().fieldName(), QVariant());
         const QString statement = QueryGenerator::deleteStatement(query);
 
         auto result = QueryRunner::exec(statement, m_query.connectionName());
@@ -275,10 +275,10 @@ public:
 private:
     Query prepareGet() const {
         Query query(m_query);
-        const MetaObject metaObject = Maker::metaObject();
+        const MetaObject *metaObject = Maker::metaObject();
 
-        if (!m_trashed && metaObject.hasDeletionTimestamp()) {
-            const MetaProperty deletedAt = metaObject.deletionTimestamp();
+        if (!m_trashed && metaObject->hasDeletionTimestamp()) {
+            const MetaProperty deletedAt = metaObject->deletionTimestamp();
             if (deletedAt.hasAttribute(MetaProperty::DatabaseField))
                 query.where(deletedAt.fieldName(), QVariant());
         }
@@ -289,7 +289,7 @@ private:
     Query &internalQuery() override { return m_query; }
 
     Result<Collection<Model>, Error> doGet(Query &query, QString *statement = nullptr) {
-        const MetaObject metaObject = Maker::metaObject();
+        const MetaObject *metaObject = Maker::metaObject();
 
         QString stmt;
         if (m_fields.isEmpty())
@@ -304,7 +304,7 @@ private:
         if (result) {
             Collection<Model> models;
 
-            QStringList relations = metaObject.relations() + m_query.relations();
+            QStringList relations = metaObject->relations() + m_query.relations();
             relations.removeDuplicates();
 
             while (result->next()) {
@@ -333,9 +333,9 @@ private:
 template<typename Model, typename Maker>
 inline Query &QueryBuilder<Model, Maker>::fixQuery(Query &query)
 {
-    const MetaObject meta = Maker::metaObject();
-    return query.connection(meta.connectionName())
-        .table(meta.tableName())
+    const MetaObject *meta = Maker::metaObject();
+    return query.connection(meta->connectionName())
+        .table(meta->tableName())
         .raw(QString());
 }
 

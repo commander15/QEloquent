@@ -114,9 +114,9 @@ bool SmartModel::setId(const ID &id)
     return true;
 }
 
-const MetaObject &SmartModel::metaObject() const
+const MetaObject *SmartModel::metaObject() const
 {
-    return MetaObject::fromQtMetaObject(SmartModel::staticMetaObject);
+    return MetaObject::fromQtMetaObject(&SmartModel::staticMetaObject, true);
 }
 
 /*!

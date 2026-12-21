@@ -24,8 +24,8 @@
 */
 #define QELOQUENT_MODEL_BASE(Class)  \
 public: \
-    const QEloquent::MetaObject &metaObject() const override \
-    { return buildMetaObject(Class::staticMetaObject); } \
+    const QEloquent::MetaObject *metaObject() const override \
+    { return buildMetaObject(&Class::staticMetaObject); } \
 private:
 
 #endif // QELOQUENT_MODEL_H

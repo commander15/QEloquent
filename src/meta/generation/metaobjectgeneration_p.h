@@ -42,7 +42,7 @@ class MetaObjectGeneration
 public:
     MetaObjectGeneration(const QMetaObject *qtMetaObject);
 
-    MetaObject generate();
+    MetaObject *generate();
     QMap<MetaProperty::PropertyType, QStringList> propertyTypes() const;
     QStringList propertyNames() const;
     QMap<MetaProperty::PropertyAttributeFlag, QStringList> propertyAttributes(const QStringList &properties) const;

@@ -58,7 +58,7 @@ TEST_F(DataTest, dateTimeTypesSucceed)
 
 TEST_F(DataTest, dateTimeWriteSucceed)
 {
-    QEloquent::MetaProperty prop = QEloquent::MetaObject::from<TestModel>().creationTimestamp();
+    QEloquent::MetaProperty prop = QEloquent::MetaObject::from<TestModel>()->creationTimestamp();
     ASSERT_TRUE(prop.isValid());
 
     const QDateTime nowTime = QDateTime::currentDateTimeUtc();

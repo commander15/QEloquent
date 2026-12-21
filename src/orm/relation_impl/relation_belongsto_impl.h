@@ -12,13 +12,13 @@ template<typename RelatedModel>
 class BelongsTo final : public Base<RelatedModel>
 {
 public:
-    void init(const MetaObject &) override
+    void init(const MetaObject *) override
     {
         if (foreignKey.isEmpty())
-            foreignKey = this->d->relatedObject.foreignProperty().fieldName();
+            foreignKey = this->d->relatedObject->foreignProperty().fieldName();
 
         if (ownerKey.isEmpty())
-            ownerKey = this->d->relatedObject.primaryProperty().fieldName();
+            ownerKey = this->d->relatedObject->primaryProperty().fieldName();
     }
 
     bool doGet(Model *parent) override
@@ -44,22 +44,22 @@ template<typename RelatedModel>
 class BelongsToMany final : public Base<RelatedModel>
 {
 public:
-    void init(const MetaObject &primaryObject) override
+    void init(const MetaObject *primaryObject) override
     {
         if (table.isEmpty())
-            table = primaryObject.namingConvention()->pivotTableName(primaryObject.tableName(), this->d->relatedObject.tableName());
+            table = primaryObject->namingConvention()->pivotTableName(primaryObject->tableName(), this->d->relatedObject->tableName());
 
         if (foreignPivotKey.isEmpty())
-            foreignPivotKey = primaryObject.foreignProperty().fieldName();
+            foreignPivotKey = primaryObject->foreignProperty().fieldName();
 
         if (relatedPivotKey.isEmpty())
-            relatedPivotKey = this->d->relatedObject.foreignProperty().fieldName();
+            relatedPivotKey = this->d->relatedObject->foreignProperty().fieldName();
 
         if (parentKey.isEmpty())
-            parentKey = primaryObject.primaryProperty().fieldName();
+            parentKey = primaryObject->primaryProperty().fieldName();
 
         if (relatedKey.isEmpty())
-            relatedKey = this->d->relatedObject.primaryProperty().fieldName();
+            relatedKey = this->d->relatedObject->primaryProperty().fieldName();
     }
 
     bool doGet(Model *parent) override
@@ -70,7 +70,7 @@ public:
 
         QueryBuilder<RelatedModel> q(this->d->getQuery);
         q.innerJoin(table,
-                    this->d->relatedObject.tableName() + "." + relatedKey,
+                    this->d->relatedObject->tableName() + "." + relatedKey,
                     "=",
                     table + "." + relatedPivotKey);
 
@@ -100,25 +100,25 @@ template<typename RelatedModel, typename ThroughModel>
 class BelongsToManyThrough final : public Base<RelatedModel>
 {
 public:
-    void init(const MetaObject &primaryObject) override
+    void init(const MetaObject *primaryObject) override
     {
-        const MetaObject through = MetaObject::from<ThroughModel>();
+        const MetaObject *through = MetaObject::from<ThroughModel>();
 
         if (table.isEmpty()) {
-            table = primaryObject.namingConvention()->pivotTableName(through.tableName(), this->d->relatedObject.tableName());
+            table = primaryObject->namingConvention()->pivotTableName(through->tableName(), this->d->relatedObject->tableName());
         }
 
         if (foreignPivotKey.isEmpty())
-            foreignPivotKey = through.foreignProperty().fieldName();
+            foreignPivotKey = through->foreignProperty().fieldName();
 
         if (relatedPivotKey.isEmpty())
-            relatedPivotKey = this->d->relatedObject.foreignProperty().fieldName();
+            relatedPivotKey = this->d->relatedObject->foreignProperty().fieldName();
 
         if (parentKey.isEmpty())
-            parentKey = through.foreignProperty().fieldName();
+            parentKey = through->foreignProperty().fieldName();
 
         if (relatedKey.isEmpty())
-            relatedKey = this->d->relatedObject.primaryProperty().fieldName();
+            relatedKey = this->d->relatedObject->primaryProperty().fieldName();
     }
 
     bool doGet(Model *parent) override
@@ -129,7 +129,7 @@ public:
 
         QueryBuilder<RelatedModel> q(this->d->getQuery);
         q.join(table,
-               this->d->relatedObject.tableName() + "." + relatedKey,
+               this->d->relatedObject->tableName() + "." + relatedKey,
                "=",
                table + "." + relatedPivotKey);
 

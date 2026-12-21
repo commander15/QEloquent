@@ -8,8 +8,8 @@ class DateTimeTest : public Test {};
 
 TEST_F(DateTimeTest, parsingStringWithNoTzDataSucceed)
 {
-    const QEloquent::MetaObject metaObject = QEloquent::MetaObject::from<SimpleProduct>();
-    const QEloquent::MetaProperty prop = metaObject.property("createdAt");
+    const QEloquent::MetaObject *metaObject = QEloquent::MetaObject::from<SimpleProduct>();
+    const QEloquent::MetaProperty prop = metaObject->property("createdAt");
     ASSERT_TRUE(prop.isValid());
 
     const QStringList strings = {

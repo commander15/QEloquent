@@ -33,10 +33,6 @@ class NoIdModel : public QEloquent::Model
 public:
     //NoIdModel() : QEloquent::Model(this) {}
     QString name;
-
-    static const QEloquent::MetaObject meta() {
-        return QEloquent::MetaObject::fromQtMetaObject(NoIdModel::staticMetaObject);
-    }
 };
 
 // Conflicting/unsupported property type (e.g., raw pointer or unregistered type).

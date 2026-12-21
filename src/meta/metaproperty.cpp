@@ -3,7 +3,7 @@
 
 #include <QEloquent/model_a.h>
 #include <QEloquent/data.h>
-#include "../orm/model_p.h"
+#include <QEloquent/private/model_p.h>
 
 #include <QMetaType>
 #include <QVariant>

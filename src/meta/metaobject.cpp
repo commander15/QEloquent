@@ -1,15 +1,13 @@
 #include "metaobject.h"
 #include "metaobject_p.h"
+#include "metaregistry.h"
+#include "generation/metaobjectgeneration_p.h"
 
 #include <QEloquent/datamap.h>
-#include <QEloquent/metaproperty.h>
-#include <QEloquent/metaobjectregistry.h>
 #include <QEloquent/namingconvention.h>
 #include <QEloquent/connection.h>
 #include <QEloquent/model_a.h>
 #include <QEloquent/private/model_p.h>
-#include <QEloquent/private/metaproperty_p.h>
-#include <QEloquent/private/metaobjectgeneration_p.h>
 
 namespace QEloquent {
 
@@ -52,14 +50,32 @@ MetaObject::~MetaObject()
 
 bool MetaObject::operator==(const MetaObject &rhs) const = default;
 
-QString MetaObject::className() const
+QByteArray MetaObject::className() const
 {
-    return (d->metaObject == nullptr ? QString() : QString(d->metaObject->className()));
+    if (d->qtMetaObject == nullptr)
+        return QByteArray();
+    return QByteArray::fromRawData(d->qtMetaObject->className(), std::strlen(d->qtMetaObject->className()));
 }
 
 QString MetaObject::tableName() const
 {
-    return d->tableName;
+    return (d->metaNamespace == nullptr ? QString() : d->metaNamespace->tablePrefix()) + d->tableName;
+}
+
+QString MetaObject::fullTableName() const
+{
+    if (d->metaNamespace == nullptr)
+        return d->tableName;
+
+    QStringList table;
+    auto construct = [&table](const QString &part) {
+        if (!part.isEmpty())
+            table.append(part);
+    };
+
+    construct(d->metaNamespace->schema());
+    construct(d->metaNamespace->tablePrefix() + d->tableName);
+    return table.join('.');
 }
 
 MetaProperty MetaObject::primaryProperty() const
@@ -266,6 +282,11 @@ QList<MetaProperty> MetaObject::properties(const std::function<bool (const MetaP
     return result;
 }
 
+const MetaNamespace *MetaObject::schema() const
+{
+    return d->metaNamespace;
+}
+
 DataMap MetaObject::read(const Model *model,
                          MetaProperty::PropertyAttributes attributes,
                          PropertyFilters filters,
@@ -413,25 +434,29 @@ QStringList MetaObject::relations() const
 
 NamingConvention *MetaObject::namingConvention() const
 {
+    if (d->namingConvention.isEmpty() && d->metaNamespace != nullptr)
+        return d->metaNamespace->namingConvention();
     return NamingConvention::convention(d->namingConvention);
 }
 
 QString MetaObject::nammingConventionName() const
 {
+    if (d->namingConvention.isEmpty() && d->metaNamespace != nullptr)
+        return d->metaNamespace->namingConventionName();
     return d->namingConvention;
 }
 
 QString MetaObject::connectionName() const
 {
-    if (d->connectionName.isEmpty())
-        return Connection::defaultConnectionName();
+    if (d->connectionName.isEmpty() && d->metaNamespace != nullptr)
+        return d->metaNamespace->connectionName();
     return d->connectionName;
 }
 
 Connection MetaObject::connection() const
 {
-    if (d->connectionName.isEmpty())
-        return Connection::defaultConnection();
+    if (d->connectionName.isEmpty() && d->metaNamespace != nullptr)
+        return d->metaNamespace->connection();
     return Connection::connection(d->connectionName);
 }
 
@@ -440,27 +465,20 @@ bool MetaObject::isValid() const
     return d->primaryPropertyIndex >= 0;
 }
 
-const MetaObject &MetaObject::fromQtMetaObject(const QMetaObject &metaObject, bool cache)
+const MetaObject *MetaObject::fromQtMetaObject(const QMetaObject *metaObject, bool cache)
 {
-    const QString className(metaObject.className());
-
     // Cache hit: return from registry
-    if (cache && MetaObjectRegistry::contains(className))
-        return MetaObjectRegistry::metaObject(className);
+    if (cache && MetaRegistry::hasMetaObject(metaObject->className()))
+        return MetaRegistry::metaObject(metaObject);
 
     // Cache miss: generate on the fly and cache
-    MetaObjectGeneration gen(&metaObject);
-    MetaObject object = gen.generate();
+    MetaObjectGeneration gen(metaObject);
+    MetaObject *object = gen.generate();
 
     if (cache)
-        return MetaObjectRegistry::registerMetaObject(object);
+        return MetaRegistry::registerMetaObject(object);
     else
-        return MetaObjectRegistry::s_defaultMetaObject;
-}
-
-const MetaObject &MetaObject::fallback()
-{
-    return MetaObjectRegistry::s_defaultMetaObject;
+        return object;
 }
 
 }

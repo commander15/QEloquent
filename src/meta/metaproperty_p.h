@@ -2,9 +2,9 @@
 #define METAPROPERTY_P_H
 
 #include "metaproperty.h"
+#include "metaobject_p.h"
 
 #include <QEloquent/data.h>
-#include <QEloquent/private/metaobject_p.h>
 
 #include <QMetaType>
 #include <QMetaProperty>

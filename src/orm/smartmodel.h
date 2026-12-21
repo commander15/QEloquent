@@ -41,7 +41,7 @@ public:
     QEloquent::Timestamp updatedAt() const;
     QEloquent::Timestamp deletedAt() const;
 
-    const MetaObject &metaObject() const override;
+    const MetaObject *metaObject() const override;
 
 private:
     void setCreatedAt(const QEloquent::Timestamp &time);

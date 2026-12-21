@@ -14,22 +14,58 @@
 #define warning() qCDebug(qeloquentMetaObject).nospace().noquote()
 
 namespace QEloquent {
+static const QList<MetaInfoValidator> s_metaObjectInfosvalidators = {
+    META_TABLE,
+    META_PRIMARY,
+    META_LABEL,
+    META_FOREIGN,
+    META_CREATED_AT,
+    META_UPDATED_AT,
+    META_DELETED_AT,
+    { META_DYNAMIC },
+    { META_COMPUTED },
+    { META_FILLABLE },
+    { META_HIDDEN },
+    { META_MAPPED },
+    { META_GENERATED },
+    { META_WITH },
+    { META_PROPERTY_FIELD, "^(.+)Field$" },
+    { META_PROPERTY_TIMEZONE, "^(.+)TimeZone$" },
+    META_NAMING,
+    META_CONNECTION
+};
 
 MetaObjectGeneration::MetaObjectGeneration(const QMetaObject *qtMetaObject)
     : data(nullptr)
     , qtMetaObject(qtMetaObject)
+    , infos(s_metaObjectInfosvalidators)
 {}
 
-MetaObject MetaObjectGeneration::generate()
+MetaObject *MetaObjectGeneration::generate()
 {
     const QString className = QString(qtMetaObject->className());
-    infos.cacheInfos(*qtMetaObject);
+    infos.cacheInfos(qtMetaObject);
 
     data = new MetaObjectPrivate();
-    data->connectionName = infos.get(META_CONNECTION);
-    data->metaObject = qtMetaObject;
+    {
+        QString namespaceName = className.section("::", 0, -2);
+        const MetaNamespace *ns = nullptr;
 
-    NamingConvention *convention = NamingConvention::convention(infos.get(META_NAMING));
+        while (!namespaceName.isEmpty()) {
+            if ((ns = MetaNamespace::fromName(namespaceName.toLatin1())) != nullptr)
+                break;
+
+            const int sep = namespaceName.lastIndexOf("::");
+            namespaceName = (sep >= 0) ? namespaceName.left(sep) : QString();
+        }
+
+        data->metaNamespace = (ns != nullptr) ? ns : MetaNamespace::defaultNamespace();
+    }
+
+    data->connectionName = infos.get(META_CONNECTION);
+    data->qtMetaObject = qtMetaObject;
+
+    NamingConvention *convention = NamingConvention::convention(infos.get(META_NAMING, data->metaNamespace->namingConventionName()));
     data->namingConvention = convention->conventionName();
 
     const QString defaultTableName = convention->tableName(className);
@@ -82,7 +118,7 @@ MetaObject MetaObjectGeneration::generate()
         warning() << qtMetaObject->className() << " model didn't have a primary key";
     }
 
-    return MetaObject(data);
+    return new MetaObject(data);
 }
 
 QMap<MetaProperty::PropertyAttributeFlag, QStringList> MetaObjectGeneration::propertyAttributes(const QStringList &properties) const
