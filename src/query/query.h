@@ -48,7 +48,7 @@ public:
 
     inline Query &orWhere(const QString &column, const QVariant &value) { return basicWhere(column, "=", value, orOnly); }
     inline Query &orWhere(const QString &column, const QString &op, const QVariant &value) { return basicWhere(column, op, value, orOnly); }
-    inline Query &orWhere(const QueryCallback &callback) { return basicWhere(callback, andOnly); }
+    inline Query &orWhere(const QueryCallback &callback) { return basicWhere(callback, orOnly); }
     inline Query &orWhereColumn(const QString &column1, const QString &column2) { return basicWhereColumn(column1, "=", column2, orOnly); }
     inline Query &orWhereColumn(const QString &column1, const QString &op, const QString &column2) { return basicWhereColumn(column1, op, column2, orOnly); }
     inline Query &orWhereRaw(const QString &expression) { return basicWhereRaw(expression, orOnly); }
