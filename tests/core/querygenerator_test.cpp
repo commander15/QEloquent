@@ -35,6 +35,12 @@ TEST_F(QueryGeneratorTest, ValidQueryProducesValidSelectStatement) {
     query.where("name", "LIKE", "A%").orWhere("description", "LIKE", "T%");
     const QString statement5 = Generator::selectStatement(query);
     ASSERT_EQ(TEST_STR(statement5), "SELECT * FROM \"Products\" WHERE \"name\" LIKE 'A%' OR \"description\" LIKE 'T%'");
+
+    query.where([](Query &q) {
+        q.where("good", QVariant()).orWhere("bad", "<>", QVariant());
+    });
+    const QString statement6 = Generator::selectStatement(query);
+    ASSERT_EQ(TEST_STR(statement6), "SELECT * FROM \"Products\" WHERE \"name\" LIKE 'A%' OR \"description\" LIKE 'T%' AND (\"good\" IS NULL OR \"bad\" IS NOT NULL)");
 }
 
 TEST_F(QueryGeneratorTest, ValidQueryAndDataProducesValidInsertStatement) {

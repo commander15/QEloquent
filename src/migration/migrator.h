@@ -21,6 +21,7 @@ public:
     using MigrationMonitor = std::function<void(const Migration *migration, bool up)>;
 
     static Result<int, Error> init(const QString &connectionName);
+    static Result<int, Error> init(const QString &migrationsTable, const QString &connectionName);
 
     static Result<int, Error> migrate(const MigrationMonitor &monitor = nullptr);
     static Result<int, Error> rollback(int steps = 1, const MigrationMonitor &monitor = nullptr);

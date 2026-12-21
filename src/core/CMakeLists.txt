@@ -1,7 +1,7 @@
 target_headers(QEloquent
     PUBLIC
         global.h config.h
-        entity.h
+        data.h datamap.h
         connection.h
         transactionguard.h
     PRIVATE
@@ -10,8 +10,8 @@ target_headers(QEloquent
 
 target_sources(QEloquent
     PRIVATE
+        data.cpp datamap.cpp
         debug.cpp
-        entity.cpp
         connection.cpp
         transactionguard.cpp
 )

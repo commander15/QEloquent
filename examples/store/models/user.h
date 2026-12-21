@@ -6,20 +6,20 @@
 
 namespace Store {
 
-class UserRole : public QEloquent::Model, public QEloquent::ModelHelpers<UserRole>
+class UserRole : public QEloquent::Model
 {
     Q_GADGET
     Q_PROPERTY(int id MEMBER id)
     Q_PROPERTY(QString name MEMBER name)
 
-public:
-    UserRole();
+    QELOQUENT_MODEL(UserRole)
 
+public:
     int id = 0;
     QString name;
 };
 
-class User : public QEloquent::Model, public QEloquent::ModelHelpers<User>
+class User : public QEloquent::Model
 {
     Q_GADGET
     Q_PROPERTY(int id MEMBER id)
@@ -28,11 +28,11 @@ class User : public QEloquent::Model, public QEloquent::ModelHelpers<User>
     Q_PROPERTY(QString password MEMBER password)
     Q_PROPERTY(int roleId MEMBER roleId)
 
-    Q_CLASSINFO("hidden", "password")
+    Q_CLASSINFO("orm:hidden", "password")
+
+    QELOQUENT_MODEL(User)
 
 public:
-    User();
-
     int id = 0;
     QString name;
     QString email;

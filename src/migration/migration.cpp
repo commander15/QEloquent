@@ -280,16 +280,19 @@ Migration *Migration::fromScriptFiles(const QString &name, const QString &upFile
     QByteArray up;
     QByteArray down;
     QFile file;
+
     file.setFileName(upFileName);
     if (file.open(QIODevice::ReadOnly | QIODevice::Text)) {
         up = file.readAll();
         file.close();
     }
+
     file.setFileName(downFileName);
     if (file.open(QIODevice::ReadOnly | QIODevice::Text)) {
         down = file.readAll();
         file.close();
     }
+
     return fromScriptContents(name, up, down, connectionName);
 }
 
@@ -363,7 +366,7 @@ void Migration::disableAutoRegistration()
  * \param id The ID assigned in the tracking table.
  * \param execTime The UTC timestamp when the migration was executed.
  */
-void Migration::updateData(int id, const QDateTime &execTime)
+void Migration::fill(int id, const QDateTime &execTime)
 {
     m_id = id;
     m_executedAt = execTime;
@@ -374,7 +377,7 @@ void Migration::updateData(int id, const QDateTime &execTime)
  *
  * Saves or updates the migration record to reflect successful execution.
  */
-void Migration::markAsExecuted()
+void Migration::markAsExecuted(const QDateTime &execTime)
 {
     auto result = Migrator::saveMigrationRecord(this, true);
     Q_UNUSED(result);
@@ -389,18 +392,6 @@ void Migration::markAsUnexecuted()
 {
     auto result = Migrator::saveMigrationRecord(this, false);
     Q_UNUSED(result);
-}
-
-/*!
- * \brief Internal helper to register a migration.
- *
- * Forwards the registration to \c Migrator.
- *
- * \param migration The migration object to register.
- */
-void _registerMigration(Migration *migration)
-{
-    Migrator::registerMigration(migration);
 }
 
 /*!

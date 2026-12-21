@@ -50,7 +50,7 @@ public:
     bool setValue(const QVariant &id) override;
     void clear() override;
 
-    QVariant generateValue(const DataContext &context) const override;
+    QVariant generateValue(const MetaProperty &property) const override;
 
     bool isDirty() const override;
     void setDirty(bool dirty = true) override;

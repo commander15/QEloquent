@@ -26,6 +26,9 @@ public:
     { for (Migration *m : std::as_const(migrations)) delete m; migrations.clear(); }
 
     QList<Migration *> migrations;
+
+    QString migrationsTable = "migrations";
+    QString connectionName;
 };
 
 }

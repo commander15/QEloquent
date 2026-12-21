@@ -10,7 +10,9 @@ namespace QEloquent {
 class Connection;
 class Driver;
 
-class ModelQueryData;
+using QueryCallback = std::function<void(class Query &)>;
+
+class QueryData;
 class QELOQUENT_EXPORT Query
 {
 public:
@@ -28,17 +30,29 @@ public:
 
     Query &join(const QString &table, const QString &first, const QString &op, const QString &second, const QString &type = "INNER");
 
-    Query &where(const QString &field, const QVariant &value) { return andWhere(field, "=", value); }
-    Query &where(const QString &field, const QString &op, const QVariant &value) { return andWhere(field, op, value); }
-    Query &whereRaw(const QString &expression) { return andWhereRaw(expression); }
+    inline Query &where(const QString &column, const QVariant &value) { return basicWhere(column, "=", value, andOnly); }
+    inline Query &where(const QString &column, const QString &op, const QVariant &value) { return basicWhere(column, op, value, andOnly); }
+    inline Query &where(const QueryCallback &callback) { return basicWhere(callback, andOnly); }
+    inline Query &whereColumn(const QString &column1, const QString &column2) { return basicWhereColumn(column1, "=", column2, andOnly); }
+    inline Query &whereColumn(const QString &column1, const QString &op, const QString &column2) { return basicWhereColumn(column1, op, column2, andOnly); }
+    inline Query &whereRaw(const QString &expression) { return basicWhereRaw(expression, andOnly); }
+    inline Query &whereNot(const QueryCallback &callback) { return basicWhere(callback, andNegate); }
 
-    Query &andWhere(const QString &field, const QVariant &value) { return andWhere(field, "=", value); }
-    Query &andWhere(const QString &field, const QString &op, const QVariant &value);
-    Query &andWhereRaw(const QString &expression);
+    inline Query &andWhere(const QString &column, const QVariant &value) { return basicWhere(column, "=", value, andOnly); }
+    inline Query &andWhere(const QString &column, const QString &op, const QVariant &value) { return basicWhere(column, op, value, andOnly); }
+    inline Query &andWhere(const QueryCallback &callback) { return basicWhere(callback, andOnly); }
+    inline Query &andWhereColumn(const QString &column1, const QString &column2) { return basicWhereColumn(column1, "=", column2, andOnly); }
+    inline Query &andWhereColumn(const QString &column1, const QString &op, const QString &column2) { return basicWhereColumn(column1, op, column2, andOnly); }
+    inline Query &andWhereRaw(const QString &expression) { return basicWhereRaw(expression, andOnly); }
+    inline Query &andWhereNot(const QueryCallback &callback) { return basicWhere(callback, andNegate); }
 
-    Query &orWhere(const QString &field, const QVariant &value) { return orWhere(field, "=", value); }
-    Query &orWhere(const QString &field, const QString &op, const QVariant &value);
-    Query &orWhereRaw(const QString &expression);
+    inline Query &orWhere(const QString &column, const QVariant &value) { return basicWhere(column, "=", value, orOnly); }
+    inline Query &orWhere(const QString &column, const QString &op, const QVariant &value) { return basicWhere(column, op, value, orOnly); }
+    inline Query &orWhere(const QueryCallback &callback) { return basicWhere(callback, andOnly); }
+    inline Query &orWhereColumn(const QString &column1, const QString &column2) { return basicWhereColumn(column1, "=", column2, orOnly); }
+    inline Query &orWhereColumn(const QString &column1, const QString &op, const QString &column2) { return basicWhereColumn(column1, op, column2, orOnly); }
+    inline Query &orWhereRaw(const QString &expression) { return basicWhereRaw(expression, orOnly); }
+    inline Query &orWhereNot(const QueryCallback &callback) { return basicWhere(callback, orNegate); }
 
     Query &groupBy(const QString &field);
     Query &orderBy(const QString &field, Qt::SortOrder order = Qt::DescendingOrder);
@@ -48,10 +62,6 @@ public:
 
     Query &with(const QString &relation);
     Query &with(const QStringList &relations);
-
-    Connection connection() const;
-    QString connectionName() const;
-    Query &connection(const QString &connectionName);
 
     bool hasRawSql() const;
     QString rawSql() const;
@@ -76,7 +86,10 @@ public:
     QString orderByClause(const Connection &connection) const;
     QString orderByClause(const Driver *driver) const;
 
+    bool hasLimitClause() const;
     QString limitClause() const;
+
+    bool hasOffsetClause() const;
     QString offsetClause() const;
 
     QString toString() const;
@@ -85,8 +98,29 @@ public:
 
     QStringList relations() const;
 
+    Connection connection() const;
+    QString connectionName() const;
+    Query &connection(const QString &connectionName);
+
 private:
-    QSharedDataPointer<ModelQueryData> data;
+    struct WhereOptions {
+        const char *link = "and"; bool negate = false;
+        bool inclusive() const { return QString(link).toLower() == "and"; }
+    };
+    static const WhereOptions andOnly;
+    static const WhereOptions andNegate;
+    static const WhereOptions orOnly;
+    static const WhereOptions orNegate;
+
+    Query &basicWhere(const QString &column, const QString &op, const QVariant &value, const WhereOptions &options);
+    Query &basicWhere(const QueryCallback &callback, const WhereOptions &options);
+    Query &basicWhereColumn(const QString &column1, const QString &op, const QString &column2, const WhereOptions &options);
+    Query &basicWhereRaw(const QString &expression, const WhereOptions &options);
+
+    QSharedDataPointer<QueryData> data;
+
+    template<typename>
+    friend class Queryable;
 };
 
 } // namespace QEloquent

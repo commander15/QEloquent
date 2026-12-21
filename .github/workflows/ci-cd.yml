@@ -9,14 +9,14 @@ on:
 env:
   PACKAGE_NAME: qeloquent
   PACKAGE_DISPLAY_NAME: QEloquent
-  PACKAGE_VERSION: "2.2.1"
+  PACKAGE_VERSION: "3.0.0"
 
   TESTING_ALLOWED: true
   PACKAGING_ALLOWED: true
   DOCUMENTATION_ALLOWED: true
 
-  RELEASE_NOTE_FILENAME: RELEASE-2.2.1.md
-  RELEASE_NOTE_FILE_URL: https://raw.githubusercontent.com/${{ github.repository }}/refs/heads/main/notes/RELEASE-2.2.1.md
+  RELEASE_NOTE_FILENAME: RELEASE-3.0.0.md
+  RELEASE_NOTE_FILE_URL: https://raw.githubusercontent.com/${{ github.repository }}/refs/heads/main/notes/RELEASE-3.0.0.md
 
   BUILD_DIR: ${{ github.workspace }}/build
   PACKAGE_DIR: ${{ github.workspace }}/build/packages
@@ -221,4 +221,4 @@ jobs:
           subject: ${{ env.PACKAGE_DISPLAY_NAME }} ${{ env.PACKAGE_VERSION }} released !
           from: ${{ secrets.MAIL_AUTHOR }}
           to: ${{ secrets.MAIL_RECEIVERS }}
-          body: "Hello, ${{ env.PACKAGE_DISPLAY_NAME }} ${{ env.PACKAGE_VERSION }} has just been released, look at the new features !\n\n# QEloquent v2.2.1 🚀\n\n*Qt6's expressive, Eloquent-inspired C++20 ORM framework.*\n\n# Bug fixes:\nThis release address a bug related to SmartModel which override the field mapping.\n\n# Packaging improved\nNow prebuilt DEB binaries for Linux available (gcc64) !\n\n---\n\nThank you for building with QEloquent! Check the [Documentation Hub](https://commander15.github.io/QEloquent) for full guides, examples, and API references.\n\nDownload and try: https://github.com/${{ github.repository }}/releases/latest"
+          body: "Hello, ${{ env.PACKAGE_DISPLAY_NAME }} ${{ env.PACKAGE_VERSION }} has just been released, look at the new features !\n\n\n\nDownload and try: https://github.com/${{ github.repository }}/releases/latest"

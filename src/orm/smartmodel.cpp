@@ -114,6 +114,11 @@ bool SmartModel::setId(const ID &id)
     return true;
 }
 
+const MetaObject &SmartModel::metaObject() const
+{
+    return MetaObject::fromQtMetaObject(SmartModel::staticMetaObject);
+}
+
 /*!
  * \brief Returns the creation timestamp.
  *

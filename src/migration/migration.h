@@ -7,27 +7,8 @@
 
 #include <QString>
 #include <QDateTime>
-#include <type_traits>
-
-#define QELOQUENT_CONCAT_IMPL(a, b) a##b
-#define QELOQUENT_CONCAT(a, b) QELOQUENT_CONCAT_IMPL(a, b)
-
-#define QELOQUENT_MIGRATION(Class) \
-    static_assert(std::is_base_of_v<QEloquent::Migration, Class>, \
-                  "Class must inherit from QEloquent::Migration"); \
-    namespace { \
-        struct Registrator { \
-            Registrator() { \
-                QEloquent::_registerMigration(new Class()); \
-            } \
-        } QELOQUENT_CONCAT(registrator_instance_, __COUNTER__); \
-    }
-
-class QFile;
 
 namespace QEloquent {
-
-class Error;
 
 class QELOQUENT_EXPORT Migration
 {
@@ -69,29 +50,14 @@ private:
     int m_id = 0;
     QDateTime m_executedAt;
 
-    void updateData(int id, const QDateTime &execTime);
-    void markAsExecuted();
+    void fill(int id, const QDateTime &execTime);
+    void markAsExecuted(const QDateTime &execTime);
     void markAsUnexecuted();
 
     static bool s_autoRegistrationOn;
 
     friend class Migrator;
 };
-
-QELOQUENT_EXPORT void _registerMigration(Migration *migration);
-
-template<typename MigrationClass>
-struct MigrationRegistrator {
-    MigrationRegistrator() {
-        static_assert(std::is_base_of_v<Migration, MigrationClass>, "Class must inherit from QEloquent::Migration");
-        _registerMigration(&instance);
-    }
-
-    static MigrationClass instance;
-};
-
-template<typename MigrationClass>
-MigrationClass MigrationRegistrator<MigrationClass>::instance;
 
 } // namespace QEloquent
 

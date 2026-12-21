@@ -4,6 +4,7 @@
 #include "metaproperty.h"
 
 #include <QEloquent/data.h>
+#include <QEloquent/private/metaobject_p.h>
 
 #include <QMetaType>
 #include <QMetaProperty>
@@ -28,6 +29,8 @@ public:
     QMetaMethod getter;
     QMetaMethod setter;
 
+    QExplicitlySharedDataPointer<MetaObjectPrivate> metaObjectData;
+
     bool isReadable() const {
         if (propertyType == MetaProperty::DynamicProperty) return true;
         return (metaProperty.isValid() && metaProperty.isReadable())
@@ -45,28 +48,28 @@ class MetaValue
 {
 public:
     template<typename PropType>
-    static bool matchString(const QVariant &val, const QExplicitlySharedDataPointer<MetaPropertyData> &data)
-    { return matchTypes<PropType, QString, QByteArray>(val, data); }
+    static bool matchString(const QVariant &val, const QMetaType &propMetaType)
+    { return matchTypes<PropType, QString, QByteArray>(val, propMetaType); }
 
     template<typename PropType>
-    static bool matchBasicString(const QVariant &val, const QExplicitlySharedDataPointer<MetaPropertyData> &data)
-    { return matchBasicTypes<PropType, QString, QByteArray>(val, data); }
+    static bool matchBasicString(const QVariant &val, const QMetaType &propMetaType)
+    { return matchBasicTypes<PropType, QString, QByteArray>(val, propMetaType); }
 
     template<typename PropType, typename... ValTypes>
-    static bool matchTypes(const QVariant &val, const QExplicitlySharedDataPointer<MetaPropertyData> &data)
+    static bool matchTypes(const QVariant &val, const QMetaType &propMetaType)
     {
-        return matchBasicTypes<PropType, ValTypes..., Data<ValTypes>...>(val, data)
-        || matchBasicTypes<Data<PropType>, ValTypes..., Data<ValTypes>...>(val, data);
+        return matchBasicTypes<PropType, ValTypes..., Data<ValTypes>...>(val, propMetaType)
+        || matchBasicTypes<Data<PropType>, ValTypes..., Data<ValTypes>...>(val, propMetaType);
     }
 
     template<typename PropType, typename... ValTypes>
-    static bool matchBasicTypes(const QVariant &val, const QExplicitlySharedDataPointer<MetaPropertyData> &data)
+    static bool matchBasicTypes(const QVariant &val, const QMetaType &propMetaType)
     {
-        if (!matchesMetaType<PropType>(data->metaType))
+        if (!matchesMetaType<PropType>(propMetaType))
             return false;
 
         const QMetaType valType = val.metaType();
-        if (!valType.isValid() || !data->metaType.isValid())
+        if (!valType.isValid() || !propMetaType.isValid())
             return false;
 
         return ((matchesMetaType<ValTypes>(valType)) || ...);
@@ -78,7 +81,27 @@ public:
         const QMetaType candidate = QMetaType::fromType<T>();
         return candidate.isValid() && valType == candidate;
     }
+
+    template<typename T, typename B>
+    static bool matchesMultiMetaType(const QMetaType &valType) {
+        QMetaType candidate = QMetaType::fromType<T>();
+        if (candidate.isValid() && valType == candidate) return true;
+
+        candidate = QMetaType::fromType<B>();
+        if (candidate.isValid() && valType == candidate) return true;
+
+        return false;
+    }
 };
+
+
+template<>
+inline bool MetaValue::matchesMetaType<Timestamp>(const QMetaType &valType)
+{ return matchesMultiMetaType<Timestamp, Data<QDateTime>>(valType); }
+
+template<>
+inline bool MetaValue::matchesMetaType<Data<QDateTime>>(const QMetaType &valType)
+{ return matchesMultiMetaType<Timestamp, Data<QDateTime>>(valType); }
 
 }
 

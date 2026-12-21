@@ -4,9 +4,6 @@
 #include <QEloquent/model.h>
 
 template<typename Model>
-using ModelHelpers = QEloquent::ModelHelpers<Model>;
-
-template<typename Model>
 using Relation = QEloquent::Relation<Model>;
 
 class SimpleModel : public QEloquent::Model
@@ -14,8 +11,9 @@ class SimpleModel : public QEloquent::Model
     Q_GADGET
     Q_PROPERTY(int id MEMBER id)
 
+    QELOQUENT_MODEL(SimpleModel)
+
 public:
-    template<typename T> SimpleModel(T *m) : QEloquent::Model(m) {}
     virtual ~SimpleModel() = default;
 
     int id = 0;
@@ -27,21 +25,24 @@ class SmartModel : public SimpleModel
     Q_PROPERTY(QDateTime createdAt MEMBER createdAt)
     Q_PROPERTY(QDateTime updatedAt MEMBER updatedAt)
 
+    QELOQUENT_MODEL(SmartModel)
+
 public:
-    template<typename T> SmartModel(T *m) : SimpleModel(m) {}
     virtual ~SmartModel() = default;
 
     QDateTime createdAt;
     QDateTime updatedAt;
 };
 
-class TestModel : public QEloquent::SmartModel, public ModelHelpers<TestModel>
+class TestModel : public QEloquent::SmartModel
 {
     Q_GADGET
-    Q_CLASSINFO("table", "Products")
+    Q_CLASSINFO("orm:table", "Products")
+
+    QELOQUENT_MODEL(TestModel)
 
 public:
-    TestModel() : SmartModel(this, IntegerID) {}
+    TestModel() : SmartModel(IntegerID) {}
 };
 
 #endif // MODEL_H

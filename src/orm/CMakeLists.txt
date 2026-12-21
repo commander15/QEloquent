@@ -1,17 +1,23 @@
 target_headers(QEloquent
     PUBLIC
-        data.h id.h
+        entity.h
+        id.h
         model.h model_a.h smartmodel.h
         modelhelpers.h modelmaker.h querybuilder.h
         relation.h relationbuilder.h
+        relation_impl/relation_data.h
+        relation_impl/relation_base_impl.h
+        relation_impl/relation_has_impl.h
+        relation_impl/relation_belongsto_impl.h
     PRIVATE
         model_p.h
-        relation_p.h relation_impl.h
 )
 
 target_sources(QEloquent
     PRIVATE
-        data.cpp id.cpp
+        entity.cpp 
+        id.cpp
         model.cpp smartmodel.cpp
-        relation.cpp relationbuilder.cpp
+        relationbuilder.cpp
+        relation_impl/relation_data.cpp
 )

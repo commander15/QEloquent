@@ -21,6 +21,10 @@ MetaObject::MetaObject(MetaObjectPrivate *data)
     : d(data)
 {}
 
+MetaObject::MetaObject(const QExplicitlySharedDataPointer<MetaObjectPrivate> &data)
+    : d(data)
+{}
+
 MetaObject::MetaObject(const MetaObject &rhs)
     : d{rhs.d}
 {}
@@ -45,6 +49,8 @@ MetaObject &MetaObject::operator=(MetaObject &&rhs)
 
 MetaObject::~MetaObject()
 {}
+
+bool MetaObject::operator==(const MetaObject &rhs) const = default;
 
 QString MetaObject::className() const
 {
@@ -302,7 +308,7 @@ DataMap MetaObject::read(const Model *model, const QList<MetaProperty> &properti
             property.read(model); // We trigger lazy load
             if (!relationData.contains(property.propertyName())) continue;
 
-            auto relation = relationData.value(property.propertyName());
+            auto relation = relationData.value(property.propertyName())->impl;
             const QList<DataMap> maps = relation->serialize(false);
             if (relation->isListSerializable())
                 data.insert(name, maps);

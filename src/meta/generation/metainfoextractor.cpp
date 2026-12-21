@@ -103,7 +103,8 @@ MetaInfoExtractor::RawInfoList MetaInfoExtractor::getRaw(const QString &name, co
                 values.append(value);
         }
 
-        result.append({suffix, values});
+        if (!values.isEmpty())
+            result.append({suffix, values});
     }
 
     return result;

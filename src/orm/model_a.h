@@ -6,12 +6,10 @@
 #include <QEloquent/serializable.h>
 #include <QEloquent/deserializable.h>
 #include <QEloquent/result.h>
-#include <QEloquent/relation.h>
 #include <QEloquent/relationbuilder.h>
 
 #include <QObject>
 #include <QSharedDataPointer>
-#include <QDateTime>
 
 #include <source_location>
 
@@ -55,6 +53,7 @@ public:
     void setPrimary(const QVariant &value);
 
     QVariant label() const;
+    void setLabel(const QVariant &value);
 
     bool isNull(const QString &name) const;
 
@@ -93,7 +92,6 @@ protected:
     bool doUpdate() override;
     bool doDelete() override;
 
-    QDateTime now() const;
     static const MetaObject &buildMetaObject(const QMetaObject &qtMetaObject);
 
     template<typename T>
@@ -133,12 +131,13 @@ private:
 
     friend class MetaObject;
     friend class MetaProperty;
-    friend class RelationPrivate;
+    friend class RelationData;
 };
 
 } // namespace QEloquent
 
-#include <QEloquent/private/relation_impl.h>
+#include <QEloquent/relation_has_impl.h>
+#include <QEloquent/relation_belongsto_impl.h>
 
 namespace QEloquent {
 
@@ -154,10 +153,11 @@ template<typename T>
 inline RelationBuilder Model::hasOne(const QString &foreignKey, const QString &localKey, const std::source_location &location) const
 {
     return RelationBuilder::make(this, location, [=]() {
-        auto d = new Relationships::HasBase<T>(true);
-        d->foreignKey = foreignKey;
-        d->localKey = localKey;
-        return d;
+        using namespace Relationships;
+        auto r = RelationMaker<T>::template make<HasBase>(true);
+        r->foreignKey = foreignKey;
+        r->localKey = localKey;
+        return r.data();
     });
 }
 
@@ -173,10 +173,11 @@ template<typename T>
 inline RelationBuilder Model::hasMany(const QString &foreignKey, const QString &localKey, const std::source_location &location) const
 {
     return RelationBuilder::make(this, location, [=]() {
-        auto d = new Relationships::HasBase<T>(false);
-        d->foreignKey = foreignKey;
-        d->localKey = localKey;
-        return d;
+        using namespace Relationships;
+        auto r = RelationMaker<T>::template make<HasBase>(false);
+        r->foreignKey = foreignKey;
+        r->localKey = localKey;
+        return r.data();
     });
 }
 
@@ -195,12 +196,13 @@ inline RelationBuilder Model::hasManyThrough(const QString &foreignKey, const QS
                                          const std::source_location &location) const
 {
     return RelationBuilder::make(this, location, [=]() {
-        auto d = new Relationships::HasManyThrough<T, Through>();
-        d->foreignKey = foreignKey;
-        d->localKey = localKey;
-        d->throughForeignKey = throughForeignKey;
-        d->throughLocalKey = throughLocalKey;
-        return d;
+        using namespace Relationships;
+        auto r = RelationMaker<T, Through>::template make<HasManyThrough>();
+        r->foreignKey = foreignKey;
+        r->localKey = localKey;
+        r->throughForeignKey = throughForeignKey;
+        r->throughLocalKey = throughLocalKey;
+        return r.data();
     });
 }
 
@@ -216,10 +218,11 @@ template<typename T>
 inline RelationBuilder Model::belongsTo(const QString &foreignKey, const QString &ownerKey, const std::source_location &location) const
 {
     return RelationBuilder::make(this, location, [=]() {
-        auto d = new Relationships::BelongsTo<T>();
-        d->foreignKey = foreignKey;
-        d->ownerKey = ownerKey;
-        return d;
+        using namespace Relationships;
+        auto r = RelationMaker<T>::template make<BelongsTo>();
+        r->foreignKey = foreignKey;
+        r->ownerKey = ownerKey;
+        return r.data();
     });
 }
 
@@ -240,13 +243,14 @@ inline RelationBuilder Model::belongsToMany(const QString &table,
                                         const std::source_location &location) const
 {
     return RelationBuilder::make(this, location, [=]() {
-        auto d = new Relationships::BelongsToMany<T>();
-        d->table = table;
-        d->foreignPivotKey = foreignPivotKey;
-        d->relatedPivotKey = relatedPivotKey;
-        d->parentKey = parentKey;
-        d->relatedKey = relatedKey;
-        return d;
+        using namespace Relationships;
+        auto r = RelationMaker<T>::template make<BelongsToMany>();
+        r->table = table;
+        r->foreignPivotKey = foreignPivotKey;
+        r->relatedPivotKey = relatedPivotKey;
+        r->parentKey = parentKey;
+        r->relatedKey = relatedKey;
+        return r.data();
     });
 }
 
@@ -267,13 +271,14 @@ inline RelationBuilder Model::belongsToManyThrough(const QString &table,
                                                const std::source_location &location) const
 {
     return RelationBuilder::make(this, location, [=]() {
-        auto d = new Relationships::BelongsToManyThrough<T, Through>();
-        d->table = table;
-        d->foreignPivotKey = foreignPivotKey;
-        d->relatedPivotKey = relatedPivotKey;
-        d->parentKey = parentKey;
-        d->relatedKey = relatedKey;
-        return d;
+        using namespace Relationships;
+        auto r = RelationMaker<T, Through>::template make<BelongsToManyThrough>();
+        r->table = table;
+        r->foreignPivotKey = foreignPivotKey;
+        r->relatedPivotKey = relatedPivotKey;
+        r->parentKey = parentKey;
+        r->relatedKey = relatedKey;
+        return r.data();
     });
 }
 

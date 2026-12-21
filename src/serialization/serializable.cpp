@@ -292,6 +292,6 @@ QDebug operator<<(QDebug debug, const QEloquent::Serializable &serializable)
  */
 QDataStream &operator<<(QDataStream &out, const QEloquent::Serializable &serializable)
 {
-    const QList<QEloquent::DataMap> maps = serializable.serialize(false);
+    const QList<QEloquent::DataMap> maps = serializable.serialize(true);
     return out << maps;
 }

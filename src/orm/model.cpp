@@ -6,6 +6,7 @@
 
 #include <QVariant>
 #include <QDateTime>
+#include <QTimeZone>
 #include <QJsonObject>
 #include <QSqlRecord>
 
@@ -55,12 +56,30 @@ Model::Model(Model &&rhs) = default;
 /*!
  * \brief Copy assignment operator.
  */
-Model &Model::operator=(const Model &rhs) = default;
+Model &Model::operator=(const Model &rhs)
+{
+    if (this == &rhs)
+        return *this;
+
+    if (metaObject() == rhs.metaObject()) {
+        data = rhs.data;
+        return *this;
+    }
+
+    auto props = MetaObject::StandardProperties | MetaObject::AppendedProperties | MetaObject::RelationProperties;
+    MetaObject meta = rhs.metaObject();
+    DataMap map = meta.read(&rhs, MetaProperty::NoAttibutes, props);
+    deserialize({ map }, true);
+    return *this;
+}
 
 /*!
  * \brief Move assignment operator.
  */
-Model &Model::operator=(Model &&rhs) = default;
+Model &Model::operator=(Model &&rhs)
+{
+    return operator=(rhs);
+}
 
 /*!
  * \brief Virtual destructor.
@@ -93,6 +112,16 @@ QVariant Model::label() const
     MODEL_DATA(const Model);
     const MetaProperty property = metaObject().labelProperty();
     return (property.isValid() ? property.read(this) : QVariant());
+}
+
+/*!
+ * \brief Sets the label field value.
+ */
+void Model::setLabel(const QVariant &value)
+{
+    MODEL_DATA(Model);
+    const MetaProperty property = metaObject().labelProperty();
+    property.write(this, value, true);
 }
 
 /*!
@@ -214,7 +243,7 @@ bool Model::load(const QStringList &relations)
             continue;
 
         auto r = data->relationData.value(relation);
-        if (!r->doGet(this)) return false;
+        if (!r->impl->doGet(this)) return false;
     }
 
     return true;
@@ -336,11 +365,29 @@ QList<DataMap> Model::serialize(bool all) const
 
     sortedProperties.append(standardProperties);
 
+    DataMap map = metaObject().read(this, sortedProperties, MetaObject::ResolveByFieldName);
+
+    // Dynamic
+    DataMap dynamic = data->dynamicProperties;
+    auto toHide = metaObject().properties(MetaProperty::HiddenProperty);
+    dynamic.removeIf([&toHide](const QPair<QString, QVariant> &item) {
+        auto it = std::find_if(toHide.begin(), toHide.end(), [&item](const MetaProperty &prop) {
+            return prop.propertyName() == item.first;
+        });
+
+        return (it != toHide.end());
+    });
+    map.insert(dynamic);
+
+    // Timestamps
+    sortedProperties.clear();
     if (hasCreatedAt) sortedProperties.append(createdAtProp);
     if (hasUpdatedAt) sortedProperties.append(updatedAtProp);
     if (hasDeletedAt) sortedProperties.append(deletedAtProp);
+    DataMap timestamps = metaObject().read(this, sortedProperties, MetaObject::ResolveByFieldName);
+    if (!timestamps.isEmpty()) map.insert(timestamps);
 
-    return { metaObject().read(this, sortedProperties, MetaObject::ResolveByFieldName) };
+    return { map };
 }
 
 void Model::deserialize(const QList<DataMap> &serialized, bool all)
@@ -350,7 +397,7 @@ void Model::deserialize(const QList<DataMap> &serialized, bool all)
     if (serialized.isEmpty())
         return;
 
-    const DataMap map = serialized.constFirst();
+    DataMap map = serialized.constFirst();
     if (map.isEmpty())
         return;
 
@@ -363,9 +410,15 @@ void Model::deserialize(const QList<DataMap> &serialized, bool all)
 
     for (const MetaProperty &property : std::as_const(properties)) {
         const QString fieldName = property.fieldName();
-        if (map.contains(fieldName) && property.isWritable())
+        if (map.contains(fieldName) && property.isWritable()) {
             property.write(this, map.value(fieldName), all ? false : true);
+            map.remove(fieldName);
+        }
     }
+
+    // Insert the rest as dynamic props
+    if (all)
+        data->dynamicProperties.insert(map);
 }
 
 /*!
@@ -393,7 +446,8 @@ bool Model::updateTimestamp(const MetaProperty &property)
     if (!result)
         return false;
 
-    return property.write(this, result.value(), true);
+    QDateTime t = result.value().toTimeZone(property.timeZone());
+    return property.write(this, t, true);
 }
 
 /*!
@@ -522,16 +576,6 @@ bool Model::deletePermanently()
         return QueryGenerator::deleteStatement(query);
     }, true);
     return (result ? result->numRowsAffected() > 0 : false);
-}
-
-/*!
- * \brief Returns the current timestamp in UTC.
- * \note This method always return a vallid value, if DB fetch fail, it returns local time converted in UTC.
- */
-QDateTime Model::now() const
-{
-    auto result = connection().now();
-    return (result ? result.value() : QDateTime::currentDateTimeUtc());
 }
 
 const MetaObject &Model::buildMetaObject(const QMetaObject &qtMetaObject)

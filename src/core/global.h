@@ -17,4 +17,13 @@
 
 namespace QEloquent {}
 
+inline void _qeloquent_init_resources()
+{
+    static bool loaded = false;
+    if (loaded) return;
+
+    Q_INIT_RESOURCE(qeloquent_res);
+    loaded = true;
+}
+
 #endif // QELOQUENT_GLOBAL_H

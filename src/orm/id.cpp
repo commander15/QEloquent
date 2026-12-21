@@ -228,12 +228,12 @@ void ID::clear()
     m_value = QVariant();
 }
 
-QVariant ID::generateValue(const DataContext &context) const
+QVariant ID::generateValue(const MetaProperty &property) const
 {
     if (m_type == UuidID)
         return Uuid::generateUuid(7);
 
-    return AbstractData::generateValue(context);
+    return AbstractData::generateValue(property);
 }
 
 bool ID::isDirty() const

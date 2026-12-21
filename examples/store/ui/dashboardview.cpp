@@ -107,10 +107,10 @@ void DashboardView::refresh()
 
     // Stats
     auto prodCount = Product::count();
-    m_totalProductsLabel->setText(QString::number(prodCount.value_or(0)));
+    m_totalProductsLabel->setText(QString::number(prodCount.valueOr(0)));
 
     auto lowStockCount = Stock::where("quantity", "<", 10).count();
-    m_lowStockLabel->setText(QString::number(lowStockCount.value_or(0)));
+    m_lowStockLabel->setText(QString::number(lowStockCount.valueOr(0)));
 
     // Daily Revenue using QueryRunner
     auto revenueQuery = Sale::whereRaw("date(created_at) = date('now')");
@@ -141,6 +141,8 @@ void DashboardView::refresh()
             m_topProductsTable->setItem(row, 3, new QTableWidgetItem(topResult->value(3).toString() + " $"));
             row++;
         }
+    } else {
+        qDebug() << topResult.error().text();
     }
 }
 

@@ -24,7 +24,7 @@ public:
     virtual ~ModelPrivate() = default;
 
     DataMap dynamicProperties;
-    QMap<QString, QExplicitlySharedDataPointer<RelationPrivate>> relationData;
+    QMap<QString, RelationDataPointer> relationData;
 
     Query lastQuery;
     Error lastError;

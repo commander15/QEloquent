@@ -166,11 +166,7 @@ bool MetaProperty::generate(Model *model, bool overwrite) const
     if (!overwrite && !d->isNull())
         return true;
 
-    const DataContext context = {
-        .connectionName = model->metaObject().connectionName()
-    };
-
-    if (!d->generate(context))
+    if (!d->generate(*this))
         return false;
 
     return writeRaw(model, raw);
@@ -194,7 +190,7 @@ QVariant MetaProperty::fixValue(const QVariant &value) const
     };
 
     // Auto parse datetime (UTC if no tz data available)
-    if (MetaValue::matchString<QDateTime>(value, data)) {
+    if (MetaValue::matchString<QDateTime>(value, data->metaType)) {
         return transform([this](const QString &str) {
             static const QList<Qt::DateFormat> formats =
                 { Qt::ISODateWithMs, Qt::ISODate, Qt::RFC2822Date, Qt::TextDate };
@@ -220,7 +216,7 @@ QVariant MetaProperty::fixValue(const QVariant &value) const
     }
 
     // Auto parse date
-    if (MetaValue::matchString<QDate>(value, data)) {
+    if (MetaValue::matchString<QDate>(value, data->metaType)) {
         return transform([](const QString &str) {
             const QDate date = QDate::fromString(str, Qt::ISODate);
             return date.isValid() ? QVariant::fromValue(date) : QVariant();
@@ -228,7 +224,7 @@ QVariant MetaProperty::fixValue(const QVariant &value) const
     }
 
     // Auto parse time
-    if (MetaValue::matchString<QTime>(value, data)) {
+    if (MetaValue::matchString<QTime>(value, data->metaType)) {
         return transform([](const QString &str) {
             const QTime time = QTime::fromString(str, Qt::ISODate);
             return time.isValid() ? QVariant::fromValue(time) : QVariant();
@@ -236,7 +232,7 @@ QVariant MetaProperty::fixValue(const QVariant &value) const
     }
 
     // Auto parse JSON Object
-    if (MetaValue::matchBasicString<QJsonObject>(value, data)) {
+    if (MetaValue::matchBasicString<QJsonObject>(value, data->metaType)) {
         return transform([](const QString &str) {
             QJsonParseError error;
             const QJsonDocument doc = QJsonDocument::fromJson(str.toUtf8(), &error);
@@ -248,7 +244,7 @@ QVariant MetaProperty::fixValue(const QVariant &value) const
     }
 
     // Auto parse JSON Array
-    if (MetaValue::matchBasicString<QJsonArray>(value, data)) {
+    if (MetaValue::matchBasicString<QJsonArray>(value, data->metaType)) {
         return transform([](const QString &str) {
             QJsonParseError error;
             const QJsonDocument doc = QJsonDocument::fromJson(str.toUtf8(), &error);
@@ -261,6 +257,11 @@ QVariant MetaProperty::fixValue(const QVariant &value) const
 
     // If we can't fix, we return as is
     return value;
+}
+
+MetaObject MetaProperty::metaObject() const
+{
+    return MetaObject(data->metaObjectData);
 }
 
 bool MetaProperty::isWritable() const

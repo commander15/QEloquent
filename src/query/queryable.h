@@ -2,6 +2,8 @@
 #define QELOQUENT_QUERYABLE_H
 
 #include <QEloquent/query.h>
+#include <QEloquent/datamap.h>
+#include <QEloquent/type_traits.h>
 
 #include <QVariant>
 
@@ -84,7 +86,7 @@ public:
      * @param value The value to match.
      * @return T& A reference to this query helper for method chaining.
      */
-    T &where(const QString &field, const QVariant &value) { internalQuery().andWhere(field, value); return self(); }
+    T &where(const QString &field, const QVariant &value) { internalQuery().basicWhere(field, "=", value, { .link = "and" }); return self(); }
 
     /**
      * @brief Adds a WHERE clause with a custom comparison operator.
@@ -95,11 +97,51 @@ public:
      */
     T &where(const QString &field, const QString &op, const QVariant &value) { internalQuery().andWhere(field, op, value); return self(); }
 
+    T &where(const DataMap &map) {
+        if (map.isEmpty()) return self();
+
+        Query &q = internalQuery();
+        for (const auto &entry : map)
+            q.andWhere(entry.first, "=", entry.second);
+
+        return self();
+    }
+
+    // T &whereNot(const QueryCallback &callback);
+
+    T &whereAny(const QStringList &fields, const QString &op, const QVariant &value) {
+        internalQuery().andWhere([&fields, &op, &value](Query &q) {
+            for (const QString &field : fields)
+                q.orWhere(field, op, value);
+        });
+        return self();
+    }
+
+    T &whereAll(const QStringList &fields, const QString &op, const QVariant &value) {
+        internalQuery().andWhere([&fields, &op, &value](Query &q) {
+            for (const QString &field : fields)
+                q.andWhere(field, op, value);
+        });
+        return self();
+    }
+
+    //T &whereNone(const QStringList &fields, const QString &op, const QVariant &value);
+
+    T &whereLike(const QString &field, const QVariant &value) { internalQuery().andWhere(field, "LIKE", value); return self(); }
+
+    //T &whereExists(const QueryCallback &callback) {  }
+
+    //T &whereColumn(const QString &field1, const QString &field2) { internalQuery(); return self(); }
+
     /*!
         Adds a @c WHERE @p field @c IN (@p values) condition to the underlying
         query and returns a reference to this @c T for chaining.
     */
     T &whereIn(const QString &field, const QVariantList &values) { internalQuery().andWhere(field, "IN", values); return self(); }
+
+    T &whereBetween(const QString &field, const QVariant &min, const QVariant &max) { internalQuery().andWhere(field, "BETWEEN", { min, max }); }
+
+    T &where(const std::function<void(Query &)> &callback) { internalQuery().andWhere(callback); return self(); }
 
     /**
      * @brief Adds a raw SQL WHERE expression string to the query.
@@ -124,6 +166,8 @@ public:
      * @return T& A reference to this query helper for method chaining.
      */
     T &andWhere(const QString &field, const QString &op, const QVariant &value) { internalQuery().andWhere(field, op, value); return self(); }
+
+    T &andWhere(const std::function<void(Query &)> &callback) { internalQuery().andWhere(callback); return self(); }
 
     /*!
         Adds a @c WHERE @p field @c IN (@p values) condition to the underlying
@@ -155,6 +199,8 @@ public:
      */
     T &orWhere(const QString &field, const QString &op, const QVariant &value) { internalQuery().orWhere(field, op, value); return self(); }
 
+    T &orWhere(const std::function<void(Query &)> &callback) { internalQuery().orWhere(callback); return self(); }
+
     /**
      * @brief Appends a raw SQL OR expression to the query.
      * @param expression The raw SQL expression.
@@ -169,6 +215,9 @@ public:
      */
     T &groupBy(const QString &field) { internalQuery().groupBy(field); return self(); }
 
+    T &orderByDesc(const QString &field) { internalQuery().orderBy(field, Qt::DescendingOrder); return self(); }
+    T &orderByAsc(const QString &field) { internalQuery().orderBy(field, Qt::AscendingOrder); return self(); }
+
     /**
      * @brief Adds an ORDER BY clause to the query.
      * @param field The column name to sort by.
@@ -176,6 +225,12 @@ public:
      * @return T& A reference to this query helper for method chaining.
      */
     T &orderBy(const QString &field, Qt::SortOrder order = Qt::DescendingOrder) { internalQuery().orderBy(field, order); return self(); }
+
+    T &latest(const QString &field) { internalQuery().orderBy(field, Qt::AscendingOrder); return self(); }
+
+    T &older(const QString &field) { internalQuery().orderBy(field, Qt::DescendingOrder); return self(); }
+
+    //T &reorder(const QString &field = QString()) { }
 
     /**
      * @brief Limits the maximum number of records returned by the query.
@@ -204,6 +259,16 @@ public:
      * @return T& A reference to this query helper for method chaining.
      */
     T &with(const QStringList &relations) { internalQuery().with(relations); return self(); }
+
+    template<typename Filter>
+    T &tap(Filter &&f) { std::forward<Filter>(f)(internalQuery()); return self(); }
+
+    template<typename V>
+    T &when(const V &value, const std::function<void(Queryable &, V)> &callback) {
+        bool mustRun = is_value_true<V>(value);
+        if (mustRun) callback (*this, value);
+        return self();
+    }
 
 protected:
     virtual Query &internalQuery() = 0;

@@ -4,7 +4,7 @@
 
 namespace QEloquent {
 
-RelationBuilder RelationBuilder::make(const ParentModel *parent, const std::source_location &location, const std::function<RelationPrivate *()> &callback)
+RelationBuilder RelationBuilder::make(const ParentModel *parent, const std::source_location &location, const std::function<RelationData *()> &callback)
 {
     RelationBuilderData *data = new RelationBuilderData();
     data->parent = const_cast<ParentModel *>(parent);

@@ -13,9 +13,9 @@ class UserGroup;
 class Product : public SimpleProduct
 {
     Q_GADGET
+    Q_CLASSINFO("orm:productIdField", "product_id")
     Q_CLASSINFO("orm:with+", "stock")
     Q_CLASSINFO("orm:append+", "fullDescription, priced")
-    Q_CLASSINFO("orm:xyz", "hello")
 
     QELOQUENT_MODEL(Product)
 

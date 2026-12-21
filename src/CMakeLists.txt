@@ -1,10 +1,4 @@
-if (BUILD_SHARED_LIBS)
-    set(BUILD_TYPE SHARED)
-else()
-    set(BUILD_TYPE STATIC)
-endif()
-
-qt_add_library(QEloquent ${BUILD_TYPE})
+qt_add_library(QEloquent resources/qeloquent_res.qrc)
 
 add_subdirectory(3rdparty)
 add_subdirectory(core)
@@ -15,11 +9,13 @@ add_subdirectory(query)
 add_subdirectory(meta)
 add_subdirectory(orm)
 
-if (QELOQUENT_MIGRATIONS_SUPPORT)
+if (QELOQUENT_SUPPORT_MIGRATIONS)
     add_subdirectory(migration)
 endif()
 
-add_subdirectory(seeding)
+if (QELOQUENT_SUPPORT_SEEDING)
+    add_subdirectory(seeding)
+endif()
 
 set_target_properties(QEloquent
     PROPERTIES

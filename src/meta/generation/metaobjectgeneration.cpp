@@ -22,7 +22,7 @@ MetaObjectGeneration::MetaObjectGeneration(const QMetaObject *qtMetaObject)
 
 MetaObject MetaObjectGeneration::generate()
 {
-    const QString className = QString(qtMetaObject->className()).section("::", -1);
+    const QString className = QString(qtMetaObject->className());
     infos.cacheInfos(*qtMetaObject);
 
     data = new MetaObjectPrivate();
@@ -47,11 +47,24 @@ MetaObject MetaObjectGeneration::generate()
     // Run pending tasks
     for (const auto &task : std::as_const(m_pendingTasks))
         task();
+    m_pendingTasks.clear();
 
     std::transform(m_properties.begin(), m_properties.end(), std::back_inserter(data->properties), [this, &className, &convention](MetaPropertyData *d) {
         if (d->attributes.testFlag(MetaProperty::PrimaryProperty)) {
-            QString name = infos.get(META_FOREIGN, convention->foreignPropertyName(d->propertyName, className));
+            QString name;
+            QString defaultFieldName;
+
+            if (infos.has(META_FOREIGN)) {
+                name = infos.get(META_FOREIGN);
+                defaultFieldName = convention->fieldName(name, data->tableName);
+            } else {
+                name = convention->foreignPropertyName(d->propertyName, className);
+                defaultFieldName = convention->foreignFieldName(d->fieldName, data->tableName);
+            }
+
             MetaPropertyData *foreign = addProperty(name, d->propertyType, { .metaType = d->metaType, .mappable = false, .attributes = d->attributes }, false);
+            foreign->fieldName = infos.get(QString(META_PROPERTY_FIELD).arg(name), defaultFieldName);
+            foreign->attributes.setFlag(MetaProperty::PrimaryProperty, false);
             foreign->metaProperty = d->metaProperty;
             foreign->getter = d->getter;
             foreign->setter = d->setter;
@@ -60,6 +73,10 @@ MetaObject MetaObjectGeneration::generate()
 
         return MetaProperty(d);
     });
+
+    // Run pending tasks (again)
+    for (const auto &task : std::as_const(m_pendingTasks))
+        task();
 
     if (data->primaryPropertyIndex < 0) {
         warning() << qtMetaObject->className() << " model didn't have a primary key";
@@ -191,6 +208,7 @@ MetaPropertyData *MetaObjectGeneration::addProperty(const QString &name, MetaPro
     property->metaType = options.metaType;
     property->propertyType = type;
     property->attributes = options.attributes;
+    property->metaObjectData = data;
 
     // Field name
     NamingConvention *convention = NamingConvention::convention(data->namingConvention);

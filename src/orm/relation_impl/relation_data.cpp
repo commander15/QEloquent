@@ -1,18 +1,19 @@
-#include "relation.h"
+#include "relation_data.h"
 
 #include <QEloquent/model_a.h>
+#include <QEloquent/relation_has_impl.h>
 #include <QEloquent/private/model_p.h>
 
 namespace QEloquent {
 
-RelationDataPointer RelationPrivate::make()
+RelationDataPointer RelationData::make()
 {
-    RelationDataPointer data(new Relationships::HasBase<Model>(true));
-    data->init(MetaObject::from<Model>());
-    return data;
+    using namespace Relationships;
+    auto raw = RelationMaker<Model>::make<HasBase>(true);
+    return RelationDataPointer(raw.data());
 }
 
-RelationDataPointer RelationPrivate::make(const RelationBuilder &builder)
+RelationDataPointer RelationData::make(const RelationBuilder &builder)
 {
     // 1. Generate relation name from source_location
     QString name(builder.data->location.function_name());
@@ -28,7 +29,6 @@ RelationDataPointer RelationPrivate::make(const RelationBuilder &builder)
     // 2. Check if the parent model already have the relation data, if so we just return that
     auto parent = const_cast<Model *>(builder.data->parent);
     auto parentData = static_cast<ModelPrivate *>(parent->data.get());
-
     if (parentData->relationData.contains(name))
         return parentData->relationData[name];
 
@@ -36,23 +36,33 @@ RelationDataPointer RelationPrivate::make(const RelationBuilder &builder)
     RelationDataPointer data(builder.data->callback());
     data->name = name;
     data->getQuery = builder.data->query;
-    data->init(parent->metaObject());
+    data->impl->init(parent->metaObject());
     parentData->relationData.insert(name, data);
     return data;
 }
 
-QVariant RelationPrivate::readField(const QString &field, const Model *model)
+QVariant RelationData::readField(const QString &field, const Model *model)
 {
     return (model == nullptr ? QVariant() : model->field(field));
 }
 
-bool RelationPrivate::writeField(const QString &field, const QVariant &value, Model *model)
+bool RelationData::writeField(const QString &field, const QVariant &value, Model *model)
 {
     if (model == nullptr)
         return false;
 
     model->setField(field, value);
     return true;
+}
+
+const Serializable *RelationData::serializable(const Model *model)
+{
+    return static_cast<const Serializable *>(model);
+}
+
+void Relationships::deleteImpl(Impl *impl)
+{
+    delete impl;
 }
 
 } // namespace QEloquent

@@ -8,7 +8,7 @@ namespace Store {
 class Stock;
 class Category;
 
-class Product : public SmartModel, public ModelHelpers<Product>
+class Product : public SmartModel
 {
     Q_GADGET
     Q_PROPERTY(QString name MEMBER name USER true)
@@ -19,9 +19,9 @@ class Product : public SmartModel, public ModelHelpers<Product>
 
     Q_CLASSINFO("orm:hidden", "categoryId")
 
-public:
-    Product();
+    QELOQUENT_MODEL(Product)
 
+public:
     QString name;
     QString description;
     double price = 0.0;
@@ -32,32 +32,32 @@ public:
     Q_INVOKABLE Relation<Category> category() const;
 };
 
-class Category : public SmartModel, public ModelHelpers<Category>
+class Category : public SmartModel
 {
     Q_GADGET
     Q_PROPERTY(QString name MEMBER name)
     Q_PROPERTY(QString description MEMBER description)
 
-public:
-    Category();
+    QELOQUENT_MODEL(Category)
 
+public:
     QString name;
     QString description;
 
     Q_INVOKABLE Relation<Product> products() const;
 };
 
-class Stock : public SmartModel, public ModelHelpers<Stock>
+class Stock : public SmartModel
 {
     Q_GADGET
     Q_PROPERTY(int quantity MEMBER quantity)
     Q_PROPERTY(int productId MEMBER productId)
 
-    Q_CLASSINFO("hidden", "productId")
+    Q_CLASSINFO("orm:hidden", "productId")
+
+    QELOQUENT_MODEL(Stock)
 
 public:
-    Stock();
-
     int quantity = 0;
     int productId = 0;
 

@@ -41,19 +41,33 @@ namespace QEloquent {
  * \sa Schema for low-level schema manipulation.
  */
 
+Result<int, Error> Migrator::init(const QString &connectionName)
+{
+    return init("migrations", connectionName);
+}
+
 /*!
  * \brief Initializes the migrator for the specified connection.
  *
  * Prepares the migration tracking table if it does not exist.
  * This method must be called before any migrations can be executed.
  *
+ * \param migrationsTable The migrations table name on database (created if not exists).
  * \param connectionName The name of the database connection to use.
  *                       If empty, the default connection is used.
  * \return Result containing the number of migrations prepared (usually 0),
  *         or an error if preparation failed.
  */
-Result<int, Error> Migrator::init(const QString &connectionName)
+Result<int, Error> Migrator::init(const QString &migrationsTable, const QString &connectionName)
 {
+    if (!migrationsTable.isEmpty())
+        storage->migrationsTable = migrationsTable;
+
+    if (!connectionName.isEmpty())
+        storage->connectionName = connectionName;
+    else if (storage->connectionName.isEmpty())
+        storage->connectionName = Connection::defaultConnectionName();
+
     return prepareMigrations();
 }
 
@@ -263,7 +277,7 @@ void Migrator::clear()
 Result<int, Error> Migrator::prepareMigrations()
 {
     // We create the migrations table if it doesn't exists already
-    if (!Schema::hasTable(MIGRATIONS_TABLE)) {
+    if (!Schema::hasTable(storage->migrationsTable)) {
         auto result = createMigrationsTable();
         if (!result) return failWith(result.error());
     }
@@ -275,7 +289,9 @@ Result<int, Error> Migrator::prepareMigrations()
 Result<bool, Error> Migrator::createMigrationsTable()
 {
     try {
-        Schema::create(MIGRATIONS_TABLE, [](TableBlueprint &table) {
+        Schema::setConnection(storage->connectionName);
+
+        Schema::create(storage->migrationsTable, [](TableBlueprint &table) {
             table.id();
             table.string("name", 30).unique();
             table.timestamp("executed_at");
@@ -290,7 +306,7 @@ Result<bool, Error> Migrator::createMigrationsTable()
 Result<int, Error> Migrator::retrieveMigrationsData()
 {
     Query query;
-    query.table(MIGRATIONS_TABLE);
+    query.table(storage->migrationsTable).connection(storage->connectionName);
     auto result = QueryRunner::select(QStringList() << "id" << "name" << "executed_at", query);
     if (!result) return failWith(Error(Error::DatabaseError, QString(), result.error()));
 
@@ -310,7 +326,7 @@ Result<int, Error> Migrator::retrieveMigrationsData()
 
         const int id = result->value(0).toInt();
         const QDateTime execTime = result->value(2).toDateTime();
-        (*it)->updateData(id, execTime);
+        (*it)->fill(id, execTime);
 
         ++count;
     }
@@ -320,7 +336,7 @@ Result<int, Error> Migrator::retrieveMigrationsData()
 
 Result<int, Error> Migrator::saveMigrationRecord(Migration *migration, bool executed)
 {
-    Query query = Query().table(MIGRATIONS_TABLE);
+    Query query = Query().table(storage->migrationsTable).connection(storage->connectionName);
 
     // We delete after de-exec
     if (!executed) {

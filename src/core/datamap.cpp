@@ -244,16 +244,6 @@ void DataMap::forEach(const std::function<void (Pair &)> &callback, int depth)
 }
 
 /*!
- * \brief Removes all key-value pairs that match a predicate.
- *
- * \param pred Predicate that returns true for pairs to remove.
- */
-void DataMap::removeIf(const std::function<bool (const Pair &)> &pred)
-{
-    m_data.removeIf(pred);
-}
-
-/*!
  * \brief Converts the DataMap to a QVariantMap (recursive).
  *
  * Nested DataMap and QList<DataMap> are recursively converted.
@@ -307,6 +297,20 @@ DataMap DataMap::fromVariantMap(const QVariantMap &map)
 void DataMap::computeIndexes()
 {
     m_index = generateIndex(m_data);
+}
+
+DataMap::Value DataMap::operator [](const Key &key) const
+{
+    if (m_index.contains(key))
+        return m_data.at(m_index[key]).second;
+    return Value();
+}
+
+DataMap::Value &DataMap::operator[](const Key &key)
+{
+    if (!m_index.contains(key))
+        insert(key, Value());
+    return m_data[m_index[key]].second;
 }
 
 /*!

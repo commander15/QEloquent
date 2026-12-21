@@ -10,14 +10,14 @@
 namespace QEloquent {
 
 class Model;
-class RelationPrivate;
+class RelationData;
 
 class QELOQUENT_EXPORT RelationBuilderData : public QSharedData
 {
 public:
     Model *parent = nullptr;
     std::source_location location;
-    std::function<RelationPrivate *()> callback = nullptr;
+    std::function<RelationData *()> callback = nullptr;
     Query query;
 };
 
@@ -29,7 +29,7 @@ public:
     ParentModel *parent() const
     { return data->parent; }
 
-    static RelationBuilder make(const ParentModel *parent, const std::source_location &location, const std::function<RelationPrivate *()> &callback);
+    static RelationBuilder make(const ParentModel *parent, const std::source_location &location, const std::function<RelationData *()> &callback);
 
 private:
     RelationBuilder(RelationBuilderData *d) : data(d) {}
@@ -41,7 +41,7 @@ private:
     template<typename Model>
     friend class Relation;
 
-    friend class RelationPrivate;
+    friend class RelationData;
 };
 
 } // namespace QEloquent

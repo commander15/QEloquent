@@ -49,7 +49,7 @@ TEST_F(SmartModelTest, getTest)
     ASSERT_EQ(p->property("categoryId").toInt(), categoryId);
 
     ASSERT_TRUE(p->createdAt()->isValid());
-    ASSERT_EQ(p->createdAt()->date(), QDate::currentDate());
+    TEST_CMP_DATETIMES(*p->createdAt(), QDateTime::currentDateTimeUtc(), 1000);
 
     ASSERT_FALSE(p->updatedAt()->isValid()) << TEST_STR(p->updatedAt()->toString());
 }

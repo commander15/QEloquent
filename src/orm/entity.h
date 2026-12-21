@@ -3,8 +3,6 @@
 
 #include <QEloquent/global.h>
 
-#include <QSharedDataPointer>
-
 namespace QEloquent {
 
 class QELOQUENT_EXPORT Entity

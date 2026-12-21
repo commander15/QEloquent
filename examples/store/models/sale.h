@@ -10,7 +10,7 @@ namespace Store {
 
 class SaleItem;
 
-class Sale : public QEloquent::Model, public QEloquent::ModelHelpers<Sale>
+class Sale : public QEloquent::Model
 {
     Q_GADGET
     Q_PROPERTY(int id MEMBER id)
@@ -18,9 +18,9 @@ class Sale : public QEloquent::Model, public QEloquent::ModelHelpers<Sale>
     Q_PROPERTY(double amount MEMBER amount)
     Q_PROPERTY(int sellerId MEMBER sellerId)
 
-public:
-    Sale();
+    QELOQUENT_MODEL(Sale)
 
+public:
     int id = 0;
     int number = 0;
     double amount = 0.0;
@@ -30,7 +30,7 @@ public:
     Q_INVOKABLE QEloquent::Relation<SaleItem> items() const;
 };
 
-class SaleItem : public QEloquent::Model, public QEloquent::ModelHelpers<SaleItem>
+class SaleItem : public QEloquent::Model
 {
     Q_GADGET
     Q_PROPERTY(int id MEMBER id)
@@ -39,9 +39,9 @@ class SaleItem : public QEloquent::Model, public QEloquent::ModelHelpers<SaleIte
     Q_PROPERTY(int saleId MEMBER saleId)
     Q_PROPERTY(int productId MEMBER productId)
 
-public:
-    SaleItem();
+    QELOQUENT_MODEL(SaleItem)
 
+public:
     int id = 0;
     double unitPrice = 0.0;
     int quantity = 0;

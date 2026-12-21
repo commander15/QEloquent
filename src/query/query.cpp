@@ -9,22 +9,116 @@
 
 namespace QEloquent {
 
-class ModelQueryData : public QSharedData
+class QueryOperator
 {
 public:
-    struct Filter {
-        bool inclusive = true;
-        QString field;
-        QString op;
-        QVariant value;
-        QString expression;
+    QueryOperator() : m_op("=") {}
+    QueryOperator(const char *op) : m_op(fixOperator(op, true)) {}
+    QueryOperator(const QString &op) : m_op(fixOperator(op, false)) {}
+
+    QString symbol() const { return m_op; }
+    QString symbol(const class QueryValue &o2) const;
+    QString operation(const QueryValue &o1, const QueryValue &o2, const Driver *driver = nullptr) const;
+
+    static QString fixOperator(const QString &op, bool strict = false) {
+        static const QStringList operators = { "=", "<", ">", "<=", ">=", "<>", "LIKE", "IN", "BETWEEN" };
+        if (op.isEmpty() || (strict && !operators.contains(op.toUpper()))) return "=";
+        return op;
+    }
+
+private:
+    QString m_op;
+};
+
+class QueryValue
+{
+public:
+    enum ValueType {
+        ColumnValue,
+        VariantValue,
+        ExpressionValue,
+        SubQueryValue,
+        UnknownValue,
     };
 
-    struct Sort {
-        QString field;
-        Qt::SortOrder order = Qt::DescendingOrder;
-    };
+    QueryValue() : m_type(UnknownValue) {}
+    QueryValue(const QVariant &value) : m_variant(value), m_type(VariantValue) {}
+    QueryValue(const QString &expr, ValueType type) : m_variant(expr), m_type(type) {}
+    QueryValue(const Query &query) : m_query(query), m_type(SubQueryValue) {}
+    QueryValue(const QueryValue &) = default;
+    QueryValue(QueryValue &&) = default;
+    QueryValue &operator=(const QueryValue &) = default;
+    QueryValue &operator=(QueryValue &&) = default;
 
+    bool isNull() const { return (m_type == VariantValue && m_variant.isNull()); }
+    QString column() const { return (m_type == ColumnValue ? m_variant.toString() : QString()); }
+    QVariant value() const { return (m_type == VariantValue ? m_variant : QVariant()); }
+    QString expression() const { return (m_type == ExpressionValue ? m_variant.toString() : QString()); }
+    Query query() const { return m_query; }
+    ValueType type() const { return m_type; }
+
+    QString formatedValue(const Driver *driver = nullptr) const {
+        static const QList<QMetaType> listTypes = {
+            QMetaType::fromType<QVariantList>(),
+            QMetaType::fromType<QStringList>(),
+        };
+
+        if (driver == nullptr && !m_formated.isEmpty())
+            return m_formated;
+
+        switch (m_type) {
+        case ColumnValue:
+            return (driver == nullptr ? m_variant.toString() : driver->escapeIdentifier(m_variant.toString()));
+
+        case VariantValue:
+            if (m_variant.isNull())
+                return "NULL";
+            if (listTypes.contains(m_variant.metaType())) {
+                const QVariantList input = m_variant.toList();
+                QStringList values;
+                std::transform(input.begin(), input.end(), std::back_inserter(values), [&driver](const QVariant &val) {
+                    return (driver == nullptr ? val.toString() : driver->formatValue(val));
+                });
+                return values.join(", ");
+            }
+            return (driver == nullptr ? m_variant.toString() : driver->formatValue(m_variant));
+
+        case ExpressionValue:
+            return m_variant.toString();
+
+        case SubQueryValue:
+            return (driver == nullptr ? m_query.toString() : m_query.toString(driver));
+
+        case UnknownValue:
+            break;
+        }
+
+        return QString();
+    }
+
+    void format(const Driver *driver = nullptr)
+    { m_formated = (driver == nullptr ? QString() : formatedValue(driver)); }
+
+private:
+    QVariant m_variant;
+    Query m_query;
+    ValueType m_type;
+    QString m_formated;
+};
+
+QString QueryOperator::symbol(const class QueryValue &o2) const
+{
+    if (o2.isNull())
+        return (m_op == "<>" ? "IS NOT" : "IS");
+    return m_op;
+}
+
+QString QueryOperator::operation(const QueryValue &o1, const QueryValue &o2, const Driver *driver) const
+{ return o1.formatedValue(driver) + ' ' + symbol(o2) + ' ' + o2.formatedValue(driver);}
+
+class QueryData : public QSharedData
+{
+public:
     struct Join {
         QString table;
         QString first;
@@ -33,7 +127,20 @@ public:
         QString type;
     };
 
-    ModelQueryData() : connectionName(Connection::defaultConnection().name()) {}
+    struct Filter {
+        bool inclusive = true;
+        QString field;
+        QueryOperator op;
+        QueryValue value;
+        bool negate = false;
+    };
+
+    struct Sort {
+        QString field;
+        Qt::SortOrder order = Qt::DescendingOrder;
+    };
+
+    QueryData() : connectionName(Connection::defaultConnection().name()) {}
 
     QString tableName;
     QStringList relations;
@@ -64,7 +171,7 @@ public:
  * \brief Constructs an empty query.
  */
 Query::Query()
-    : data(new ModelQueryData)
+    : data(new QueryData)
 {
 }
 
@@ -139,65 +246,13 @@ Query &Query::raw(const QString &statement)
  */
 Query &Query::join(const QString &table, const QString &first, const QString &op, const QString &second, const QString &type)
 {
-    ModelQueryData::Join j;
+    QueryData::Join j;
     j.table = table;
     j.first = first;
     j.op = op;
     j.second = second;
     j.type = type;
     data->joins.append(j);
-    return *this;
-}
-
-/*!
- * \brief Adds an AND WHERE clause with a custom operator.
- */
-Query &Query::andWhere(const QString &name, const QString &op, const QVariant &value)
-{
-    ModelQueryData::Filter f;
-    f.inclusive = true;
-    f.field = name;
-    f.op = (value.isNull() ? "IS" : op);
-    f.value = value;
-    data->filters.append(f);
-    return *this;
-}
-
-/*!
- * \brief Adds a raw AND WHERE expression.
- */
-Query &Query::andWhereRaw(const QString &expression)
-{
-    ModelQueryData::Filter f;
-    f.inclusive = true;
-    f.expression = expression;
-    data->filters.append(f);
-    return *this;
-}
-
-/*!
- * \brief Adds an OR WHERE clause with a custom operator.
- */
-Query &Query::orWhere(const QString &field, const QString &op, const QVariant &value)
-{
-    ModelQueryData::Filter f;
-    f.inclusive = false;
-    f.field = field;
-    f.op = (value.isNull() ? "IS" : op);
-    f.value = value;
-    data->filters.append(f);
-    return *this;
-}
-
-/*!
- * \brief Adds a raw OR WHERE expression.
- */
-Query &Query::orWhereRaw(const QString &expression)
-{
-    ModelQueryData::Filter f;
-    f.inclusive = false;
-    f.expression = expression;
-    data->filters.append(f);
     return *this;
 }
 
@@ -215,7 +270,7 @@ Query &Query::groupBy(const QString &field)
  */
 Query &Query::orderBy(const QString &field, Qt::SortOrder order)
 {
-    ModelQueryData::Sort s;
+    QueryData::Sort s;
     s.field = field;
     s.order = order;
     data->sorts.append(s);
@@ -279,7 +334,60 @@ QString Query::connectionName() const
  */
 Query &Query::connection(const QString &connectionName)
 {
-    data->connectionName = connectionName;
+    if (connectionName.isEmpty())
+        data->connectionName = Connection::defaultConnectionName();
+    else
+        data->connectionName = connectionName;
+    return *this;
+}
+
+Query &Query::basicWhere(const QString &column, const QString &op, const QVariant &value, const WhereOptions &options)
+{
+    QueryData::Filter f;
+    f.inclusive = options.inclusive();
+    f.field = column;
+    f.op = op;
+    f.value = value;
+    f.negate = options.negate;
+    data->filters.append(f);
+    return *this;
+}
+
+Query &Query::basicWhere(const QueryCallback &callback, const WhereOptions &options)
+{
+    Query subQuery;
+    callback(subQuery.connection(data->connectionName).table(data->tableName));
+
+    if (subQuery.data->filters.isEmpty())
+        return *this;
+
+    QueryData::Filter f;
+    f.inclusive = options.inclusive();
+    f.value = subQuery;
+    f.negate = options.negate;
+    data->filters.append(f);
+    return *this;
+}
+
+Query &Query::basicWhereColumn(const QString &column1, const QString &op, const QString &column2, const WhereOptions &options)
+{
+    QueryData::Filter f;
+    f.inclusive = options.inclusive();
+    f.field = column1;
+    f.op = op;
+    f.value = QueryValue(column2, QueryValue::ColumnValue);
+    f.negate = options.negate;
+    data->filters.append(f);
+    return *this;
+}
+
+Query &Query::basicWhereRaw(const QString &expression, const WhereOptions &options)
+{
+    QueryData::Filter f;
+    f.inclusive = options.inclusive();
+    f.value = QueryValue(expression, QueryValue::ExpressionValue);
+    f.negate = options.negate;
+    data->filters.append(f);
     return *this;
 }
 
@@ -351,46 +459,57 @@ QString Query::whereClause(const Connection &connection) const
  */
 QString Query::whereClause(const Driver *driver) const
 {
-    static const QList<QMetaType> listTypes = {
-        QMetaType::fromType<QVariantList>(),
-        QMetaType::fromType<QStringList>(),
-    };
-
     if (driver == nullptr)
         return QString();
 
     QStringList expressions;
 
     bool first = true;
-    for (const ModelQueryData::Filter &filter : data->filters) {
-        QString logicalOperator;
+    for (const QueryData::Filter &filter : data->filters) {
+        QStringList expression;
         if (first)
             first = false;
         else
-            logicalOperator = (filter.inclusive ? "AND " : "OR ");
+            expression.append(filter.inclusive ? "AND" : "OR");
 
-        QString expression;
-        if (!filter.expression.isEmpty())
-            expression = logicalOperator + filter.expression;
-        else if (!filter.field.isEmpty()) {
-            expression = logicalOperator + driver->escapeIdentifier(filter.field);
-            expression.append(' ' + (filter.op.isEmpty() ? "=" : filter.op));
-            if (filter.value.isNull()) {
-                expression.append(" NULL");
-            } else if (listTypes.contains(filter.value.metaType())) {
-                const QVariantList raw = filter.value.toList();
-                QStringList values;
-                std::transform(raw.begin(), raw.end(), std::back_inserter(values), [driver](const QVariant &value) {
-                    return driver->formatValue(value);
-                });
-                expression.append(" (" + values.join(", ") + ")");
-            } else {
-                expression.append(' ' + driver->formatValue(filter.value));
-            }
+        switch (filter.value.type()) {
+        case QueryValue::ColumnValue:
+        case QueryValue::VariantValue:
+        {
+            QueryValue field(filter.field, QueryValue::ColumnValue);
+            expression.append(filter.op.operation(field, filter.value, driver));
+            break;
         }
 
-        if (!expression.isEmpty())
-            expressions.append(expression);
+        case QueryValue::ExpressionValue:
+            expression.append(filter.value.formatedValue(driver));
+            break;
+
+        case QueryValue::SubQueryValue:
+        {
+            Query q = filter.value.query();
+            QString clause = q.whereClause(driver);
+            if (clause.startsWith("WHERE "))
+                clause.remove(0, 6); // Strip 'WHERE '
+
+            if (!clause.isEmpty())
+                expression.append('(' + clause + ')');
+            break;
+        }
+
+        case QueryValue::UnknownValue:
+            continue;
+        }
+
+        if (filter.negate) {
+            const QString &last = expression.constLast();
+            if (last.startsWith('(') && last.endsWith(')'))
+                expressions.append("NOT " + expression.join(' '));
+            else
+                expressions.append("NOT (" + expression.join(' ') + ")");
+        } else {
+            expressions.append(expression.join(' '));
+        }
     }
 
     return (expressions.isEmpty() ? QString() : "WHERE " + expressions.join(' '));
@@ -462,10 +581,15 @@ QString Query::orderByClause(const Driver *driver) const
         return QString();
 
     QStringList sorts;
-    std::transform(data->sorts.begin(), data->sorts.end(), std::back_inserter(sorts), [driver](const ModelQueryData::Sort &sort) {
+    std::transform(data->sorts.begin(), data->sorts.end(), std::back_inserter(sorts), [driver](const QueryData::Sort &sort) {
         return driver->escapeIdentifier(sort.field) + ' ' + (sort.order == Qt::AscendingOrder ? "ASC" : "DESC");
     });
     return (sorts.isEmpty() ? QString() : "ORDER BY " + sorts.join(", "));
+}
+
+bool Query::hasLimitClause() const
+{
+    return data->limit > 0;
 }
 
 /*!
@@ -474,6 +598,11 @@ QString Query::orderByClause(const Driver *driver) const
 QString Query::limitClause() const
 {
     return (data->limit > 0 ? "LIMIT " + QString::number(data->limit) : QString());
+}
+
+bool Query::hasOffsetClause() const
+{
+    return data->offset > 0;
 }
 
 /*!
@@ -541,5 +670,10 @@ QStringList Query::relations() const
 {
     return data->relations;
 }
+
+const Query::WhereOptions Query::andOnly = { .link = "and", .negate = false };
+const Query::WhereOptions Query::andNegate = { .link = "and", .negate = true };
+const Query::WhereOptions Query::orOnly = { .link = "or", .negate = false };
+const Query::WhereOptions Query::orNegate = { .link = "or", .negate = true };
 
 } // namespace QEloquent

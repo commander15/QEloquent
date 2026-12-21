@@ -4,6 +4,7 @@
 #include <QEloquent/model_a.h>
 #include <QEloquent/smartmodel.h>
 #include <QEloquent/modelhelpers.h>
+#include <QEloquent/relation.h>
 
 /*!
     @macro QELOQUENT_MODEL(Class)

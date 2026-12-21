@@ -47,6 +47,10 @@ public:
     /** @brief Returns the last related T or a default instance if none found */
     T last() const { return count() > 0 ? at(count() - 1) : T(); }
 
+    /** @brief Removes all elements that match the predicate. */
+    template <typename Predicate>
+    qsizetype removeIf(const Predicate &pred) { return mutableList()->removeIf(pred); }
+
 protected:
     virtual const QList<T> *constList() const = 0;
     virtual QList<T> *mutableList() = 0;

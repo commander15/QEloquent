@@ -1,0 +1,5 @@
+<RCC>
+    <qresource prefix="/qeloquent">
+        <file>dictionary.en.json</file>
+    </qresource>
+</RCC>

@@ -1,18 +1,19 @@
 target_headers(QEloquent
     PUBLIC
         dictionary.h
-        result.h
+        result.h error.h
         namingconvention.h
         listproxy.h itemproxy.h
-        datamap.h
         collection.h
+        type_traits.h
     PRIVATE
+        dictionary_p.h
         namingconvention_p.h
 )
 
 target_sources(QEloquent
     PRIVATE
         dictionary.cpp
+        error.cpp
         namingconvention.cpp
-        datamap.cpp
 )

@@ -1,14 +1,32 @@
 @PACKAGE_INIT@
 
-include(CMakeFindDependencyMacro)
-include(GNUInstallDirs)
+option(QELOQUENT_SUPPORT_WARNINGS "Enable warnings for support features" OFF)
+set(QELOQUENT_SUPPORT_MIGRATIONS  @QELOQUENT_SUPPORT_MIGRATIONS@)
+set(QELOQUENT_SUPPORT_SEEDING     @QELOQUENT_SUPPORT_SEEDING@)
 
-# Qt
+# Features check
+if (QELOQUENT_SUPPORT_WARNINGS)
+    set(warned OFF)
+    macro(_qeloquent_support_warning feature var)
+        if (NOT ${QELOQUENT_SUPPORT_${var}})
+            message(WARNING "QEloquent ${feature} unavailable")
+            set(warned ON)
+        endif()
+    endmacro()
+
+    _qeloquent_support_warning(Migrations MIGRATIONS)
+    _qeloquent_support_warning(Seeding SEEDING)
+
+    if (warned)
+        message(WARNING "QEloquent feature warnings can be disabled by setting QELOQUENT_SUPPORT_WARNINGS to OFF")
+    endif()
+endif()
+
+# Dependencies lookup
+include(CMakeFindDependencyMacro)
 find_dependency(Qt6 REQUIRED COMPONENTS Core Sql)
 
-# tl-expected
-find_dependency(tl-expected REQUIRED)
-
+# Targets registration
 include("${CMAKE_CURRENT_LIST_DIR}/QEloquentTargets.cmake")
 
 check_required_components(QEloquent)

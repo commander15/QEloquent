@@ -1,8 +1,10 @@
 #include "data.h"
 
+#include <QEloquent/metaobject.h>
 #include <QEloquent/connection.h>
 
 #include <QUuid>
+#include <QTimeZone>
 
 namespace QEloquent {
 
@@ -68,24 +70,24 @@ void AbstractData::clear()
 }
 
 /**
- * @brief Generates and applies a new value for this field using @p context.
- * @param context Context object to use during generation.
+ * @brief Generates and applies a new value for this field using @p property.
+ * @param property Context property to use during generation.
  * @return @c true if a value was generated and applied; @c false otherwise.
  */
-bool AbstractData::generate(const DataContext &context)
+bool AbstractData::generate(const MetaProperty &property)
 {
-    QVariant value = generateValue(context);
+    QVariant value = generateValue(property);
     return setValue(value);
 }
 
 /**
- * @brief Computes a candidate generated value for @p context without mutating state.
- * @param context Context object to use during generation.
+ * @brief Computes a candidate generated value for @p property without mutating state.
+ * @param property Context property to use during generation.
  * @return Generated value wrapped in a @c QVariant, or an invalid @c QVariant if unsupported.
  */
-QVariant AbstractData::generateValue(const DataContext &context) const
+QVariant AbstractData::generateValue(const MetaProperty &property) const
 {
-    Q_UNUSED(context)
+    Q_UNUSED(property)
     return QVariant();
 }
 
@@ -332,7 +334,7 @@ bool Uuid::setValue(const QVariant &value)
 /*!
     Generates a new UUID string value (version 7 by default).
 */
-QVariant Uuid::generateValue(const DataContext &) const
+QVariant Uuid::generateValue(const MetaProperty &) const
 {
     return generateUuid(7);
 }
@@ -381,17 +383,19 @@ QString Uuid::generateUuid(int version)
  */
 
 /*!
-    Generates the current timestamp for database @p context.connectionName.
+    Generates the current timestamp for database @p property.connectionName.
 
-    Queries Connection::now() for @p context connection and converts the
+    Queries Connection::now() for @p property connection and converts the
     resolved @c QDateTime into a @c QVariant, returning an invalid @c QVariant
     if unavailable.
 */
-QVariant Timestamp::generateValue(const DataContext &context) const
+QVariant Timestamp::generateValue(const MetaProperty &property) const
 {
-    Connection con = Connection::connection(context.connectionName);
+    Connection con = property.metaObject().connection();
     return con.now()
-        .transform([](const QDateTime &t) { return QVariant(t); })
+        .transform([&property](const QDateTime &t) {
+            return QVariant(t.toTimeZone(property.timeZone()));
+        })
         .valueOr(QVariant());
 }
 

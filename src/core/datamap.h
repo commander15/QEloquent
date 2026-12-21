@@ -45,8 +45,6 @@ public:
     void forEach(const std::function<void(const Pair &, const DataMap &)> &callback, int depth = 1) const;
     void forEach(const std::function<void(Pair &)> &callback, int depth = 1);
 
-    void removeIf(const std::function<bool(const Pair &)> &pred);
-
     QVariantMap toVariantMap() const;
     static DataMap fromVariantMap(const QVariantMap &map);
 
@@ -54,6 +52,9 @@ public:
 
     const QVector<Pair> &intenalData() const;
     QVector<Pair> &intenalData();
+
+    Value operator[](const Key &key) const;
+    Value &operator[](const Key &key);
 
     static DataMap fromVariant(const QVariant &var);
 

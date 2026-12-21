@@ -7,20 +7,17 @@
 #include <QVariant>
 #include <QDateTime>
 
-#define QELOQUENT_DATA \
+#define QELOQUENT_DATA(Class) \
 public: \
     using Data::Data; \
     using Data::operator=; \
-    using Data::operator<=>;
+    using Data::operator<=>; \
+    Class *clone() const override { return new Class(*this); } \
+private:
 
 namespace QEloquent {
 
-class MetaObject;
-
-class QELOQUENT_EXPORT DataContext {
-public:
-    QString connectionName;
-};
+class MetaProperty;
 
 class QELOQUENT_EXPORT AbstractData
 {
@@ -36,8 +33,8 @@ public:
     virtual bool setValue(const QVariant &value) = 0;
     virtual void clear();
 
-    bool generate(const DataContext &context);
-    virtual QVariant generateValue(const DataContext &context) const;
+    bool generate(const MetaProperty &property);
+    virtual QVariant generateValue(const MetaProperty &property) const;
 
     virtual bool isDirty() const;
     virtual void setDirty(bool dirty = true);
@@ -181,24 +178,21 @@ protected:
 
 class QELOQUENT_EXPORT Uuid : public Data<QString>
 {
-    QELOQUENT_DATA
+    QELOQUENT_DATA(Uuid)
 
 public:
     bool setValue(const QVariant &value) override;
-    QVariant generateValue(const DataContext &) const override;
-
-    Uuid *clone() const override { return new Uuid(*this); }
+    QVariant generateValue(const MetaProperty &) const override;
 
     static QString generateUuid(int version = 7);
 };
 
 class QELOQUENT_EXPORT Timestamp : public Data<QDateTime>
 {
-    QELOQUENT_DATA
+    QELOQUENT_DATA(Timestamp)
 
 public:
-    QVariant generateValue(const DataContext &context) const override;
-    Timestamp *clone() const override { return new Timestamp(*this); }
+    QVariant generateValue(const MetaProperty &property) const override;
 };
 
 } // namespace QEloquent

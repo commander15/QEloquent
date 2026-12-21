@@ -10,6 +10,8 @@ QString NamingConvention::foreignPropertyName(const QString &primaryPropertyName
 
 NamingConvention *NamingConvention::convention(const QString &name, const QString &defaultName)
 {
+    QMutexLocker locker(&s_mutex);
+
     NamingConvention *convention = s_conventions.value(name, nullptr);
     if (convention != nullptr)
         return convention;
@@ -23,23 +25,26 @@ NamingConvention *NamingConvention::convention(const QString &name, const QStrin
     return convention;
 }
 
+bool NamingConvention::setDefault(const QString &name)
+{
+    QMutexLocker locker(&s_mutex);
+
+    if (!s_conventions.contains(name))
+        return false;
+
+    s_defaultConvention = name;
+    return true;
+}
+
 bool NamingConvention::registerConvention(NamingConvention *convention)
 {
+    QMutexLocker locker(&s_mutex);
     const QString name = convention->conventionName();
 
     if (s_conventions.contains(name))
         return s_conventions.value(name) == convention;
 
     s_conventions.insert(name, convention);
-    return true;
-}
-
-bool NamingConvention::setDefault(const QString &name)
-{
-    if (!s_conventions.contains(name))
-        return false;
-
-    s_defaultConvention = name;
     return true;
 }
 
@@ -161,11 +166,33 @@ QString NamingConvention::snakeFromCamel(const QString &str)
     return result;
 }
 
+QStringList NamingConvention::stripClassName(const QString &fullName)
+{
+    if (!fullName.contains("::"))
+        return QStringList();
+
+    QStringList parts = fullName.split("::");
+    if (parts.size() > 1)
+        parts.removeLast();
+    return parts;
+}
+
+QString NamingConvention::stripNamespaces(const QString &fullName)
+{
+    if (!fullName.contains("::"))
+        return fullName;
+
+    QStringList parts = fullName.split("::");
+    return parts.constLast();
+}
+
 QString NamingConvention::s_defaultConvention = NAMING_LARAVEL;
 
 NamingConvention::ConventionList NamingConvention::s_conventions = {
-    { QStringLiteral(NAMING_ONE_ONE), new OneOneNamingConvention() },
     { QStringLiteral(NAMING_LARAVEL), new LaravelNamingConvention() },
+    { QStringLiteral(NAMING_ONE_ONE), new OneOneNamingConvention() },
 };
+
+QMutex NamingConvention::s_mutex;
 
 } // QEloquent namespace

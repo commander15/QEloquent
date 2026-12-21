@@ -14,6 +14,7 @@ namespace QEloquent {
 
 class Model;
 class AbstractData;
+class MetaObject;
 
 class MetaPropertyData;
 class QELOQUENT_EXPORT MetaProperty
@@ -66,6 +67,8 @@ public:
     bool generate(Model *model, bool overwrite = true) const;
 
     QVariant fixValue(const QVariant &value) const;
+
+    MetaObject metaObject() const;
 
     bool isWritable() const;
     bool isValid() const;

@@ -129,6 +129,9 @@ void Deserializable::fill(const QSqlRecord &record)
  */
 void Deserializable::fill(const QList<QSqlRecord> &records)
 {
+    if (records.isEmpty())
+        return;
+
     QList<DataMap> maps;
     for (const QSqlRecord &record : records) {
         DataMap map;

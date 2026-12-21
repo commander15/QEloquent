@@ -48,6 +48,8 @@ public:
     MetaObject &operator=(MetaObject &&);
     ~MetaObject();
 
+    bool operator==(const MetaObject &rhs) const;
+
     QString className() const;
     QString tableName() const;
 
@@ -113,10 +115,12 @@ public:
 
 private:
     MetaObject(MetaObjectPrivate *data);
+    MetaObject(const QExplicitlySharedDataPointer<MetaObjectPrivate> &data);
 
     QExplicitlySharedDataPointer<MetaObjectPrivate> d;
 
     friend class MetaObjectGeneration;
+    friend class MetaProperty;
 };
 
 }

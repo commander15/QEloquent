@@ -57,7 +57,7 @@ private:
     void discoverProperties();
     MetaPropertyData *addProperty(const QString &name, MetaProperty::PropertyType type, const PropertyOptions &options, bool save = true);
 
-    MetaObjectPrivate *data;
+    QExplicitlySharedDataPointer<MetaObjectPrivate> data;
     const QMetaObject *qtMetaObject;
 
     QList<MetaPropertyData *> m_properties;

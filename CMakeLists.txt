@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.30)
 
 project(
     QEloquent
-    VERSION 2.2.1
+    VERSION 3.0.0
     DESCRIPTION "Qt most flexible ORM."
     HOMEPAGE_URL "commander15.github.io/QEloquent"
     LANGUAGES CXX C
@@ -12,10 +12,12 @@ option(QELOQUENT_BUILD_TESTS    "Build tests"         OFF)
 option(QELOQUENT_BUILD_DOC      "Build documentation" ON)
 option(QELOQUENT_BUILD_EXAMPLES "Build examples"      ON)
 
-option(QELOQUENT_MIGRATIONS_SUPPORT "Enable migration support" ON)
+option(QELOQUENT_SUPPORT_MIGRATIONS "Enable migration support" ON)
+option(QELOQUENT_SUPPORT_SEEDING    "Enable seeding support"   ON)
 
 # Qt specifics
 set(CMAKE_AUTOMOC ON)
+set(CMAKE_AUTORCC ON)
 
 # Outputs
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
@@ -63,10 +65,14 @@ endif()
 
 set(QT_VERSION 6.9.0)
 
-file(READ notes/RELEASE-${PROJECT_VERSION}.md MAIL_TEXT)
-string(JOIN "\\n\\n" MAIL_TEXT ${MAIL_TEXT})
-string(REPLACE "\"" "\\\"" MAIL_TEXT ${MAIL_TEXT})
-string(REPLACE "\n" "\\n" MAIL_TEXT ${MAIL_TEXT})
+if (EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/notes/RELEASE-${PROJECT_VERSION}.md)
+    file(READ notes/RELEASE-${PROJECT_VERSION}.md MAIL_TEXT)
+    string(JOIN "\\n\\n" MAIL_TEXT ${MAIL_TEXT})
+    string(REPLACE "\"" "\\\"" MAIL_TEXT ${MAIL_TEXT})
+    string(REPLACE "\n" "\\n" MAIL_TEXT ${MAIL_TEXT})
+else()
+    message(WARNING "QEloquent RELEASE NOTE for version ${PROJECT_VERSION} not found !")
+endif()
 
 # Packaging
 set(CPACK_PACKAGE_NAME qeloquent)

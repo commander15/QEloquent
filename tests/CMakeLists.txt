@@ -98,7 +98,7 @@ endmacro()
 
 # Tests
 add_subdirectory(core)
-if (QELOQUENT_MIGRATIONS_SUPPORT)
+if (QELOQUENT_SUPPORT_MIGRATIONS)
     add_subdirectory(migrations)
 endif()
 add_subdirectory(simple)

@@ -22,7 +22,7 @@ int main(int argc, char *argv[])
         auto newFilter = [](QLoggingCategory *cat) {
             const QString name(cat->categoryName());
 
-            if (name == "qeloquent") {
+            if (name == "qeloquent" || name.startsWith("qeloquent")) {
                 cat->setEnabled(QtMsgType::QtDebugMsg, false);
                 cat->setEnabled(QtMsgType::QtCriticalMsg, false);
                 cat->setEnabled(QtMsgType::QtFatalMsg, false);

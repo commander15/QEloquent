@@ -1,7 +1,5 @@
 #include "dictionary.h"
-
-#include <QString>
-#include <QHash>
+#include "dictionary_p.h"
 
 namespace QEloquent {
 
@@ -32,35 +30,7 @@ namespace QEloquent {
 */
 QString Dictionary::singular(const QString &word)
 {
-    if (word.isEmpty())
-        return word;
-
-    const QString lower = word.toLower();
-    if (isUncountable(lower))
-        return word;
-
-    const auto &irregulars = irregularToSingular();
-    if (const auto it = irregulars.constFind(lower); it != irregulars.constEnd())
-        return applyCase(word, it.value());
-
-    if (lower.size() > 3 && lower.endsWith(QLatin1String("ies"))) {
-        const QChar before = lower.at(lower.size() - 4);
-        if (!isVowel(before))
-            return applyCase(word, lower.left(lower.size() - 3) + QLatin1Char('y'));
-    }
-
-    if (lower.size() > 4 && (lower.endsWith(QLatin1String("sses"))
-                             || lower.endsWith(QLatin1String("xes"))
-                             || lower.endsWith(QLatin1String("zes"))
-                             || lower.endsWith(QLatin1String("ches"))
-                             || lower.endsWith(QLatin1String("shes")))) {
-        return applyCase(word, lower.left(lower.size() - 2));
-    }
-
-    if (lower.size() > 1 && lower.endsWith(QLatin1Char('s')) && !lower.endsWith(QLatin1String("ss")))
-        return applyCase(word, lower.left(lower.size() - 1));
-
-    return word;
+    return inflectTail(word, false);
 }
 
 /*!
@@ -73,34 +43,7 @@ QString Dictionary::singular(const QString &word)
 */
 QString Dictionary::plural(const QString &word)
 {
-    if (word.isEmpty())
-        return word;
-
-    const QString lower = word.toLower();
-    if (isUncountable(lower))
-        return word;
-
-    const auto &irregulars = irregularToPlural();
-    if (const auto it = irregulars.constFind(lower); it != irregulars.constEnd())
-        return applyCase(word, it.value());
-
-    if (lower.size() > 1 && lower.endsWith(QLatin1Char('y'))) {
-        const QChar before = lower.at(lower.size() - 2);
-        if (!isVowel(before))
-            return applyCase(word, lower.left(lower.size() - 1) + QLatin1String("ies"));
-
-        return applyCase(word, lower + QLatin1Char('s'));
-    }
-
-    if (lower.endsWith(QLatin1Char('s'))
-        || lower.endsWith(QLatin1Char('x'))
-        || lower.endsWith(QLatin1Char('z'))
-        || lower.endsWith(QLatin1String("ch"))
-        || lower.endsWith(QLatin1String("sh"))) {
-        return applyCase(word, lower + QLatin1String("es"));
-    }
-
-    return applyCase(word, lower + QLatin1Char('s'));
+    return inflectTail(word, true);
 }
 
 /*!
@@ -121,88 +64,148 @@ bool Dictionary::isVowel(const QChar &ch)
     }
 }
 
-/*!
-    Returns a static lookup table mapping common singular nouns to their
-    irregular plural forms.
-*/
-const QHash<QString, QString> &Dictionary::irregularToSingular()
+QString Dictionary::inflectTail(const QString &word, bool toPlural)
 {
-    static const QHash<QString, QString> map = {
-        {QStringLiteral("people"), QStringLiteral("person")},
-        {QStringLiteral("children"), QStringLiteral("child")},
-        {QStringLiteral("men"), QStringLiteral("man")},
-        {QStringLiteral("women"), QStringLiteral("woman")},
-        {QStringLiteral("teeth"), QStringLiteral("tooth")},
-        {QStringLiteral("feet"), QStringLiteral("foot")},
-        {QStringLiteral("geese"), QStringLiteral("goose")},
-        {QStringLiteral("mice"), QStringLiteral("mouse")},
-        {QStringLiteral("data"), QStringLiteral("datum")},
-        {QStringLiteral("media"), QStringLiteral("medium")},
-        {QStringLiteral("indices"), QStringLiteral("index")}
-    };
-    return map;
-}
+    if (word.isEmpty())
+        return word;
 
-/*!
-    Returns a static lookup table mapping common irregular plural nouns back
-    to their singular forms.
-*/
-const QHash<QString, QString> &Dictionary::irregularToPlural()
-{
-    static const QHash<QString, QString> map = {
-        {QStringLiteral("person"), QStringLiteral("people")},
-        {QStringLiteral("child"), QStringLiteral("children")},
-        {QStringLiteral("man"), QStringLiteral("men")},
-        {QStringLiteral("woman"), QStringLiteral("women")},
-        {QStringLiteral("tooth"), QStringLiteral("teeth")},
-        {QStringLiteral("foot"), QStringLiteral("feet")},
-        {QStringLiteral("goose"), QStringLiteral("geese")},
-        {QStringLiteral("mouse"), QStringLiteral("mice")},
-        {QStringLiteral("datum"), QStringLiteral("data")},
-        {QStringLiteral("medium"), QStringLiteral("media")},
-        {QStringLiteral("index"), QStringLiteral("indices")}
-    };
-    return map;
-}
+    const QVector<WordSpan> spans = splitIdentifierSpans(word);
+    if (spans.isEmpty())
+        return word;
 
-/*!
-    Returns \c true if @p lower (already lowercased) matches a known
-    uncountable or invariant noun that does not change form between singular
-    and plural.
-*/
-bool Dictionary::isUncountable(const QString &lower)
-{
-    static const QStringList uncountables = {
-        QStringLiteral("equipment"),
-        QStringLiteral("information"),
-        QStringLiteral("rice"),
-        QStringLiteral("money"),
-        QStringLiteral("species"),
-        QStringLiteral("series"),
-        QStringLiteral("fish"),
-        QStringLiteral("sheep"),
-        QStringLiteral("deer"),
-        QStringLiteral("staff")
-    };
-    return uncountables.contains(lower);
-}
+    const WordSpan last = spans.last();
+    QString prefix = word.left(last.start);
+    QString tail = word.mid(last.start, last.length);
 
-/*!
-    Copies leading uppercase casing from @p source onto the first character of
-    @p result when both strings are non-empty.
-*/
-QString Dictionary::applyCase(const QString &source, const QString &result)
-{
-    if (source.isEmpty() || result.isEmpty())
-        return result;
-
-    if (source.front().isUpper()) {
-        QString out = result;
-        out[0] = out.front().toUpper();
-        return out;
+    // Move trailing separators from prefix onto sep so snake_case / kebab-case
+    // joins stay intact (e.g., "order_line_" + "items" -> "order_line_" + "item").
+    QString sep;
+    while (!prefix.isEmpty()
+           && (prefix.back() == QLatin1Char('_') || prefix.back() == QLatin1Char('-'))) {
+        sep.prepend(prefix.back());
+        prefix.chop(1);
     }
 
-    return result;
+    while (!tail.isEmpty()
+           && (tail.front() == QLatin1Char('_') || tail.front() == QLatin1Char('-'))) {
+        sep.append(tail.front());
+        tail.remove(0, 1);
+    }
+
+    // Handle trailing separators like "items_" if ever passed.
+    QString trailingSep;
+    while (!tail.isEmpty()
+           && (tail.back() == QLatin1Char('_') || tail.back() == QLatin1Char('-'))) {
+        trailingSep.prepend(tail.back());
+        tail.chop(1);
+    }
+
+    if (tail.isEmpty())
+        return word;
+
+    const auto dict = data.get();
+    const QString lower = tail.toLower();
+
+    // 1. Uninflected check on the final segment.
+    const auto &uninflected = toPlural ? dict->uninflectedPlural : dict->uninflectedSingular;
+    for (const QRegularExpression &re : uninflected) {
+        if (re.match(lower).hasMatch())
+            return word;
+    }
+
+    // 2. Irregular lookup.
+    const auto &irregulars = toPlural ? dict->irregularToPlural : dict->irregularToSingular;
+    if (const auto it = irregulars.constFind(lower); it != irregulars.constEnd())
+        return prefix + sep + applySegmentCase(tail, it.value()) + trailingSep;
+
+    // 3. Ordered regex rules.
+    const auto &rules = toPlural ? dict->pluralRules : dict->singularRules;
+    for (const RuleEntry &rule : rules) {
+        const QRegularExpressionMatch match = rule.pattern.match(lower);
+        if (!match.hasMatch())
+            continue;
+
+        QString replaced = lower;
+        replaced.replace(rule.pattern, rule.replacement);
+        replaced.replace(QStringLiteral("\\\\"), QStringLiteral("\\"));
+        return prefix + sep + applySegmentCase(tail, replaced) + trailingSep;
+    }
+
+    return word;
 }
+
+QList<Dictionary::WordSpan> Dictionary::splitIdentifierSpans(const QString &text)
+{
+    QVector<WordSpan> spans;
+    const qsizetype n = text.size();
+    if (n == 0)
+        return spans;
+
+    qsizetype start = 0;
+    for (qsizetype i = 1; i < n; ++i) {
+        const QChar prev = text.at(i - 1);
+        const QChar curr = text.at(i);
+
+        const bool isSep = (curr == QLatin1Char('_') || curr == QLatin1Char('-'));
+        const bool prevSep = (prev == QLatin1Char('_') || prev == QLatin1Char('-'));
+        const bool camelBoundary = (prev.isLower() || prev.isDigit()) && curr.isUpper();
+        const bool acronymBoundary = (i + 1 < n)
+                                     && prev.isUpper()
+                                     && curr.isUpper()
+                                     && text.at(i + 1).isLower();
+
+        if (prevSep) {
+            if (i > start)
+                spans.append({start, i - start});
+            start = i;
+        } else if (isSep) {
+            if (i > start)
+                spans.append({start, i - start});
+            start = i;
+        } else if (camelBoundary || acronymBoundary) {
+            spans.append({start, i - start});
+            start = i;
+        }
+    }
+
+    if (start < n)
+        spans.append({start, n - start});
+
+    return spans;
+}
+
+QString Dictionary::applySegmentCase(const QString &sourceSegment, const QString &transformedLower)
+{
+    if (transformedLower.isEmpty())
+        return transformedLower;
+
+    if (sourceSegment.isEmpty())
+        return transformedLower;
+
+    // Preserve ALL-CAPS acronyms if the source segment was all uppercase (e.g., ID -> IDS / API -> APIS).
+    bool allUpper = true;
+    bool hasLetter = false;
+    for (const QChar &ch : sourceSegment) {
+        if (ch.isLetter()) {
+            hasLetter = true;
+            if (!ch.isUpper()) {
+                allUpper = false;
+                break;
+            }
+        }
+    }
+    if (hasLetter && allUpper)
+        return transformedLower.toUpper();
+
+    QString out = transformedLower;
+    if (sourceSegment.front().isUpper()) {
+        out[0] = out.front().toUpper();
+    } else if (sourceSegment.front().isLower()) {
+        out[0] = out.front().toLower();
+    }
+    return out;
+}
+
+QExplicitlySharedDataPointer<DictionaryData> Dictionary::data(DictionaryData::english());
 
 } // namespace QEloquent
