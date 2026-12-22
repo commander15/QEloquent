@@ -5,6 +5,7 @@ target_headers(QEloquent
         deserializable.h
     PRIVATE
         serializers/jsonserializer_p.h
+        serializers/cborserializer_p.h
         serializers/yamlserializer_p.h
         serializers/csvserializer_p.h
 )

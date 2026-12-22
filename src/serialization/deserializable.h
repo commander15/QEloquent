@@ -7,6 +7,9 @@
 class QJsonObject;
 class QJsonArray;
 class QJsonValue;
+class QCborMap;
+class QCborArray;
+class QCborValue;
 class QSqlRecord;
 class QDataStream;
 
@@ -19,6 +22,7 @@ class QELOQUENT_EXPORT Deserializable
 public:
     enum DataType {
         Json,
+        Cbor,
         Csv
     };
 
@@ -31,6 +35,10 @@ public:
     void fill(const QJsonArray &array);
     void fill(const QJsonValue &value);
 
+    void fill(const QCborMap &map);
+    void fill(const QCborArray &array);
+    void fill(const QCborValue &value);
+
     void fill(const QSqlRecord &record);
     void fill(const QList<QSqlRecord> &records);
 
@@ -40,6 +48,8 @@ public:
 
 private:
     void fillJson(const QByteArray &data);
+    void fillCbor(const QByteArray &data);
+    void fillYaml(const QByteArray &data);
     void fillCsv(const QByteArray &data, SerializationFormat format, char separator = ';');
 };
 

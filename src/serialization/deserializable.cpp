@@ -1,4 +1,8 @@
 #include "deserializable.h"
+#include "serializers/jsonserializer_p.h"
+#include "serializers/cborserializer_p.h"
+#include "serializers/yamlserializer_p.h"
+#include "serializers/csvserializer_p.h"
 
 #include <QEloquent/datamap.h>
 
@@ -65,7 +69,8 @@ void Deserializable::fill(const QList<DataMap> &data)
  */
 void Deserializable::fill(const QJsonObject &object)
 {
-    fill(QJsonArray() << object);
+    DataMap map = Private::JsonSerializer::deserializeMap(object);
+    deserialize({ map }, false);
 }
 
 /*!
@@ -78,15 +83,7 @@ void Deserializable::fill(const QJsonObject &object)
  */
 void Deserializable::fill(const QJsonArray &array)
 {
-    QList<DataMap> maps;
-    for (const QJsonValue &value : array) {
-        const QJsonObject object = value.toObject();
-        const QStringList keys = object.keys();
-        DataMap map;
-        for (const QString &key : keys)
-            map.insert(key, object.value(key).toVariant());
-        maps.append(map);
-    }
+    QList<DataMap> maps = Private::JsonSerializer::deserializeMaps(array);
     deserialize(maps, false);
 }
 
@@ -103,6 +100,50 @@ void Deserializable::fill(const QJsonValue &value)
     if (value.isObject())
         fill(value.toObject());
     else
+        fill(value.toArray());
+}
+
+/*!
+ * \brief Fills the deserializable object from a CBOR map.
+ *
+ * Converts the CBOR map to a DataMap and deserializes it.
+ * Treats the map as a single row/instance.
+ *
+ * \param map A QCborMap containing property/field names and values.
+ */
+void Deserializable::fill(const QCborMap &map)
+{
+    DataMap map2 = Private::CborSerializer::deserializeMap(map);
+    deserialize({ map2 }, false);
+}
+
+/*!
+ * \brief Fills the deserializable object from a CBOR array.
+ *
+ * Converts each CBOR map in the array to a DataMap and deserializes them.
+ * Suitable for filling from CBOR arrays representing multiple rows/instances.
+ *
+ * \param array A QCborArray of objects.
+ */
+void Deserializable::fill(const QCborArray &array)
+{
+    QList<DataMap> maps = Private::CborSerializer::deserializeMaps(array);
+    deserialize(maps, false);
+}
+
+/*!
+ * \brief Fills the deserializable object from a CBOR value (map or array).
+ *
+ * Automatically detects whether the value is a CBOR map or array
+ * and delegates to the appropriate overload.
+ *
+ * \param value A QCborValue containing either a map or array.
+ */
+void Deserializable::fill(const QCborValue &value)
+{
+    if (value.isMap())
+        fill(value.toMap());
+    else if (value.isArray())
         fill(value.toArray());
 }
 
@@ -149,7 +190,7 @@ void Deserializable::fill(const QList<QSqlRecord> &records)
  * then populates the object's properties/fields.
  *
  * \param data Raw byte array containing serialized content.
- * \param type The data format/type (Json or Csv).
+ * \param type The data format/type (Json, Cbor or Csv).
  * \param format Optional format settings (e.g. CSV delimiter, header).
  */
 void Deserializable::fill(const QByteArray &data, DataType type, SerializationFormat format)
@@ -157,6 +198,9 @@ void Deserializable::fill(const QByteArray &data, DataType type, SerializationFo
     switch (type) {
     case Json:
         fillJson(data);
+        break;
+    case Cbor:
+        fillCbor(data);
         break;
     case Csv:
         fillCsv(data, format);
@@ -188,38 +232,31 @@ void Deserializable::fillJson(const QByteArray &data)
         fill(doc.array());
 }
 
-void Deserializable::fillCsv(const QByteArray &data, SerializationFormat format, char separator)
+void Deserializable::fillCbor(const QByteArray &data)
 {
-    QStringList headers;
-    const int startLine = (format == SerializationFormat::Compact ? 0 : 1);
-    const QByteArrayList lines = data.trimmed().split('\n');
-    if (lines.empty()) return;
+    QCborParserError error;
+    QCborValue val = QCborValue::fromCbor(data, &error);
 
-    if (startLine == 1) {
-        // We consider line 0 as header
-        const QByteArrayList line = lines.first().split(separator);
-        std::transform(line.begin(), line.end(), std::back_inserter(headers), [](const QByteArray &item) {
-            return QString::fromUtf8(item.trimmed());
-        });
+    if (error.error != QCborError::NoError) {
+        // ...
+        return;
     }
 
-    auto extractLine = [&lines, &separator, &headers](int index) -> DataMap {
-        const QByteArray &raw = lines.at(index);
-        const QByteArrayList line = raw.split(separator);
+    if (val.isMap())
+        fill(val.toMap());
+    else if (val.isArray())
+        fill(val.toArray());
+}
 
-        DataMap map;
-        for (int i(0); i < line.size(); ++i) {
-            if (i < headers.size())
-                map.insert(headers.at(i), line.at(i));
-            else
-                headers.append("Column " + QString::number(i + 1));
-        }
-        return map;
-    };
+void Deserializable::fillYaml(const QByteArray &data)
+{
+    QList<DataMap> maps = Private::YamlSerializer::deserializeMaps(data);
+    deserialize(maps, false);
+}
 
-    QList<DataMap> maps;
-    for (int i(startLine); i < lines.size(); ++i)
-        maps.append(extractLine(i));
+void Deserializable::fillCsv(const QByteArray &data, SerializationFormat format, char separator)
+{
+    QList<DataMap> maps = Private::CsvSerializer::deserializeMaps(data, format, separator);
     deserialize(maps, false);
 }
 

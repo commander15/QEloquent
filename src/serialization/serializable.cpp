@@ -2,13 +2,12 @@
 
 #include <QEloquent/datamap.h>
 #include <QEloquent/private/jsonserializer_p.h>
+#include <QEloquent/private/cborserializer_p.h>
 #include <QEloquent/private/yamlserializer_p.h>
 #include <QEloquent/private/csvserializer_p.h>
 
-#include <QJsonObject>
-#include <QJsonArray>
-#include <QJsonValue>
 #include <QJsonDocument>
+#include <QCborStreamWriter>
 
 namespace QEloquent {
 
@@ -151,6 +150,7 @@ QJsonValue Serializable::toJsonValue() const
 QByteArray Serializable::toJson(SerializationFormat format) const
 {
     const QList<DataMap> maps = serialize(false);
+
     QJsonDocument doc;
     if (isListSerializable())
         doc.setArray(JsonSerializer::serializeMaps(maps));
@@ -168,6 +168,78 @@ QByteArray Serializable::toJson(SerializationFormat format) const
     }
 
     return QByteArray();
+}
+
+/*!
+ * \brief Serializes the object to a CBOR map.
+ *
+ * Converts the serialized data maps to a single QCborMap.
+ * If the object is list-serializable, only the first map is used.
+ * Returns an empty object if no data is available.
+ *
+ * \return A QCborMap representing the serialized state.
+ */
+QCborMap Serializable::toCborMap() const
+{
+    const QList<DataMap> maps = serialize(false);
+    if (maps.isEmpty()) return QCborMap();
+    else return CborSerializer::serializeMap(maps.first());
+}
+
+/*!
+ * \brief Serializes the object to a CBOR array.
+ *
+ * Converts all serialized data maps to a QCborArray.
+ * Returns an empty array if no data is available.
+ *
+ * \return A QCborArray containing the serialized data.
+ */
+QCborArray Serializable::toCborArray() const
+{
+    const QList<DataMap> maps = serialize(false);
+    if (maps.isEmpty()) return QCborArray();
+    else return CborSerializer::serializeMaps(maps);
+}
+
+/*!
+ * \brief Serializes the object to a CBOR value (map or array).
+ *
+ * Automatically chooses between QCborMap and QCborArray based on
+ * whether the object is list-serializable.
+ * Returns an empty value if no data is available.
+ *
+ * \return A QCborValue containing either a map or array representation.
+ */
+QCborValue Serializable::toCborValue() const
+{
+    const QList<DataMap> maps = serialize(false);
+    if (maps.isEmpty()) return QCborValue();
+    if (isListSerializable())
+        return CborSerializer::serializeMaps(maps);
+    else
+        return CborSerializer::serializeMap(maps.first());
+}
+
+/*!
+ * \brief Serializes the object to CBOR byte array.
+ *
+ * Converts the serialized data to CBOR format.
+ *
+ * \return A QByteArray containing the CBOR representation.
+ */
+QByteArray Serializable::toCbor() const
+{
+    const QList<DataMap> maps = serialize(false);
+
+    QCborValue value;
+    if (isListSerializable())
+        value = CborSerializer::serializeMaps(maps);
+    else if (!maps.isEmpty())
+        value = CborSerializer::serializeMap(maps.first());
+    else
+        value = QCborMap();
+
+    return value.toCbor();
 }
 
 /*!

@@ -7,6 +7,9 @@
 class QJsonObject;
 class QJsonArray;
 class QJsonValue;
+class QCborMap;
+class QCborArray;
+class QCborValue;
 class QDataStream;
 
 namespace QEloquent {
@@ -26,6 +29,11 @@ public:
     QJsonArray toJsonArray() const;
     QJsonValue toJsonValue() const;
     QByteArray toJson(SerializationFormat format = SerializationFormat::Compact) const;
+
+    QCborMap toCborMap() const;
+    QCborArray toCborArray() const;
+    QCborValue toCborValue() const;
+    QByteArray toCbor() const;
 
     QByteArray toYaml() const;
     QByteArray toCsv(SerializationFormat format = SerializationFormat::Compact) const;
