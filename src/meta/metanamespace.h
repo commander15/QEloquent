@@ -18,7 +18,7 @@ public:
     ~MetaNamespace();
 
     QByteArray namespaceName() const;
-    QString schema() const;
+    QString schemaName() const;
     QString tablePrefix() const;
 
     QString namingConventionName() const;
@@ -27,15 +27,17 @@ public:
     QString connectionName() const;
     Connection connection() const;
 
+    const MetaNamespace *parent() const;
+
     const QMetaObject *qtMetaObject() const;
 
     bool isValid() const;
 
     static const MetaNamespace *defaultNamespace();
     template<typename T>
-    static const MetaNamespace *from() { return fromQtMetaObject(&T::staticMetaObject, true); }
+    static const MetaNamespace *from() { return fromQtMetaObject(&T::staticMetaObject); }
     static const MetaNamespace *fromName(const QByteArrayView &name);
-    static const MetaNamespace *fromQtMetaObject(const QMetaObject *metaObject, bool cache = false);
+    static const MetaNamespace *fromQtMetaObject(const QMetaObject *metaObject);
 
 private:
     MetaNamespace(MetaNamespaceData *data);

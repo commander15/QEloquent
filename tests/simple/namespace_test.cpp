@@ -21,6 +21,10 @@ class Product : public QEloquent::SmartModel
 
 namespace Catalog {
 
+Q_NAMESPACE
+Q_CLASSINFO("orm:schema", "catalog")
+QELOQUENT_NAMESPACE(Catalog)
+
 class Item : public QEloquent::SmartModel
 {
     Q_GADGET
@@ -50,7 +54,7 @@ void checkMetaNamespace(
     ASSERT_NE(ns, nullptr);
     ASSERT_TRUE(ns->isValid());
     ASSERT_EQ(TEST_STR(ns->namespaceName()), expectedName);
-    ASSERT_EQ(TEST_STR(ns->schema()), expectedSchema);
+    ASSERT_EQ(TEST_STR(ns->schemaName()), expectedSchema);
     ASSERT_EQ(TEST_STR(ns->tablePrefix()), expectedPrefix);
 }
 
@@ -60,7 +64,7 @@ TEST_F(NamespaceTest, metaNamespaceRetrievalSucceed)
 {
     using namespace QEloquent;
     const MetaNamespace *ns = MetaNamespace::fromName("Store");
-    checkMetaNamespace(ns);
+    checkMetaNamespace(ns, "Store");
 }
 
 TEST_F(NamespaceTest, metaNamespaceMissingReturnsNullptr)
@@ -76,7 +80,7 @@ TEST_F(NamespaceTest, metaNamespaceLinkWellToModel)
     const MetaObject *mo = MetaObject::from<Store::Product>();
     ASSERT_NE(mo, nullptr);
     const MetaNamespace *ns = mo->schema();
-    checkMetaNamespace(ns);
+    checkMetaNamespace(ns, "Store");
 }
 
 TEST_F(NamespaceTest, nestedNamespaceResolvesAncestorSchema)
@@ -85,7 +89,7 @@ TEST_F(NamespaceTest, nestedNamespaceResolvesAncestorSchema)
     const MetaObject *mo = MetaObject::from<Store::Catalog::Item>();
     ASSERT_NE(mo, nullptr);
     const MetaNamespace *ns = mo->schema();
-    checkMetaNamespace(ns);
+    checkMetaNamespace(ns, "Store::Catalog");
 }
 
 TEST_F(NamespaceTest, modelWithoutNamespaceHasTheQEloquentSchema)

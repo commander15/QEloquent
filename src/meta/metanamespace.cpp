@@ -19,11 +19,17 @@ public:
     QString tablePrefix;
     QString namingConvention;
     QString connectionName;
+
+    QByteArray parent;
     const QMetaObject *qtMetaObject = nullptr;
 };
 
 MetaNamespace::MetaNamespace()
     : d(new MetaNamespaceData())
+{}
+
+MetaNamespace::MetaNamespace(MetaNamespaceData *data)
+    : d(data)
 {}
 
 MetaNamespace::~MetaNamespace() = default;
@@ -35,18 +41,20 @@ QByteArray MetaNamespace::namespaceName() const
     return QByteArray::fromRawData(d->qtMetaObject->className(), std::strlen(d->qtMetaObject->className()));
 }
 
-MetaNamespace::MetaNamespace(MetaNamespaceData *data)
-    : d(data)
-{}
-
-QString MetaNamespace::schema() const
+QString MetaNamespace::schemaName() const
 {
-    return d->schema;
+    const MetaNamespace *p = parent();
+    if (p == nullptr)
+        return d->schema;
+    return p->schemaName() + '.' + d->schema;
 }
 
 QString MetaNamespace::tablePrefix() const
 {
-    return d->tablePrefix;
+    const MetaNamespace *p = parent();
+    if (p == nullptr)
+        return d->tablePrefix;
+    return p->tablePrefix() + d->tablePrefix;
 }
 
 QString MetaNamespace::namingConventionName() const
@@ -73,6 +81,12 @@ Connection MetaNamespace::connection() const
     return Connection::connection(d->connectionName);
 }
 
+const MetaNamespace *MetaNamespace::parent() const
+{
+    const MetaNamespace *p = MetaNamespace::fromName(d->parent);
+    return (p == this ? nullptr : p);
+}
+
 const QMetaObject *MetaNamespace::qtMetaObject() const
 {
     return d->qtMetaObject;
@@ -93,11 +107,11 @@ const MetaNamespace *MetaNamespace::fromName(const QByteArrayView &name)
     return MetaRegistry::metaSchema(name);
 }
 
-const MetaNamespace *MetaNamespace::fromQtMetaObject(const QMetaObject *metaObject, bool cache)
+const MetaNamespace *MetaNamespace::fromQtMetaObject(const QMetaObject *metaObject)
 {
     static const QList<MetaInfoValidator> validators = { META_SCHEMA, META_TABLE_PREFIX, META_NAMING, META_CONNECTION };
 
-    if (cache && MetaRegistry::hasMetaSchema(metaObject->className()))
+    if (MetaRegistry::hasMetaSchema(metaObject->className()))
         return MetaRegistry::metaSchema(metaObject);
 
     MetaInfoExtractor infos(validators);
@@ -106,14 +120,24 @@ const MetaNamespace *MetaNamespace::fromQtMetaObject(const QMetaObject *metaObje
     MetaNamespaceData *data = new MetaNamespaceData();
     data->schema = infos.get(META_SCHEMA);
     data->tablePrefix = infos.get(META_TABLE_PREFIX);
-    data->namingConvention = infos.get(META_NAMING, "Laravel");
+    data->namingConvention = infos.get(META_NAMING);
     data->connectionName = infos.get(META_CONNECTION);
     data->qtMetaObject = metaObject;
 
-    if (cache)
-        return MetaRegistry::registerMetaSchema(new MetaNamespace(data));
-    else
-        return new MetaNamespace(data);
+    QStringList namespaces = QString(metaObject->className()).split("::");
+    namespaces.removeLast();
+
+    if (namespaces.isEmpty()) {
+        if (metaObject != &QEloquent::staticMetaObject) {
+            const char *cls = QEloquent::staticMetaObject.className();
+            data->parent = QByteArray::fromRawData(cls, std::strlen(cls));
+        }
+    } else {
+        auto ns = MetaRegistry::metaSchema(namespaces.join("::").toLatin1());
+        if (ns != nullptr) data->parent = ns->namespaceName();
+    }
+
+    return MetaRegistry::registerMetaSchema(new MetaNamespace(data));
 }
 
 } // namespace QEloquent

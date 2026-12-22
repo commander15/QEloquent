@@ -19,12 +19,6 @@ public:
     static bool hasMetaSchema(QByteArrayView namespaceName);
     static const MetaNamespace *metaSchema(QByteArrayView namespaceName);
     static const MetaNamespace *metaSchema(const QMetaObject*qtMetaObject);
-    template <typename Predicate> const MetaNamespace *metaSchema(Predicate &&pred);
-
-
-    template<typename T> static const MetaNamespace *metaSchema()
-        requires requires { { T::staticMetaObject } -> std::convertible_to<const QMetaObject&>; }
-    { return metaSchema(&T::staticMetaObject); }
 
     static bool hasMetaObject(QByteArrayView className);
     static const MetaObject *metaObject(QByteArrayView className);
@@ -52,28 +46,6 @@ private:
     friend class MetaObject;
     friend void registerNamespace(const QMetaObject *);
 };
-
-template<typename Predicate>
-inline const MetaNamespace *MetaRegistry::metaSchema(Predicate &&pred)
-{
-    QReadLocker locker(&s_lock);
-    const auto it = std::find_if(s_metaSchemas.cbegin(), s_metaSchemas.cend(),
-                                 [&pred](const Pointer<MetaNamespace> &ptr) {
-                                     return std::invoke(pred, ptr.get());
-                                 });
-    return (it != s_metaSchemas.cend()) ? it->get() : nullptr;
-}
-
-template<typename Predicate>
-inline const MetaObject *MetaRegistry::metaObject(Predicate &&pred)
-{
-    QReadLocker locker(&s_lock);
-    const auto it = std::find_if(s_metaObjects.cbegin(), s_metaObjects.cend(),
-                                 [&pred](const Pointer<MetaObject> &ptr) {
-                                     return std::invoke(pred, ptr.get());
-                                 });
-    return (it != s_metaObjects.cend()) ? it->get() : nullptr;
-}
 
 } // namespace QEloquent
 

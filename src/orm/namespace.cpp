@@ -6,7 +6,8 @@ namespace QEloquent {
 
 void registerNamespace(const QMetaObject *qtMetaObject)
 {
-    auto ns = MetaNamespace::fromQtMetaObject(qtMetaObject, true);
+    qDebug("QEloquent::registerNamespace(%s)", qtMetaObject->className());
+    auto ns = MetaNamespace::fromQtMetaObject(qtMetaObject);
     Q_UNUSED(ns)
 }
 

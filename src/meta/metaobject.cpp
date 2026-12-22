@@ -73,7 +73,7 @@ QString MetaObject::fullTableName() const
             table.append(part);
     };
 
-    construct(d->metaNamespace->schema());
+    construct(d->metaNamespace->schemaName());
     construct(d->metaNamespace->tablePrefix() + d->tableName);
     return table.join('.');
 }
