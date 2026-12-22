@@ -38,6 +38,10 @@ private:
     static const MetaNamespace *registerMetaSchema(MetaNamespace *metaSchema);
     static const MetaObject *registerMetaObject(MetaObject *metaObject);
 
+    static void lockForRead() { s_lock.lockForRead(); }
+    static void lockForWrite() { s_lock.lockForWrite(); }
+    static void unlock() { s_lock.unlock(); }
+
     static QHash<QByteArray, Pointer<MetaNamespace>> s_metaSchemas;
     static QHash<QByteArray, Pointer<MetaObject>> s_metaObjects;
     static QReadWriteLock s_lock;

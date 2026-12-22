@@ -55,16 +55,22 @@ TransactionGuard::TransactionGuard()
  */
 TransactionGuard::TransactionGuard(const QString &connection)
     : m_connection(connection)
+    , m_started(false)
     , m_commit(false)
 {
     Connection con = Connection::connection(connection);
-    if (con.isOpen() && con.beginTransaction()) {
-        m_started = true;
-    } else {
-        m_started = false;
+    if (!con.isOpen()) {
+        m_errorString = "connection is not open";
+        return;
+    }
+
+    if (!con.beginTransaction()) {
         m_errorCode = con.lastError().nativeErrorCode();
         m_errorString = con.lastError().text();
+        return;
     }
+
+    m_started = true;
 }
 
 /**

@@ -97,7 +97,8 @@ Result<int> seed()
         if (!users)
             return;
 
-        auto products = Product::where("name", "Organic Apple").dump().first();
+        auto products = Product::where("name", "Organic Apple").first();
+        qDebug() << "s" << products->stock();
         if (!products)
             return;
 
@@ -120,7 +121,7 @@ Result<int> seed()
 
     Seeder::disableAutoRegistration();
 
-    Product::with({"stock", "category"}).dump();
+    qDebug() << Category::with("products").first()->products();
     //
 
     qDebug() << "Seeding...";

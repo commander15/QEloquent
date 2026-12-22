@@ -8,12 +8,12 @@ TEST_F(SimpleCRUDTest, RetrieveValidInstanceForExistingRecord) {
 
     // Retrieve apple
     auto result = SimpleProduct::find(1);
-    ASSERT_TRUE(result) << (result ? "" : TEST_STR(result.error().text()));
+    ASSERT_TRUE(result) << (result ? "" : result.error().text());
 
     // Check it
     const SimpleProduct product = result.value();
     auto checkResult = isReallyAnApple(product);
-    ASSERT_TRUE(checkResult) << (checkResult ? "" : TEST_STR(checkResult.error()));
+    ASSERT_TRUE(checkResult) << (checkResult ? "" : checkResult.error());
 }
 
 TEST_F(SimpleCRUDTest, RetrieveValidInstancesForExistingRecords) {
@@ -22,7 +22,7 @@ TEST_F(SimpleCRUDTest, RetrieveValidInstancesForExistingRecords) {
 
     // Retrieve apple, banana and milk
     auto result = SimpleProduct::all();
-    ASSERT_TRUE(result) << (result ? "" : TEST_STR(result.error().text()));
+    ASSERT_TRUE(result) << (result ? "" : result.error().text());
     ASSERT_EQ(result->count(), 3);
 
     // Cheking results
@@ -30,15 +30,15 @@ TEST_F(SimpleCRUDTest, RetrieveValidInstancesForExistingRecords) {
 
     const SimpleProduct apple = result->at(0);
     checkResult = isReallyAnApple(apple);
-    ASSERT_TRUE(checkResult) << (checkResult ? "" : TEST_STR(checkResult.error()));
+    ASSERT_TRUE(checkResult) << (checkResult ? "" : checkResult.error());
 
     const SimpleProduct banana = result->at(1);
     checkResult = isReallyABanana(banana);
-    ASSERT_TRUE(checkResult) << (checkResult ? "" : TEST_STR(checkResult.error()));
+    ASSERT_TRUE(checkResult) << (checkResult ? "" : checkResult.error());
 
     const SimpleProduct milk = result->at(2);
     checkResult = isReallyMilk(milk);
-    ASSERT_TRUE(checkResult) << (checkResult ? "" : TEST_STR(checkResult.error()));
+    ASSERT_TRUE(checkResult) << (checkResult ? "" : checkResult.error());
 }
 
 TEST_F(SimpleCRUDTest, StoreValidInstanceToDB) {
@@ -52,12 +52,12 @@ TEST_F(SimpleCRUDTest, StoreValidInstanceToDB) {
     kivo.price = 2.5;
     kivo.barcode = "45648486454";
     kivo.setProperty("categoryId", 2); // Milky
-    ASSERT_TRUE(kivo.save()) << TEST_STR(kivo.lastError().text());
-    ASSERT_EQ(kivo.id, 4) << TEST_STR("Kivo got id " + QString::number(kivo.id));
+    ASSERT_TRUE(kivo.save()) << kivo.lastError().text();
+    ASSERT_EQ(kivo.id, 4) << "Kivo got id " + QString::number(kivo.id);
 
     // Checking
     auto result = connection.exec("SELECT * FROM Products WHERE id = 4");
-    ASSERT_TRUE(result) << TEST_STR(result ? "" : result.error().text());
+    ASSERT_TRUE(result) << (result ? "" : result.error().text());
     ASSERT_TRUE(result->next()) << "Kivo record not found";
 
     // Clone for comparison
@@ -66,7 +66,7 @@ TEST_F(SimpleCRUDTest, StoreValidInstanceToDB) {
 
     // Comparing
     auto comparison = isReally(clone, kivo);
-    ASSERT_TRUE(comparison) << TEST_STR(comparison ? "" : comparison.error());
+    ASSERT_TRUE(comparison) << (comparison ? "" : comparison.error());
 }
 
 TEST_F(SimpleCRUDTest, UpdateValidInstanceOnDB) {
@@ -74,19 +74,19 @@ TEST_F(SimpleCRUDTest, UpdateValidInstanceOnDB) {
     migrateAndSeed();
 
     auto findResult = SimpleProduct::find(1);
-    ASSERT_TRUE(findResult) << TEST_STR(findResult ? "" : findResult.error().text());
+    ASSERT_TRUE(findResult) << (findResult ? "" : findResult.error().text());
 
     SimpleProduct apple = findResult.value();
     apple.name = "Bio Apple"; // Changing name
 
     // Saving changes
-    ASSERT_TRUE(apple.save()) << TEST_STR(apple.lastError().text());
+    ASSERT_TRUE(apple.save()) << apple.lastError().text();
 
     // Checking
     auto result = connection.exec("SELECT name FROM Products WHERE id = 1");
-    ASSERT_TRUE(result) << TEST_STR(result ? "" : result.error().text());
+    ASSERT_TRUE(result) << (result ? "" : result.error().text());
     ASSERT_TRUE(result->next()) << "Bio Apple not found";
-    ASSERT_EQ(TEST_STR(result->value(0).toString()), "Bio Apple");
+    ASSERT_EQ(result->value(0).toString(), "Bio Apple");
 }
 
 TEST_F(SimpleCRUDTest, DeleteValidInstanceOnDB) {
@@ -94,14 +94,14 @@ TEST_F(SimpleCRUDTest, DeleteValidInstanceOnDB) {
     migrateAndSeed();
 
     auto findResult = SimpleProduct::find(1);
-    ASSERT_TRUE(findResult) << TEST_STR(findResult ? "" : findResult.error().text());
+    ASSERT_TRUE(findResult) << (findResult ? "" : findResult.error().text());
 
     SimpleProduct apple = findResult.value();
-    ASSERT_TRUE(apple.deleteData()) << TEST_STR(findResult ? "" : findResult.error().text());
+    ASSERT_TRUE(apple.deleteData()) << (findResult ? "" : findResult.error().text());
 
     // Checking
     auto result = connection.exec("SELECT id FROM Products WHERE id = 1");
-    ASSERT_TRUE(result) << TEST_STR(result ? "" : result.error().text());
+    ASSERT_TRUE(result) << (result ? "" : result.error().text());
     ASSERT_FALSE(result->next()) << "Bio Apple still there found";
 }
 
@@ -111,12 +111,12 @@ TEST_F(SimpleCRUDTest, DeleteValidInstancesOnDB) {
 
     // Fruits
     auto removeResult = SimpleProduct::where("category_id", 1).deleteData();
-    ASSERT_TRUE(removeResult) << TEST_STR(removeResult ? "" : removeResult.error().text());
+    ASSERT_TRUE(removeResult) << (removeResult ? "" : removeResult.error().text());
     ASSERT_EQ(removeResult.value(), 2); // 2 records deleted
 
     // Checking
     auto result = connection.exec("SELECT COUNT(id) FROM Products WHERE category_id = 1");
-    ASSERT_TRUE(result) << TEST_STR(result ? "" : result.error().text());
+    ASSERT_TRUE(result) << (result ? "" : result.error().text());
     ASSERT_TRUE(result->next());
     ASSERT_EQ(result->value(0).toInt(), 0); // No records remain
 }

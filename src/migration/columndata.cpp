@@ -388,7 +388,7 @@ QStringList ColumnData::checks(Driver *driver) const
 {
     QStringList checks;
     const QString &expr = QStringLiteral("%1 %2= %3")
-                              .arg(driver->escapeFieldName(data->columnName));
+                              .arg(driver->escapeIdentifier(data->columnName, Driver::FieldName));
     if (data->minValue.isValid())
         checks.append(expr.arg(">", driver->formatValue(data->minValue)));
     if (data->maxValue.isValid())
@@ -398,7 +398,7 @@ QStringList ColumnData::checks(Driver *driver) const
         std::transform(data->inValues.begin(), data->inValues.end(), std::back_inserter(values), [&driver] (const QVariant &value) {
             return driver->formatValue(value);
         });
-        checks.append(driver->escapeFieldName(data->columnName) + " IN (" + values.join(", ") + ')');
+        checks.append(driver->escapeIdentifier(data->columnName, Driver::FieldName) + " IN (" + values.join(", ") + ')');
     }
     checks.append(data->checkExpr);
     return checks;

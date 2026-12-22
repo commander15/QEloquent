@@ -335,7 +335,7 @@ inline Query &QueryBuilder<Model, Maker>::fixQuery(Query &query)
 {
     const MetaObject *meta = Maker::metaObject();
     return query.connection(meta->connectionName())
-        .table(meta->tableName())
+        .table(meta->fullTableName())
         .raw(QString());
 }
 

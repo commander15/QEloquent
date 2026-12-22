@@ -43,6 +43,9 @@ public:
 
     mutable SQLiteGrammar m_grammar;
 #endif
+
+    static inline const QString driverType = "sqlite";
+    static inline const QStringList qtDrivers = { "QSQLITE" };
 };
 
 } // namespace QEloquent

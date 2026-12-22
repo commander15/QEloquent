@@ -7,6 +7,8 @@
 #include <QEloquent/namingconvention.h>
 #include <QEloquent/connection.h>
 
+#include <QMutex>
+
 #define META_SCHEMA       "schema"
 #define META_TABLE_PREFIX "tablePrefix"
 
@@ -20,7 +22,10 @@ public:
     QString namingConvention;
     QString connectionName;
 
-    QByteArray parent;
+    QByteArray parentName;
+    QAtomicPointer<const MetaNamespace> parent;
+
+    QMutex mutex;
     const QMetaObject *qtMetaObject = nullptr;
 };
 
@@ -46,7 +51,9 @@ QString MetaNamespace::schemaName() const
     const MetaNamespace *p = parent();
     if (p == nullptr)
         return d->schema;
-    return p->schemaName() + '.' + d->schema;
+
+    const QString parentSchema = p->schemaName();
+    return (parentSchema.isEmpty() ? d->schema : parentSchema + '.' + d->schema);
 }
 
 QString MetaNamespace::tablePrefix() const
@@ -54,7 +61,9 @@ QString MetaNamespace::tablePrefix() const
     const MetaNamespace *p = parent();
     if (p == nullptr)
         return d->tablePrefix;
-    return p->tablePrefix() + d->tablePrefix;
+
+    const QString parentPrefix = p->tablePrefix();
+    return (parentPrefix.isEmpty() ? d->tablePrefix : parentPrefix + d->tablePrefix);
 }
 
 QString MetaNamespace::namingConventionName() const
@@ -83,8 +92,13 @@ Connection MetaNamespace::connection() const
 
 const MetaNamespace *MetaNamespace::parent() const
 {
-    const MetaNamespace *p = MetaNamespace::fromName(d->parent);
-    return (p == this ? nullptr : p);
+    if (d->parentName.isEmpty())
+        return nullptr;
+
+    QMutexLocker locker(&d->mutex);
+    if (d->parent == nullptr)
+        return d->parent = MetaNamespace::fromName(d->parentName);
+    return d->parent;
 }
 
 const QMetaObject *MetaNamespace::qtMetaObject() const
@@ -130,11 +144,11 @@ const MetaNamespace *MetaNamespace::fromQtMetaObject(const QMetaObject *metaObje
     if (namespaces.isEmpty()) {
         if (metaObject != &QEloquent::staticMetaObject) {
             const char *cls = QEloquent::staticMetaObject.className();
-            data->parent = QByteArray::fromRawData(cls, std::strlen(cls));
+            data->parentName = QByteArray::fromRawData(cls, std::strlen(cls));
         }
     } else {
         auto ns = MetaRegistry::metaSchema(namespaces.join("::").toLatin1());
-        if (ns != nullptr) data->parent = ns->namespaceName();
+        if (ns != nullptr) data->parentName = ns->namespaceName();
     }
 
     return MetaRegistry::registerMetaSchema(new MetaNamespace(data));

@@ -68,7 +68,7 @@ MetaObject *MetaObjectGeneration::generate()
     NamingConvention *convention = NamingConvention::convention(infos.get(META_NAMING, data->metaNamespace->namingConventionName()));
     data->namingConvention = convention->conventionName();
 
-    const QString defaultTableName = convention->tableName(className);
+    const QString defaultTableName = convention->tableName(className.section("::", -1));
     data->tableName = infos.get(META_TABLE, defaultTableName);
 
     // Discovering properties
@@ -114,7 +114,9 @@ MetaObject *MetaObjectGeneration::generate()
     for (const auto &task : std::as_const(m_pendingTasks))
         task();
 
-    if (data->primaryPropertyIndex < 0) {
+    bool warn = (std::strcmp(qtMetaObject->className(), "QEloquent::Model"));
+
+    if (warn && data->primaryPropertyIndex < 0) {
         warning() << qtMetaObject->className() << " model didn't have a primary key";
     }
 

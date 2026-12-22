@@ -41,6 +41,9 @@ public:
 
     mutable MySQLGrammar m_grammar;
 #endif
+
+    static inline const QString driverType = "mysql";
+    static inline const QStringList qtDrivers = { "QMYSQL", "QMARIADB" };
 };
 
 } // namespace QEloquent

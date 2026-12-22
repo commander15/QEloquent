@@ -9,7 +9,7 @@ TEST_F(ComplexCRUDTest, RetrieveWithHasOneRelation) {
     migrateAndSeed();
 
     auto result = Product::find(1);
-    ASSERT_TRUE(result) << (result ? "" : TEST_STR(result.error().text()));
+    ASSERT_TRUE(result) << (result ? "" : result.error().text());
 
     Product product = result.value();
     auto stockRelation = product.stock();
@@ -25,7 +25,7 @@ TEST_F(ComplexCRUDTest, RetrieveWithBelongsTo) {
     migrateAndSeed();
 
     auto result = Stock::find(1);
-    ASSERT_TRUE(result) << (result ? "" : TEST_STR(result.error().text()));
+    ASSERT_TRUE(result) << (result ? "" : result.error().text());
 
     Stock stock = result.value();
     auto productRelation = stock.product();
@@ -33,7 +33,7 @@ TEST_F(ComplexCRUDTest, RetrieveWithBelongsTo) {
     ASSERT_TRUE(productRelation.get());
     ASSERT_EQ(productRelation.count(), 1);
     ASSERT_EQ(productRelation->id, 1);
-    ASSERT_EQ(TEST_STR(productRelation->name), "Apple");
+    ASSERT_EQ(productRelation->name, "Apple");
 }
 
 TEST_F(ComplexCRUDTest, RetrieveWithHasMany) {
@@ -41,7 +41,7 @@ TEST_F(ComplexCRUDTest, RetrieveWithHasMany) {
     migrateAndSeed();
 
     auto result = Category::find(1); // Fruits
-    ASSERT_TRUE(result) << (result ? "" : TEST_STR(result.error().text()));
+    ASSERT_TRUE(result) << (result ? "" : result.error().text());
 
     Category category = result.value();
     auto productsRelation = category.products();
@@ -62,14 +62,14 @@ TEST_F(ComplexCRUDTest, RetrieveWithReverseBelongsTo) {
     migrateAndSeed();
 
     auto result = Product::find(1); // Apple
-    ASSERT_TRUE(result) << (result ? "" : TEST_STR(result.error().text()));
+    ASSERT_TRUE(result) << (result ? "" : result.error().text());
 
     Product product = result.value();
     auto categoryRelation = product.category();
 
     ASSERT_TRUE(categoryRelation.get());
     ASSERT_EQ(categoryRelation.count(), 1);
-    ASSERT_EQ(TEST_STR(categoryRelation->name), "Fruits");
+    ASSERT_EQ(categoryRelation->name, "Fruits");
 }
 
 TEST_F(ComplexCRUDTest, RetrieveWithBelongsToMany) {
@@ -82,12 +82,12 @@ TEST_F(ComplexCRUDTest, RetrieveWithBelongsToMany) {
     User admin = userResult.value();
 
     auto groupsRelation = admin.groups();
-    ASSERT_TRUE(groupsRelation.get()) << TEST_STR(groupsRelation.lastError().message());
+    ASSERT_TRUE(groupsRelation.get()) << groupsRelation.lastError().message();
     ASSERT_GE(groupsRelation.count(), 1);
 
     bool foundManagers = false;
     for (const auto &group : groupsRelation) {
-        if (TEST_STR(group.name) == "Stock Managers") foundManagers = true;
+        if (group.name == "Stock Managers") foundManagers = true;
     }
     ASSERT_TRUE(foundManagers);
 
@@ -102,7 +102,7 @@ TEST_F(ComplexCRUDTest, RetrieveWithBelongsToMany) {
 
     bool foundUser = false;
     for (const auto &user : usersRelation) {
-        if (TEST_STR(user.name) == "Amadou Benjamain") foundUser = true;
+        if (user.name == "Amadou Benjamain") foundUser = true;
     }
     ASSERT_TRUE(foundUser);
 }
@@ -122,7 +122,7 @@ TEST_F(ComplexCRUDTest, RetrieveWithBelongsToManyThrough) {
 
     bool foundManagers = false;
     for (const auto &group : groupsRelation) {
-        if (TEST_STR(group.name) == "Stock Managers") foundManagers = true;
+        if (group.name == "Stock Managers") foundManagers = true;
     }
     ASSERT_TRUE(foundManagers);
 }
@@ -193,6 +193,6 @@ TEST_F(ComplexCRUDTest, relationFilteringWorks) {
     Category fruits = pResult.value();
 
     auto products = fruits.products().where("name", "LIKE", "A%");
-    ASSERT_TRUE(products.get()) << TEST_STR(products.lastError().text());
-    ASSERT_EQ(TEST_STR(products.lastQuery().whereClause()), "WHERE \"name\" LIKE 'A%' AND \"category_id\" = 1");
+    ASSERT_TRUE(products.get()) << products.lastError().text();
+    ASSERT_EQ(products.lastQuery().whereClause(), "WHERE \"name\" LIKE 'A%' AND \"category_id\" = 1");
 }

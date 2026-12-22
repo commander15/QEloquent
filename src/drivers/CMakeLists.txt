@@ -1,6 +1,6 @@
 target_headers(QEloquent
     PUBLIC
-        driver.h
+        driver.h driverfactory.h
     PRIVATE
         driver_p.h
         impl/sqlitedriver_p.h
@@ -10,7 +10,7 @@ target_headers(QEloquent
 
 target_sources(QEloquent
     PRIVATE
-        driver.cpp
+        driver.cpp driverfactory.cpp
         impl/sqlitedriver.cpp
         impl/mysqldriver.cpp
         impl/postgresdriver.cpp

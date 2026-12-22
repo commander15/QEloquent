@@ -1,70 +1,25 @@
-#include <qeltest/test.h>
+#include "namespace_test.h"
 
-#include <QEloquent/namespace.h>
-#include <QEloquent/model.h>
 #include <QEloquent/metanamespace.h>
-
-class NamespaceTest : public Test {};
-
-namespace Store {
-
-Q_NAMESPACE
-Q_CLASSINFO("orm:schema", "store")
-Q_CLASSINFO("orm:tablePrefix", "tbl_")
-QELOQUENT_NAMESPACE(Store)
-
-class Product : public QEloquent::SmartModel
-{
-    Q_GADGET
-    QELOQUENT_MODEL(Product)
-};
-
-namespace Catalog {
-
-Q_NAMESPACE
-Q_CLASSINFO("orm:schema", "catalog")
-QELOQUENT_NAMESPACE(Catalog)
-
-class Item : public QEloquent::SmartModel
-{
-    Q_GADGET
-    QELOQUENT_MODEL(Item)
-};
-
-} // namespace Catalog
-
-} // namespace Store
-
-namespace Unregistered {
-
-class OrphanModel : public QEloquent::SmartModel
-{
-    Q_GADGET
-    QELOQUENT_MODEL(OrphanModel)
-};
-
-} // namespace Unregistered
 
 void checkMetaNamespace(
     const QEloquent::MetaNamespace *ns,
-    const char *expectedName = "Store",
-    const char *expectedSchema = "store",
-    const char *expectedPrefix = "tbl_")
+    const char *expectedName,
+    const char *expectedSchema,
+    const char *expectedPrefix)
 {
     ASSERT_NE(ns, nullptr);
     ASSERT_TRUE(ns->isValid());
-    ASSERT_EQ(TEST_STR(ns->namespaceName()), expectedName);
-    ASSERT_EQ(TEST_STR(ns->schemaName()), expectedSchema);
-    ASSERT_EQ(TEST_STR(ns->tablePrefix()), expectedPrefix);
+    ASSERT_EQ(ns->namespaceName(), expectedName);
+    ASSERT_EQ(ns->schemaName(), expectedSchema);
+    ASSERT_EQ(ns->tablePrefix(), expectedPrefix);
 }
-
-#include "namespace_test.moc"
 
 TEST_F(NamespaceTest, metaNamespaceRetrievalSucceed)
 {
     using namespace QEloquent;
     const MetaNamespace *ns = MetaNamespace::fromName("Store");
-    checkMetaNamespace(ns, "Store");
+    checkMetaNamespace(ns, "Store", "store", "tbl_");
 }
 
 TEST_F(NamespaceTest, metaNamespaceMissingReturnsNullptr)
@@ -80,7 +35,7 @@ TEST_F(NamespaceTest, metaNamespaceLinkWellToModel)
     const MetaObject *mo = MetaObject::from<Store::Product>();
     ASSERT_NE(mo, nullptr);
     const MetaNamespace *ns = mo->schema();
-    checkMetaNamespace(ns, "Store");
+    checkMetaNamespace(ns, "Store", "store", "tbl_");
 }
 
 TEST_F(NamespaceTest, nestedNamespaceResolvesAncestorSchema)
@@ -89,7 +44,7 @@ TEST_F(NamespaceTest, nestedNamespaceResolvesAncestorSchema)
     const MetaObject *mo = MetaObject::from<Store::Catalog::Item>();
     ASSERT_NE(mo, nullptr);
     const MetaNamespace *ns = mo->schema();
-    checkMetaNamespace(ns, "Store::Catalog");
+    checkMetaNamespace(ns, "Store::Catalog", "store.catalog", "tbl_cat_");
 }
 
 TEST_F(NamespaceTest, modelWithoutNamespaceHasTheQEloquentSchema)
@@ -101,4 +56,19 @@ TEST_F(NamespaceTest, modelWithoutNamespaceHasTheQEloquentSchema)
     const MetaNamespace *ns = mo->schema();
     ASSERT_NE(ns, nullptr);
     ASSERT_EQ(ns->namespaceName(), "QEloquent");
+}
+
+TEST_F(NamespaceTest, modelWithMultipleNamespacesHasThemAll)
+{
+    using namespace QEloquent;
+    const MetaObject *mo = MetaObject::from<Store::Catalog::Confidential::SecurityCode>();
+    ASSERT_NE(mo, nullptr);
+
+    const MetaNamespace *ns = mo->schema();
+    ASSERT_NE(ns, nullptr);
+    ASSERT_EQ(ns->namespaceName(), "Store::Catalog::Confidential");
+    ASSERT_EQ(ns->schemaName(), "store.catalog.top_secret");
+    ASSERT_EQ(ns->tablePrefix(), "tbl_cat_secrets_");
+    ASSERT_EQ(mo->tableName(), "security_codes");
+    ASSERT_EQ(mo->fullTableName(), "store.catalog.top_secret.tbl_cat_secrets_security_codes");
 }

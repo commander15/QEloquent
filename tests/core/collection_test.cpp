@@ -178,14 +178,10 @@ TEST_F(CollectionTest, SerializeStandaloneSerializableAndModels)
     EXPECT_EQ(catMaps.size(), categories.size());
 }
 
-TEST_F(CollectionTest, SerializationContextAndStringHelpers)
+TEST_F(CollectionTest, SerializationContext)
 {
     QEloquent::Collection<Tag> tags;
     EXPECT_FALSE(tags.serializationContext().isEmpty());
-    EXPECT_EQ(TEST_STR(tags.serializationContext()),
-              TEST_STR(tags.serializationContext().toStdString().c_str()));
-
-    QStringList sampleList{QStringLiteral("one"), QStringLiteral("two")};
-    auto converted = TEST_STR_LIST(sampleList);
-    EXPECT_EQ(converted.size(), 2u);
+    EXPECT_EQ(tags.serializationContext(),
+              tags.serializationContext().toStdString().c_str());
 }

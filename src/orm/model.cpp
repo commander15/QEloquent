@@ -154,14 +154,50 @@ QVariant Model::property(const QString &name) const
  */
 void Model::setProperty(const QString &name, const QVariant &value)
 {
-    MODEL_DATA(Model);
     const MetaProperty property = metaObject()->property(name);
+    setProperty(property, value);
+}
+
+void Model::setProperty(const MetaProperty &property, const QVariant &value)
+{
+    MODEL_DATA(Model);
     if (property.isValid())
         property.write(this, value);
-    else if (value.isNull() && data->dynamicProperties.contains(name))
-        data->dynamicProperties.remove(name);
+    else if (value.isNull() && data->dynamicProperties.contains(property.propertyName()))
+        data->dynamicProperties.remove(property.propertyName());
     else
-        data->dynamicProperties.insert(name, value);
+        data->dynamicProperties.insert(property.propertyName(), value);
+}
+
+bool Model::updateProperty(const QString &name, const QVariant &value)
+{
+    const MetaProperty property = metaObject()->property(name);
+    return updateProperty(property, value);
+}
+
+bool Model::updateProperty(const MetaProperty &property, const QVariant &value)
+{
+    if (!property.isValid() || !property.isWritable() || !exists())
+        return false;
+
+    const MetaProperty timestamp = metaObject()->updateTimestamp();
+    const QDateTime now = connection().now().valueOr(QDateTime::currentDateTimeUtc());
+    const bool auditable = timestamp.hasAttribute(MetaProperty::DatabaseField);
+
+    Result<QSqlQuery, QSqlError> r = exec([&property, &value, &auditable, &timestamp, &now](const Query &q) -> QString {
+        DataMap map = { {property.fieldName(), value} };
+        if (auditable)
+            map.insert(timestamp.fieldName(), now);
+        return QueryGenerator::updateStatement(map, q);
+    }, true);
+
+    if (!r.isOk())
+        return false;
+
+    property.write(this, value, false);
+    if (auditable)
+        timestamp.write(this, now, false);
+    return true;
 }
 
 /*!
@@ -185,16 +221,14 @@ QVariant Model::field(const QString &name) const
  */
 void Model::setField(const QString &name, const QVariant &value)
 {
-    MODEL_DATA(Model);
     const MetaProperty property = metaObject()->property(name, MetaObject::ResolveByFieldName);
-    if (property.isValid()) {
-        property.write(this, value);
-        return;
-    }
+    return setProperty(property, value);
+}
 
-    // Fallback to dynamic properties
-    const QString prop = metaObject()->namingConvention()->propertyName(name, metaObject()->tableName());
-    data->dynamicProperties.insert(prop, value);
+bool Model::updateField(const QString &name, const QVariant &value)
+{
+    const MetaProperty property = metaObject()->property(name, MetaObject::ResolveByFieldName);
+    return updateProperty(property, value);
 }
 
 /*!
@@ -207,6 +241,19 @@ bool Model::exists()
     const MetaProperty primary = metaObject()->primaryProperty();
     if (!primary.isValid() || primary.isNull(this))
         return false;
+
+    const QVariant value = primary.read(this);
+    if (value.isNull())
+        return false;
+
+    // If data had been fetched, we check the pk value
+    if (!data->lastQuery.tableName().isEmpty()) {
+        if (value.canConvert<qint64>())
+            return value.value<qint64>() > 0;
+
+        if (!value.canConvert<QString>())
+            return !value.toString().isEmpty();
+    }
 
     auto result = exec([&primary](const Query &query) {
         return QueryGenerator::selectStatement(primary.fieldName(), query);
@@ -604,7 +651,7 @@ Query Model::newQuery(const std::function<QString (const Query &)> &statementGen
     }
 
     return query
-        .table(metaObject()->tableName())
+        .table(metaObject()->fullTableName())
         .connection(metaObject()->connectionName())
         .raw(statementGenerator(query));
 }

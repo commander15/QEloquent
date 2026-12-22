@@ -59,9 +59,13 @@ public:
 
     QVariant property(const QString &name) const;
     void setProperty(const QString &name, const QVariant &value);
+    void setProperty(const MetaProperty &property, const QVariant &value);
+    bool updateProperty(const QString &name, const QVariant &value);
+    bool updateProperty(const MetaProperty &property, const QVariant &value);
 
     QVariant field(const QString &name) const;
     void setField(const QString &name, const QVariant &value);
+    bool updateField(const QString &name, const QVariant &value);
 
     bool exists() override;
     bool deletePermanently();

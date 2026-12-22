@@ -59,7 +59,7 @@ QByteArray MetaObject::className() const
 
 QString MetaObject::tableName() const
 {
-    return (d->metaNamespace == nullptr ? QString() : d->metaNamespace->tablePrefix()) + d->tableName;
+    return d->tableName;
 }
 
 QString MetaObject::fullTableName() const

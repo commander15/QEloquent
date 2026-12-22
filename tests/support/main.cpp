@@ -1,10 +1,10 @@
+#include "test.h"
+
 #include <gtest/gtest.h>
 
 #include <QCoreApplication>
 #include <QLocale>
 #include <QLoggingCategory>
-
-#include "test.h"
 
 int main(int argc, char *argv[])
 {

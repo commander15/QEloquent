@@ -1,4 +1,8 @@
-qt_add_library(qeloquent_test_support STATIC test.h test.cpp main.cpp)
+qt_add_library(qeloquent_test_support STATIC
+    main.cpp
+    test.h test.cpp
+    print.h print.cpp
+)
 
 target_link_libraries(qeloquent_test_support PUBLIC GTest::gtest QEloquent)
 

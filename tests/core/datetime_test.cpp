@@ -31,22 +31,22 @@ TEST_F(DateTimeTest, parsingStringWithNoTzDataSucceed)
         const QVariant val = prop.fixValue(QVariant(str));
 
         QDateTime dt = val.toDateTime();
-        ASSERT_TRUE(dt.isValid()) << "Occured when processing '" << TEST_STR(str) << "'";
+        ASSERT_TRUE(dt.isValid()) << "Occured when processing '" << str << "'";
 
         QDate date = dt.date();
-        ASSERT_TRUE(date.isValid()) << "Occured when processing '" << TEST_STR(str) << "'";
-        ASSERT_EQ(date.day(), 11) << "Occured when processing '" << TEST_STR(str) << "'";
-        ASSERT_EQ(date.month(), 12) << "Occured when processing '" << TEST_STR(str) << "'";
-        ASSERT_EQ(date.year(), 2026) << "Occured when processing '" << TEST_STR(str) << "'";
+        ASSERT_TRUE(date.isValid()) << "Occured when processing '" << str << "'";
+        ASSERT_EQ(date.day(), 11) << "Occured when processing '" << str << "'";
+        ASSERT_EQ(date.month(), 12) << "Occured when processing '" << str << "'";
+        ASSERT_EQ(date.year(), 2026) << "Occured when processing '" << str << "'";
 
         QTime time = dt.time();
-        ASSERT_TRUE(time.isValid()) << "Occured when processing '" << TEST_STR(str) << "'";
-        ASSERT_EQ(time.hour(), 14) << "Occured when processing '" << TEST_STR(str) << "'";
-        ASSERT_EQ(time.minute(), 12) << "Occured when processing '" << TEST_STR(str) << "'";
-        ASSERT_EQ(time.second(), 38) << "Occured when processing '" << TEST_STR(str) << "'";
+        ASSERT_TRUE(time.isValid()) << "Occured when processing '" << str << "'";
+        ASSERT_EQ(time.hour(), 14) << "Occured when processing '" << str << "'";
+        ASSERT_EQ(time.minute(), 12) << "Occured when processing '" << str << "'";
+        ASSERT_EQ(time.second(), 38) << "Occured when processing '" << str << "'";
 
         QTimeZone zone = dt.timeZone();
-        ASSERT_TRUE(zone.isValid()) << "Occured when processing '" << TEST_STR(str) << "'";
-        ASSERT_EQ(TEST_STR(zone.id()), TEST_STR(QTimeZone::utc().id())) << "Occured when processing '" << TEST_STR(str) << "'";
+        ASSERT_TRUE(zone.isValid()) << "Occured when processing '" << str << "'";
+        ASSERT_EQ(zone, QTimeZone::utc()) << "Occured when processing '" << str << "'";
     }
 }

@@ -47,9 +47,9 @@ QString QueryGenerator::selectStatement(const QList<QPair<QString, QString>> &fi
     QStringList merged;
     std::transform(fields.begin(), fields.end(), std::back_inserter(merged), [&driver](const QPair<QString, QString> &item) {
         if (item.second.isEmpty())
-            return driver->escapeFieldName(item.first);
+            return driver->escapeIdentifier(item.first, Driver::FieldName);
         else
-            return item.first + " AS " + driver->escapeFieldName(item.second);
+            return item.first + " AS " + driver->escapeIdentifier(item.second, Driver::FieldName);
     });
     return selectStatement(merged.join(", "), query);
 }
@@ -67,7 +67,7 @@ QString QueryGenerator::selectStatement(const QStringList fields, const Query &q
 
     QStringList escaped;
     std::transform(fields.begin(), fields.end(), std::back_inserter(escaped), [&driver](const QString &field) {
-        return driver->escapeFieldName(field);
+        return driver->escapeIdentifier(field, Driver::FieldName);;
     });
     return selectStatement(escaped.join(", "), query);
 }
@@ -84,7 +84,7 @@ QString QueryGenerator::selectStatement(const QString fields, const Query &query
     const Driver *driver = query.connection().driver();
     if (driver == nullptr) return QString();
 
-    QString statement = "SELECT " + fields + " FROM " + driver->escapeTableName(query.tableName());
+    QString statement = "SELECT " + fields + " FROM " + driver->escapeIdentifier(query.tableName(), Driver::TableName);
     const QString extra = query.toString(driver);
     if (!extra.isEmpty())
         statement.append(' ' + extra);
@@ -106,10 +106,10 @@ QString QueryGenerator::insertStatement(const DataMap &data, const Query &query)
     QStringList values;
     std::for_each(fields.begin(), fields.end(), [&driver, &values, &data](QString &field) {
         values.append(driver->formatValue(data.value(field)));
-        field = driver->escapeFieldName(field);
+        field = driver->escapeIdentifier(field, Driver::FieldName);;
     });
 
-    QString statement = "INSERT INTO " + driver->escapeTableName(query.tableName());
+    QString statement = "INSERT INTO " + driver->escapeIdentifier(query.tableName(), Driver::TableName);
     statement.append(" (" + fields.join(", ") + ") VALUES (" + values.join(", ") + ')');
     return statement;
 }
@@ -130,10 +130,10 @@ QString QueryGenerator::updateStatement(const DataMap &data, const Query &query)
     const QStringList fields = data.keys();
     QStringList values;
     std::transform(fields.begin(), fields.end(), std::back_inserter(values), [&driver, &data](const QString &field) {
-        return driver->escapeFieldName(field) + " = " + driver->formatValue(data.value(field));
+        return driver->escapeIdentifier(field, Driver::FieldName) + " = " + driver->formatValue(data.value(field));
     });
 
-    QString statement = "UPDATE " + driver->escapeTableName(query.tableName());
+    QString statement = "UPDATE " + driver->escapeIdentifier(query.tableName(), Driver::TableName);
     statement.append(" SET " + values.join(", "));
 
     if (query.hasWhere())
@@ -153,7 +153,7 @@ QString QueryGenerator::deleteStatement(const Query &query)
     const Driver *driver = query.connection().driver();
     if (driver == nullptr) return QString();
 
-    QString statement = "DELETE FROM " + driver->escapeTableName(query.tableName());
+    QString statement = "DELETE FROM " + driver->escapeIdentifier(query.tableName(), Driver::TableName);
     if (query.hasWhere())
         statement.append(' ' + query.whereClause(driver));
     return statement;
@@ -199,7 +199,7 @@ QStringList QueryGenerator::alterTableStatements(const TableBlueprint &blueprint
 QString QueryGenerator::escapeFieldName(const QString &name, const Connection &connection)
 {
     const Driver *driver = connection.driver();
-    return (driver == nullptr ? name : driver->escapeFieldName(name));
+    return (driver == nullptr ? name : driver->escapeIdentifier(name, Driver::FieldName));
 }
 
 /*!
@@ -210,7 +210,7 @@ QString QueryGenerator::escapeFieldName(const QString &name, const Connection &c
 QString QueryGenerator::escapeTableName(const QString &name, const Connection &connection)
 {
     const Driver *driver = connection.driver();
-    return (driver == nullptr ? name : driver->escapeTableName(name));
+    return (driver == nullptr ? name : driver->escapeIdentifier(name, Driver::TableName));
 }
 
 /*!
@@ -220,8 +220,7 @@ QString QueryGenerator::escapeTableName(const QString &name, const Connection &c
 */
 QString QueryGenerator::formatValue(const QVariant &value, const Connection &connection)
 {
-    const Driver *driver = connection.driver();
-    return (driver == nullptr ? value.toString() : driver->formatValue(value));
+    return formatValue(value, value.metaType(), connection);
 }
 
 /*!
@@ -233,7 +232,8 @@ QString QueryGenerator::formatValue(const QVariant &value, const Connection &con
 QString QueryGenerator::formatValue(const QVariant &value, const QMetaType &type, const Connection &connection)
 {
     QVariant val(value);
-    val.convert(type);
+    if (val.metaType() != type)
+        val.convert(type);
 
     const Driver *driver = connection.driver();
     return (driver == nullptr ? value.toString() : driver->formatValue(val));

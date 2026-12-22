@@ -2,6 +2,7 @@
 
 #include <QEloquent/error.h>
 #include <QEloquent/driver.h>
+#include <QEloquent/driverfactory.h>
 
 #include <QDateTime>
 #include <QTimeZone>
@@ -286,7 +287,7 @@ Connection Connection::addConnection(const QString &name, const QUrl &url)
 
     // When using SQLite in memory db, the '/' on path is not needed (Linux only)
     // Also, for the others, it's even unwanted (since not file path based)
-    if ((driver == "sqlite")) {
+    if (driver == "sqlite") {
         QString dbName;
 
         // We try using url path first
@@ -380,7 +381,7 @@ Connection Connection::addConnection(const QString &name, const QSqlDatabase &db
     data->connectionName = name;
     data->databaseConnectionName = db.connectionName();
     data->databaseConnectionOwned = ownDb;
-    data->driver = Driver::create(db.driverName(), db.driver());
+    data->driver = DriverFactory::create(db);
 
     Connection con(data);
     s_connections.insert(name, con);

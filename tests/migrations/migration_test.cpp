@@ -40,7 +40,7 @@ TEST_F(MigrationTest, InvalidMigrationMakesMigrateToFail) {
     Migrator::registerMigration(user);
 
     auto result = Migrator::migrate();
-    ASSERT_FALSE(result) << (result ? "" : TEST_STR(result.error().text()));
+    ASSERT_FALSE(result) << (result ? "" : result.error().text());
 }
 
 TEST_F(MigrationTest, ValidMigrationMakesMigrateToSucceed) {
@@ -62,6 +62,6 @@ TEST_F(MigrationTest, ValidMigrationMakesMigrateToSucceed) {
     Migrator::registerMigration(user);
 
     auto result = Migrator::migrate();
-    ASSERT_TRUE(result) << (result ? "" : TEST_STR(result.error().text()));
+    ASSERT_TRUE(result) << (result ? "" : result.error().text());
     ASSERT_EQ(result.value(), 1);
 }

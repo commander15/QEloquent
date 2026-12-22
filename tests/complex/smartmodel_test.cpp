@@ -29,7 +29,7 @@ TEST_F(SmartModelTest, getTest)
     int categoryId = 1;
 
     auto p = SmartProduct::find(productId);
-    ASSERT_TRUE(p) << TEST_STR(p ? "" : p.error().message());
+    ASSERT_TRUE(p) << (p ? "" : p.error().message());
 
     QEloquent::ID id = p->id();
     ASSERT_EQ(id.idType(), QEloquent::ID::IntegerID);
@@ -39,26 +39,26 @@ TEST_F(SmartModelTest, getTest)
 
     QEloquent::Data<QString> name = p->name;
     ASSERT_FALSE(name.isNull());
-    ASSERT_EQ(TEST_STR(name.get()), productName);
-    ASSERT_EQ(TEST_STR(name), productName);
-    ASSERT_EQ(TEST_STR(p->name), productName);
+    ASSERT_EQ(name.get(), productName);
+    ASSERT_EQ(name, productName);
+    ASSERT_EQ(p->name, productName);
 
-    ASSERT_EQ(TEST_STR(p->description), productDescription);
+    ASSERT_EQ(p->description, productDescription);
     ASSERT_EQ(p->price, productPrice);
-    ASSERT_EQ(TEST_STR(p->barcode), productBarcode);
+    ASSERT_EQ(p->barcode, productBarcode);
     ASSERT_EQ(p->property("categoryId").toInt(), categoryId);
 
     ASSERT_TRUE(p->createdAt()->isValid());
     TEST_CMP_DATETIMES(*p->createdAt(), QDateTime::currentDateTimeUtc(), 1000);
 
-    ASSERT_FALSE(p->updatedAt()->isValid()) << TEST_STR(p->updatedAt()->toString());
+    ASSERT_FALSE(p->updatedAt()->isValid()) << p->updatedAt()->toString();
 }
 
 TEST_F(SmartModelTest, uuidGenerationSucceed)
 {
     SmartTestModel test;
     ASSERT_EQ(test.id().idType(), QEloquent::ID::UuidID);
-    ASSERT_EQ("", TEST_STR(test.id<QString>()));
+    ASSERT_EQ("", test.id<QString>());
     ASSERT_TRUE(test.id().uuid().isNull());
 
     ASSERT_FALSE(test.save());

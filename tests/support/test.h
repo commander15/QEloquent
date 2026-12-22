@@ -1,6 +1,8 @@
 #ifndef TEST_H
 #define TEST_H
 
+#include "print.h"
+
 #include <gtest/gtest.h>
 
 #include <list>
@@ -11,13 +13,9 @@
 #include <QEloquent/connection.h>
 
 #include <QSqlError>
-#include <QStringList>
-#include <QMap>
-#include <QDateTime>
-#include <QTimeZone>
 
-#define TEST_STR(str)       ::Test::convertString(str)
-#define TEST_STR_LIST(list) ::Test::convertStringList(list)
+//#define str)       ::Test::convertString(str
+//#define TEST_STR_LIST(list) ::Test::convertStringList(list)
 
 #define TEST_CMP_DATETIMES(D1, D2, T) \
 { \
@@ -76,5 +74,7 @@ protected:
 private:
     static QMap<QString, QByteArray> s_fileCache;
 };
+
+
 
 #endif // TEST_H

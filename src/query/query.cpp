@@ -68,7 +68,7 @@ public:
 
         switch (m_type) {
         case ColumnValue:
-            return (driver == nullptr ? m_variant.toString() : driver->escapeIdentifier(m_variant.toString()));
+            return (driver == nullptr ? m_variant.toString() : driver->escapeIdentifier(m_variant.toString(), Driver::FieldName));
 
         case VariantValue:
             if (m_variant.isNull())
@@ -424,9 +424,13 @@ QString Query::joinClauses(const Driver *driver) const
     QStringList clauses;
 
     for (const auto &join : data->joins) {
-        QString joinClause = join.type + " JOIN " + driver->escapeIdentifier(join.table);
-        joinClause += " ON " + driver->escapeIdentifier(join.first);
-        joinClause += " " + join.op + " " + driver->escapeIdentifier(join.second);
+        static const QString joinBase = QStringLiteral("%1 JOIN %2 ON %3 %4 %5");
+        const QString joinClause = joinBase.arg(
+            join.type,
+            driver->escapeIdentifier(join.table, Driver::TableName),
+            driver->escapeIdentifier(join.first, Driver::FieldName),
+            join.op,
+            driver->escapeIdentifier(join.second, Driver::FieldName));
         clauses.append(joinClause);
     }
 
@@ -546,7 +550,7 @@ QString Query::groupByClause(const Driver *driver) const
 
     QStringList groups = data->groups;
     std::transform(groups.begin(), groups.end(), groups.begin(), [driver](const QString &group) {
-        return driver->escapeIdentifier(group);
+        return driver->escapeIdentifier(group, Driver::FieldName);
     });
     return (groups.isEmpty() ? QString() : "GROUP BY " + groups.join(", "));
 }
@@ -582,7 +586,7 @@ QString Query::orderByClause(const Driver *driver) const
 
     QStringList sorts;
     std::transform(data->sorts.begin(), data->sorts.end(), std::back_inserter(sorts), [driver](const QueryData::Sort &sort) {
-        return driver->escapeIdentifier(sort.field) + ' ' + (sort.order == Qt::AscendingOrder ? "ASC" : "DESC");
+        return driver->escapeIdentifier(sort.field, Driver::FieldName) + ' ' + (sort.order == Qt::AscendingOrder ? "ASC" : "DESC");
     });
     return (sorts.isEmpty() ? QString() : "ORDER BY " + sorts.join(", "));
 }

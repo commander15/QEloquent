@@ -38,7 +38,7 @@ QStringList SchemaGrammar::createTableStatements(const TableBlueprint &blueprint
         }
 
         const QString main = QStringLiteral("CREATE TABLE %1 (%2)")
-                                 .arg(driver->escapeTableName(table.tableName()), (fields + constraints).join(", "));
+                                 .arg(driver->escapeIdentifier(table.tableName(), Driver::TableName), (fields + constraints).join(", "));
         statements.append(main);
     }
 
@@ -66,16 +66,16 @@ QStringList SchemaGrammar::renameTableStatements(const QString &from, const QStr
 {
     return {
         QStringLiteral("ALTER TABLE %1 RENAME TO %2")
-            .arg(driver->escapeTableName(from), driver->escapeTableName(to))
+            .arg(driver->escapeIdentifier(from, Driver::TableName), driver->escapeIdentifier(to, Driver::TableName))
     };
 }
 
 QStringList SchemaGrammar::dropTableStatements(const QString &table, bool ifExists) const
 {
     if (ifExists)
-        return { QStringLiteral("DROP TABLE IF EXISTS %1").arg(driver->escapeTableName(table)) };
+        return { QStringLiteral("DROP TABLE IF EXISTS %1").arg(driver->escapeIdentifier(table, Driver::TableName)) };
     else
-        return { QStringLiteral("DROP TABLE %1").arg(driver->escapeTableName(table)) };
+        return { QStringLiteral("DROP TABLE %1").arg(driver->escapeIdentifier(table, Driver::TableName)) };
 }
 
 QString SchemaGrammar::columnDefinition(const ColumnData &column, bool full) const
@@ -123,7 +123,7 @@ QString SchemaGrammar::columnDefinition(const ColumnData &column, bool full) con
         constraints.append(constraintsDefinitions(column, inlineConstraints(), false));
     }
 
-    const QString fieldName = driver->escapeFieldName(column.columnName());
+    const QString fieldName = driver->escapeIdentifier(column.columnName(), Driver::FieldName);
     return fieldName + ' ' + type + (constraints.isEmpty() ? "" : ' ' + constraints.join(' '));
 }
 
@@ -207,7 +207,7 @@ QStringList SchemaGrammar::constraintsDefinitions(const ColumnData &column, Colu
         if (named) {
             QString pkDef = QStringLiteral("CONSTRAINT pk_%1 PRIMARY KEY(%2%3)")
                                 .arg(column.tableName(),
-                                     driver->escapeFieldName(column.columnName()),
+                                     driver->escapeIdentifier(column.columnName(), Driver::FieldName),
                                      column.hasConstraint(ColumnData::AutoIncrement)
                                          ? ' ' + autoIncrementKeyword() : QString());
             constraints.append(pkDef);
@@ -221,7 +221,7 @@ QStringList SchemaGrammar::constraintsDefinitions(const ColumnData &column, Colu
         if (named) {
             QString uniqueDef = QStringLiteral("CONSTRAINT un_%1_%2 UNIQUE(%3)")
                                     .arg(column.tableName(), column.columnName(),
-                                         driver->escapeFieldName(column.columnName()));
+                                         driver->escapeIdentifier(column.columnName(), Driver::FieldName));
             constraints.append(uniqueDef);
         } else {
             constraints.append("UNIQUE");
@@ -268,12 +268,12 @@ QStringList SchemaGrammar::constraintsDefinitions(const ColumnData &column, Colu
 
         QStringList escapedRefCols = column.refColumns();
         std::transform(escapedRefCols.begin(), escapedRefCols.end(), escapedRefCols.begin(),
-                       [this](const QString &f) { return driver->escapeFieldName(f); });
+                       [this](const QString &f) { return driver->escapeIdentifier(f, Driver::FieldName); });
 
         QString fkDef = QStringLiteral("FOREIGN KEY(%1) REFERENCES %2(%3)"
                                        " ON UPDATE %4 ON DELETE %5")
-                            .arg(driver->escapeFieldName(column.columnName()),
-                                 driver->escapeTableName(column.refTable()),
+                            .arg(driver->escapeIdentifier(column.columnName(), Driver::FieldName),
+                                 driver->escapeIdentifier(column.refTable(), Driver::TableName),
                                  escapedRefCols.join(", "),
                                  actionText(column.onUpdate()),
                                  actionText(column.onDelete()));
@@ -293,7 +293,7 @@ QStringList SchemaGrammar::constraintsDefinitions(const ColumnData &column, Colu
 QStringList SchemaGrammar::addColumnStatements(const ColumnData &column) const
 {
     const QString main = QStringLiteral("ALTER TABLE %1 ADD COLUMN %2")
-        .arg(driver->escapeTableName(column.tableName()), columnDefinition(column, hasFeature(FullAlterColumnDefinitionSupport)));
+        .arg(driver->escapeIdentifier(column.tableName(), Driver::TableName), columnDefinition(column, hasFeature(FullAlterColumnDefinitionSupport)));
 
     return QStringList() << main;
 }
@@ -302,34 +302,38 @@ QStringList SchemaGrammar::renameColumnStatements(const QString &from, const QSt
 {
     return {
         QStringLiteral("ALTER TABLE %1 RENAME %2 TO %3")
-            .arg(driver->escapeTableName(table),
-                 driver->escapeFieldName(from),
-                 driver->escapeFieldName(to))
+            .arg(driver->escapeIdentifier(table, Driver::TableName),
+                 driver->escapeIdentifier(from, Driver::FieldName),
+                 driver->escapeIdentifier(to, Driver::FieldName))
     };
 }
 
 QStringList SchemaGrammar::dropColumnStatements(const QString &column, const QString &table) const
 {
-    return { QStringLiteral("ALTER TABLE %1 DROP COLUMN %2").arg(driver->escapeTableName(table), driver->escapeFieldName(column)) };
+    return {
+        QStringLiteral("ALTER TABLE %1 DROP COLUMN %2")
+            .arg(driver->escapeIdentifier(table, Driver::TableName),
+                 driver->escapeIdentifier(column, Driver::FieldName))
+    };
 }
 
 QStringList SchemaGrammar::createIndexStatements(const QString &index, const QStringList &columns, const QString &table, bool unique) const
 {
     QStringList fields;
     std::transform(columns.begin(), columns.end(), std::back_inserter(fields), [this](const QString &column) {
-        return driver->escapeFieldName(column);
+        return driver->escapeIdentifier(column, Driver::FieldName);
     });
 
     if (unique) {
         return {
             QStringLiteral("CREATE UNIQUE INDEX %1 ON %2(%3)")
-            .arg(index, driver->escapeTableName(table), fields.join(", "))
+            .arg(index, driver->escapeIdentifier(table, Driver::TableName), fields.join(", "))
         };
     }
 
     return {
         QStringLiteral("CREATE INDEX %1 ON %2(%3)")
-            .arg(index, driver->escapeTableName(table), fields.join(", "))
+            .arg(index, driver->escapeIdentifier(table, Driver::TableName), fields.join(", "))
     };
 }
 
@@ -346,7 +350,7 @@ SchemaGrammar *SchemaGrammar::createDefault(Driver *driver)
 QString SchemaGrammar::fieldName(const ColumnData &column, bool escaped) const
 {
     if (escaped)
-        return driver->escapeFieldName(column.columnName());
+        return driver->escapeIdentifier(column.columnName(), Driver::FieldName);
     else
         return column.columnName();
 }
@@ -354,7 +358,7 @@ QString SchemaGrammar::fieldName(const ColumnData &column, bool escaped) const
 QString SchemaGrammar::tableName(const ColumnData &column, bool escaped) const
 {
     if (escaped)
-        return driver->escapeTableName(column.tableName());
+        return driver->escapeIdentifier(column.tableName(), Driver::FieldName);
     else
         return column.tableName();
 }

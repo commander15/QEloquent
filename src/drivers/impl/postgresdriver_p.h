@@ -41,6 +41,9 @@ public:
 
     mutable PostgresGrammar m_grammar;
 #endif
+
+    static inline const QString driverType = "postgres";
+    static inline const QStringList qtDrivers = { "QPSQL" };
 };
 
 } // namespace QEloquent

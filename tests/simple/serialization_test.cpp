@@ -5,7 +5,7 @@ TEST_F(Serialization, SimpleModelProducesValidJsonObject) {
     migrateAndSeed();
 
     auto result = SimpleProduct::find(1);
-    ASSERT_TRUE(result) << TEST_STR(result ? "" : result.error().text());
+    ASSERT_TRUE(result) << (result ? "" : result.error().text());
 
     const QJsonObject object = result->toJsonObject();
     ASSERT_FALSE(object.contains("category_id")); // Hidden
@@ -21,7 +21,7 @@ TEST_F(Serialization, SimpleModelProducesValidJsonObject) {
     auto checkResult = isReallyAnApple(apple, [](SimpleProduct &p) {
         p.setProperty("categoryId", QVariant()); // Cause hidden
     });
-    ASSERT_TRUE(checkResult) << (checkResult ? "" : TEST_STR(checkResult.error()));
+    ASSERT_TRUE(checkResult) << (checkResult ? "" : checkResult.error());
 }
 
 TEST_F(Serialization, SqlRecordFillSimpleModelCompletely) {
@@ -37,7 +37,7 @@ TEST_F(Serialization, SqlRecordFillSimpleModelCompletely) {
     SimpleProduct product;
     product.fill(queryResult->record());
     auto checkResult = isReallyAnApple(product);
-    ASSERT_TRUE(checkResult) << (checkResult ? "" : TEST_STR(checkResult.error()));
+    ASSERT_TRUE(checkResult) << (checkResult ? "" : checkResult.error());
 }
 
 TEST_F(Serialization, ValidJsonObjectFillSimpleModelPartially) {
@@ -72,5 +72,5 @@ TEST_F(Serialization, ValidJsonObjectFillSimpleModelPartially) {
         p.updatedAt = QDateTime();
     });
 
-    ASSERT_TRUE(checkResult) << (checkResult ? "" : TEST_STR(checkResult.error()));
+    ASSERT_TRUE(checkResult) << (checkResult ? "" : checkResult.error());
 }

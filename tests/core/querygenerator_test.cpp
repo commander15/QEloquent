@@ -20,27 +20,27 @@ TEST_F(QueryGeneratorTest, ValidQueryProducesValidSelectStatement) {
     query.table("Products");
 
     const QString statement1 = Generator::selectStatement(query);
-    ASSERT_EQ(TEST_STR(statement1), "SELECT * FROM \"Products\"");
+    ASSERT_EQ(statement1, "SELECT * FROM \"Products\"");
 
     const QString statement2 = Generator::selectStatement("SUM(count)", query);
-    ASSERT_EQ(TEST_STR(statement2), "SELECT SUM(count) FROM \"Products\"");
+    ASSERT_EQ(statement2, "SELECT SUM(count) FROM \"Products\"");
 
     const QString statement3 = Generator::selectStatement(QStringList() << "id" << "name", query);
-    ASSERT_EQ(TEST_STR(statement3), "SELECT \"id\", \"name\" FROM \"Products\"");
+    ASSERT_EQ(statement3, "SELECT \"id\", \"name\" FROM \"Products\"");
 
     const QList<QPair<QString, QString>> aliasedItems = { { "id", "productId" }, { "SUM(category_id)", "in_category"} };
     const QString statement4 = Generator::selectStatement(aliasedItems, query);
-    ASSERT_EQ(TEST_STR(statement4), "SELECT id AS \"productId\", SUM(category_id) AS \"in_category\" FROM \"Products\"");
+    ASSERT_EQ(statement4, "SELECT id AS \"productId\", SUM(category_id) AS \"in_category\" FROM \"Products\"");
 
     query.where("name", "LIKE", "A%").orWhere("description", "LIKE", "T%");
     const QString statement5 = Generator::selectStatement(query);
-    ASSERT_EQ(TEST_STR(statement5), "SELECT * FROM \"Products\" WHERE \"name\" LIKE 'A%' OR \"description\" LIKE 'T%'");
+    ASSERT_EQ(statement5, "SELECT * FROM \"Products\" WHERE \"name\" LIKE 'A%' OR \"description\" LIKE 'T%'");
 
     query.where([](Query &q) {
         q.where("good", QVariant()).orWhere("bad", "<>", QVariant());
     });
     const QString statement6 = Generator::selectStatement(query);
-    ASSERT_EQ(TEST_STR(statement6), "SELECT * FROM \"Products\" WHERE \"name\" LIKE 'A%' OR \"description\" LIKE 'T%' AND (\"good\" IS NULL OR \"bad\" IS NOT NULL)");
+    ASSERT_EQ(statement6, "SELECT * FROM \"Products\" WHERE \"name\" LIKE 'A%' OR \"description\" LIKE 'T%' AND (\"good\" IS NULL OR \"bad\" IS NOT NULL)");
 }
 
 TEST_F(QueryGeneratorTest, ValidQueryAndDataProducesValidInsertStatement) {
@@ -52,12 +52,12 @@ TEST_F(QueryGeneratorTest, ValidQueryAndDataProducesValidInsertStatement) {
     query.table("Products");
 
     const QString statement1 = Generator::insertStatement(data, query);
-    ASSERT_EQ(TEST_STR(statement1), "INSERT INTO \"Products\" (\"name\") VALUES ('Apple')");
+    ASSERT_EQ(statement1, "INSERT INTO \"Products\" (\"name\") VALUES ('Apple')");
 
     data.insert("description", "Red fruit");
     data.insert("price", 1.5);
     const QString statement2 = Generator::insertStatement(data, query);
-    ASSERT_EQ(TEST_STR(statement2), "INSERT INTO \"Products\" (\"name\", \"description\", \"price\") VALUES ('Apple', 'Red fruit', 1.5)");
+    ASSERT_EQ(statement2, "INSERT INTO \"Products\" (\"name\", \"description\", \"price\") VALUES ('Apple', 'Red fruit', 1.5)");
 }
 
 TEST_F(QueryGeneratorTest, ValidQueryAndDataProducesValidUpdateStatement) {
@@ -70,12 +70,12 @@ TEST_F(QueryGeneratorTest, ValidQueryAndDataProducesValidUpdateStatement) {
     query.table("Products");
 
     const QString statement1 = Generator::updateStatement(data, query);
-    ASSERT_EQ(TEST_STR(statement1), "UPDATE \"Products\" SET \"name\" = 'Apple' WHERE \"id\" = 1");
+    ASSERT_EQ(statement1, "UPDATE \"Products\" SET \"name\" = 'Apple' WHERE \"id\" = 1");
 
     data.insert("description", "Red fruit");
     data.insert("price", 1.5);
     const QString statement2 = Generator::updateStatement(data, query);
-    ASSERT_EQ(TEST_STR(statement2), "UPDATE \"Products\" SET \"name\" = 'Apple', \"description\" = 'Red fruit', \"price\" = 1.5 WHERE \"id\" = 1");
+    ASSERT_EQ(statement2, "UPDATE \"Products\" SET \"name\" = 'Apple', \"description\" = 'Red fruit', \"price\" = 1.5 WHERE \"id\" = 1");
 }
 
 TEST_F(QueryGeneratorTest, ValidQueryProducesValidDeleteStatement) {
@@ -83,11 +83,11 @@ TEST_F(QueryGeneratorTest, ValidQueryProducesValidDeleteStatement) {
     query.table("Products");
 
     const QString statement1 = Generator::deleteStatement(query);
-    ASSERT_EQ(TEST_STR(statement1), "DELETE FROM \"Products\"");
+    ASSERT_EQ(statement1, "DELETE FROM \"Products\"");
 
     query.where("id", 1);
     const QString statement2 = Generator::deleteStatement(query);
-    ASSERT_EQ(TEST_STR(statement2), "DELETE FROM \"Products\" WHERE \"id\" = 1");
+    ASSERT_EQ(statement2, "DELETE FROM \"Products\" WHERE \"id\" = 1");
 }
 
 #ifdef QELOQUENT_MIGRATIONS_SUPPORT
@@ -113,7 +113,7 @@ TEST_F(QueryGeneratorTest, ValidBlueprintProducesValidStatement) {
 
     const QStringList &statements = Generator::createTableStatements(table, connection);
     ASSERT_EQ(statements.count(), 1);
-    ASSERT_EQ(TEST_STR(statements.first()), TEST_STR(expected.join(QString())));
+    ASSERT_EQ(statements.first(), expected.join(QString()));
 }
 
 #endif

@@ -35,7 +35,7 @@ public:
 class Category : public SmartModel
 {
     Q_GADGET
-    Q_PROPERTY(QString name MEMBER name)
+    Q_PROPERTY(QString name MEMBER name USER true)
     Q_PROPERTY(QString description MEMBER description)
 
     QELOQUENT_MODEL(Category)
