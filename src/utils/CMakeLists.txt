@@ -4,7 +4,7 @@ target_headers(QEloquent
         result.h error.h
         namingconvention.h
         listproxy.h itemproxy.h
-        collection.h
+        collection.h paginator.h
         type_traits.h
     PRIVATE
         dictionary_p.h

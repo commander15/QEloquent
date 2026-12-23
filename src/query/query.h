@@ -120,6 +120,9 @@ private:
     Query &constructWhereCallback(const QueryCallback &callback, const FilteringOptions &options);
     Query &constructWhereRaw(const QString &expression, const FilteringOptions &options);
 
+    Query &constructHavingValue(const QString &column, const QString &op, const QVariant &value, const FilteringOptions &options);
+    Query &constructHavingRaw(const QString &expression, const FilteringOptions &options);
+
     QSharedDataPointer<QueryData> data;
 
     template<typename>
