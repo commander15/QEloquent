@@ -75,6 +75,4 @@ private:
     static QMap<QString, QByteArray> s_fileCache;
 };
 
-
-
 #endif // TEST_H

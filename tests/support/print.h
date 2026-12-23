@@ -7,6 +7,10 @@
 
 #include <QList>
 
+#define PRINT_TO(Type) \
+inline void PrintTo(const Type &v, std::ostream *os) \
+{ *os << v; }
+
 class QDate;
 class QTime;
 class QDateTime;
@@ -47,5 +51,8 @@ inline std::ostream &operator<<(std::ostream &os, const QEloquent::Result<T, E> 
     else
         return os << res.error();
 }
+
+PRINT_TO(QByteArray)
+PRINT_TO(QString)
 
 #endif // TEST_PRINT_H
