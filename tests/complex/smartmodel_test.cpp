@@ -70,7 +70,7 @@ TEST_F(SmartModelTest, uuidGenerationSucceed)
     QEloquent::Timestamp t;
 
     t = test.createdAt();
-    ASSERT_TRUE(t->isValid());
+    ASSERT_FALSE(t->isValid()); // Cause save failed
 
     t = test.updatedAt();
     ASSERT_FALSE(t->isValid());

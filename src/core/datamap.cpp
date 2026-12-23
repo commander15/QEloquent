@@ -290,6 +290,38 @@ DataMap DataMap::fromVariantMap(const QVariantMap &map)
 }
 
 /*!
+ * \brief Converts the DataMap to a QVariantHash (recursive).
+ *
+ * Nested DataMap and QList<DataMap> are recursively converted.
+ *
+ * \return QVariantHash suitable for QJsonObject or other Qt serialization.
+ */
+QVariantHash DataMap::toVariantHash() const
+{
+    const QVariantMap map = toVariantMap();
+
+    QVariantHash hash;
+    for (const auto &pair : map.asKeyValueRange())
+        hash.insert(pair.first, pair.second);
+    return hash;
+}
+
+/*!
+ * \brief Constructs a DataMap from a QVariantHash.
+ *
+ * \param hash QVariantHash to convert from.
+ * \return New DataMap with the same key-value pairs.
+ */
+DataMap DataMap::fromVariantHash(const QVariantHash &hash)
+{
+    DataMap output;
+    const QStringList fields = hash.keys();
+    for (const QString &field : fields)
+        output.insert(field, hash.value(field));
+    return output;
+}
+
+/*!
  * \brief Rebuilds the internal key-to-index hash.
  *
  * Called internally after structural changes (e.g. remove, insert).

@@ -180,23 +180,21 @@ bool Model::updateProperty(const MetaProperty &property, const QVariant &value)
     if (!property.isValid() || !property.isWritable() || !exists())
         return false;
 
+    if (property.hasAttribute(MetaProperty::UpdateTimestamp) || property.hasAttribute(MetaProperty::DeletionTimestamp)) {
+        return execWithTimestamp([](DataMap &data, const Query &query) {
+                   return QueryGenerator::updateStatement(data, query);
+               }, property, true).isOk();
+    }
+
     const MetaProperty timestamp = metaObject()->updateTimestamp();
-    const QDateTime now = connection().now().valueOr(QDateTime::currentDateTimeUtc());
-    const bool auditable = timestamp.hasAttribute(MetaProperty::DatabaseField);
+    bool dbSuccess = execWithTimestamp([&property, this](DataMap &map, const Query &query) {
+                         return QueryGenerator::updateStatement(map, query);
+                     }, timestamp, true).isOk();
 
-    Result<QSqlQuery, QSqlError> r = exec([&property, &value, &auditable, &timestamp, &now](const Query &q) -> QString {
-        DataMap map = { {property.fieldName(), value} };
-        if (auditable)
-            map.insert(timestamp.fieldName(), now);
-        return QueryGenerator::updateStatement(map, q);
-    }, true);
-
-    if (!r.isOk())
+    if (!dbSuccess)
         return false;
 
     property.write(this, value, false);
-    if (auditable)
-        timestamp.write(this, now, false);
     return true;
 }
 
@@ -485,23 +483,6 @@ DataMap Model::fullDataMap() const
 
 /*!
  * \internal
- * \brief Update the timestamp ref by \param property.
- */
-bool Model::updateTimestamp(const MetaProperty &property)
-{
-    if (!property.isValid())
-        return false;
-
-    auto result = connection().now();
-    if (!result)
-        return false;
-
-    QDateTime t = result.value().toTimeZone(property.timeZone());
-    return property.write(this, t, true);
-}
-
-/*!
- * \internal
  * \brief Refreshes the model data from the database.
  */
 bool Model::doGet()
@@ -539,24 +520,23 @@ bool Model::doInsert()
 {
     MODEL_DATA(Model);
 
-    // Auto gen
-    metaObject()->generate(this, false);
+    const MetaObject *meta = metaObject();
+    meta->generate(this, false);
 
-    const MetaProperty primary = metaObject()->primaryProperty();
+    const MetaProperty timestamp = meta->creationTimestamp();
+    auto result = execWithTimestamp([&meta, this](DataMap &map, const Query &query) {
+        const MetaProperty primary = meta->primaryProperty();
 
-    const MetaProperty timestamp = metaObject()->creationTimestamp();
-    updateTimestamp(timestamp);
+        DataMap values = metaObject()->read(
+            this,
+            MetaProperty::DatabaseField,
+            MetaObject::StandardProperties | MetaObject::DynamicProperties | MetaObject::DirtyPropertiesOnly,
+            MetaObject::ResolveByFieldName);
+        values.remove(primary.fieldName());
+        values.insert(map);
 
-    DataMap values = metaObject()->read(
-        this,
-        MetaProperty::DatabaseField,
-        MetaObject::StandardProperties | MetaObject::DynamicProperties | MetaObject::DirtyPropertiesOnly,
-        MetaObject::ResolveByFieldName);
-    values.remove(primary.fieldName());
-
-    auto result = exec([&values](const Query &query) {
         return QueryGenerator::insertStatement(values, query);
-    }, false);
+    }, timestamp, false);
 
     if (result) {
         setPrimary(result->lastInsertId());
@@ -574,21 +554,21 @@ bool Model::doUpdate()
 {
     MODEL_DATA(Model);
 
-    const MetaProperty primary = metaObject()->primaryProperty();
+    const MetaObject *meta = metaObject();
+    const MetaProperty timestamp = meta->updateTimestamp();
+    auto result = execWithTimestamp([&meta, this](DataMap &map, const Query &query) {
+        const MetaProperty primary = meta->primaryProperty();
 
-    const MetaProperty timestamp = metaObject()->updateTimestamp();
-    updateTimestamp(timestamp);
+        DataMap values = meta->read(
+            this,
+            MetaProperty::DatabaseField,
+            MetaObject::StandardProperties | MetaObject::DynamicProperties | MetaObject::DirtyPropertiesOnly,
+            MetaObject::ResolveByFieldName);
+        values.remove(primary.fieldName());
+        values.insert(map);
 
-    DataMap values = metaObject()->read(
-        this,
-        MetaProperty::DatabaseField,
-        MetaObject::StandardProperties | MetaObject::DynamicProperties | MetaObject::DirtyPropertiesOnly,
-        MetaObject::ResolveByFieldName);
-    values.remove(primary.fieldName());
-
-    auto result = exec([&values](const Query &query) {
         return QueryGenerator::updateStatement(values, query);
-    }, true);
+    }, timestamp, true);
 
     return (result ? result->numRowsAffected() > 0 : false);
 }
@@ -599,21 +579,13 @@ bool Model::doUpdate()
  */
 bool Model::doDelete()
 {
-    MODEL_DATA(Model);
-
-    // If soft delete is disabled (deletion timestamp unavailable), we permanently delete
     const MetaProperty timestamp = metaObject()->deletionTimestamp();
-    if (!timestamp.isValid() || !timestamp.hasAttribute(MetaProperty::DatabaseField))
-        return deletePermanently();
-
-    updateTimestamp(timestamp);
-    const DataMap values = { { timestamp.fieldName(), timestamp.read(this) } };
-
-    auto r = exec([&values](const Query &query) {
-        return QueryGenerator::updateStatement(values, query);
-    }, true);
-
-    return r.isOk();
+    return execWithTimestamp([](DataMap &map, const Query &query) {
+               if (map.isEmpty())
+                   return QueryGenerator::deleteStatement(query); // hard-delete
+               else
+                   return QueryGenerator::updateStatement(map, query); // soft-delete
+    }, timestamp, true).isOk();
 }
 
 /*!
@@ -654,6 +626,30 @@ Query Model::newQuery(const std::function<QString (const Query &)> &statementGen
         .table(metaObject()->fullTableName())
         .connection(metaObject()->connectionName())
         .raw(statementGenerator(query));
+}
+
+Result<QSqlQuery, QSqlError> Model::execWithTimestamp(
+    const std::function<QString(DataMap &, const Query &)> &statementGenerator,
+    const MetaProperty &timestamp, bool filter)
+{
+    DataMap map;
+    const bool hasTimestamp = timestamp.isValid();
+    const QVariant newNow = hasTimestamp ? timestamp.generateValue(this) : QVariant{};
+
+    if (hasTimestamp && timestamp.hasAttribute(MetaProperty::DatabaseField))
+        map.insert(timestamp.fieldName(), newNow);
+
+    auto result = exec([&statementGenerator, &map](const Query &query) {
+        return statementGenerator(map, query);
+    }, filter);
+
+    if (!result)
+        return result;
+
+    if (hasTimestamp)
+        timestamp.write(this, newNow, false);
+
+    return result;
 }
 
 /*!

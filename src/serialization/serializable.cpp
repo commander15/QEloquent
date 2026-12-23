@@ -88,6 +88,44 @@ QString Serializable::serializationContext() const
  *         An empty list indicates no data to serialize.
  */
 
+/**
+ * @brief Converts the primary serialized record into a QVariantMap.
+ *
+ * Calls serialize(false) to obtain the object's DataMap representation(s)
+ * without relation expansion and converts the first entry into a QVariantMap.
+ * Returns an empty QVariantMap if serialization yields no records.
+ *
+ * @note Key ordering is not preserved because QVariantMap sorts keys by name;
+ *       use serialize() / DataMap directly when insertion order matters.
+ * @return A QVariantMap representing the first serialized record, or an empty map.
+ */
+QVariantMap Serializable::toVariantMap() const
+{
+    const QList<DataMap> maps = serialize(false);
+    if (maps.isEmpty())
+        return QVariantMap();
+    return maps.first().toVariantMap();
+}
+
+/**
+ * @brief Converts the primary serialized record into a QVariantHash.
+ *
+ * Calls serialize(false) to obtain the object's DataMap representation(s)
+ * without relation expansion and converts the first entry into a QVariantHash.
+ * Returns an empty QVariantHash if serialization yields no records.
+ *
+ * @note Key ordering and iteration buckets are not guaranteed because
+ *       QVariantHash is hash-indexed; use serialize() / DataMap when order matters.
+ * @return A QVariantHash representing the first serialized record, or an empty hash.
+ */
+QVariantHash Serializable::toVariantHash() const
+{
+    const QList<DataMap> maps = serialize(false);
+    if (maps.isEmpty())
+        return QVariantHash();
+    return maps.first().toVariantHash();
+}
+
 /*!
  * \brief Serializes the object to a JSON object.
  *

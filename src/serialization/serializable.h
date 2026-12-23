@@ -25,6 +25,9 @@ public:
     virtual bool isListSerializable() const = 0;
     virtual QList<DataMap> serialize(bool all) const = 0;
 
+    QVariantMap toVariantMap() const;
+    QVariantHash toVariantHash() const;
+
     QJsonObject toJsonObject() const;
     QJsonArray toJsonArray() const;
     QJsonValue toJsonValue() const;

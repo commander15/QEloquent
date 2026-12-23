@@ -259,6 +259,20 @@ QVariant MetaProperty::fixValue(const QVariant &value) const
     return value;
 }
 
+QVariant MetaProperty::generateValue(const Model *model) const
+{
+    if (model == nullptr)
+        return QVariant();
+
+    QVariant raw = readRaw(model);
+    AbstractData *d = AbstractData::fromVariant(raw);
+
+    if (d == nullptr)
+        return QVariant();
+
+    return d->generateValue(*this);
+}
+
 MetaObject MetaProperty::metaObject() const
 {
     return MetaObject(data->metaObjectData);

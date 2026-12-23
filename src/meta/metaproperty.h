@@ -67,6 +67,7 @@ public:
     bool generate(Model *model, bool overwrite = true) const;
 
     QVariant fixValue(const QVariant &value) const;
+    QVariant generateValue(const Model *model) const;
 
     MetaObject metaObject() const;
 

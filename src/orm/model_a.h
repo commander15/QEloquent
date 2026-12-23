@@ -89,8 +89,6 @@ public:
 protected:
     Model(ModelData *data);
 
-    bool updateTimestamp(const MetaProperty &property);
-
     bool doGet() override;
     bool doInsert() override;
     bool doUpdate() override;
@@ -132,6 +130,10 @@ protected:
 private:
     Query newQuery(const std::function<QString (const Query &)> &statementGenerator, bool filter) const;
     Result<::QSqlQuery, QSqlError> exec(const std::function<QString (const Query &)> &statementGenerator, bool filter);
+
+    Result<QSqlQuery, QSqlError> execWithTimestamp(const std::function<QString (DataMap &, const Query &)> &statementGenerator,
+                                                   const MetaProperty &timestamp,
+                                                   bool filter);
 
     friend class MetaObject;
     friend class MetaProperty;

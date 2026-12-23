@@ -59,6 +59,36 @@ void Deserializable::fill(const QList<DataMap> &data)
     deserialize(data, false);
 }
 
+/**
+ * @brief Populates the object from a QVariantMap.
+ *
+ * Converts the Qt map into a DataMap and delegates to fill(const DataMap &).
+ *
+ * @note QVariantMap keys are sorted lexicographically, so the insertion order
+ *       seen by DataMap reflects sorted key order rather than the original
+ *       input order.
+ * @param map Source key-value mapping used to hydrate fields.
+ */
+void Deserializable::fill(const QVariantMap &map)
+{
+    fill(DataMap::fromVariantMap(map));
+}
+
+/**
+ * @brief Populates the object from a QVariantHash.
+ *
+ * Converts the Qt hash into a DataMap and delegates to fill(const DataMap &).
+ *
+ * @note QVariantHash iteration order is non-deterministic and bucket-dependent,
+ *       so any downstream logic relying on DataMap field ordering should not
+ *       assume a fixed sequence when using this overload.
+ * @param hash Source key-value mapping used to hydrate fields.
+ */
+void Deserializable::fill(const QVariantHash &hash)
+{
+    fill(DataMap::fromVariantHash(hash));
+}
+
 /*!
  * \brief Fills the deserializable object from a JSON object.
  *

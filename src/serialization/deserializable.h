@@ -31,6 +31,9 @@ public:
     void fill(const DataMap &values);
     void fill(const QList<DataMap> &data);
 
+    void fill(const QVariantMap &map);
+    void fill(const QVariantHash &hash);
+
     void fill(const QJsonObject &object);
     void fill(const QJsonArray &array);
     void fill(const QJsonValue &value);

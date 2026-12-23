@@ -48,6 +48,9 @@ public:
     QVariantMap toVariantMap() const;
     static DataMap fromVariantMap(const QVariantMap &map);
 
+    QVariantHash toVariantHash() const;
+    static DataMap fromVariantHash(const QVariantHash &hash);
+
     void computeIndexes();
 
     const QVector<Pair> &intenalData() const;
