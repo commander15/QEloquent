@@ -16,9 +16,9 @@ class MetaObject;
 class QELOQUENT_EXPORT MetaRegistry
 {
 public:
-    static bool hasMetaSchema(QByteArrayView namespaceName);
-    static const MetaNamespace *metaSchema(QByteArrayView namespaceName);
-    static const MetaNamespace *metaSchema(const QMetaObject*qtMetaObject);
+    static bool hasMetaNamespace(QByteArrayView namespaceName);
+    static const MetaNamespace *metaNamespace(QByteArrayView namespaceName);
+    static const MetaNamespace *metaNamespace(const QMetaObject*qtMetaObject);
 
     static bool hasMetaObject(QByteArrayView className);
     static const MetaObject *metaObject(QByteArrayView className);
@@ -35,14 +35,14 @@ private:
     template<typename T>
     using Pointer = std::shared_ptr<T>;
 
-    static const MetaNamespace *registerMetaSchema(MetaNamespace *metaSchema);
+    static const MetaNamespace *registerMetaNamespace(MetaNamespace *metaNamespace);
     static const MetaObject *registerMetaObject(MetaObject *metaObject);
 
     static void lockForRead() { s_lock.lockForRead(); }
     static void lockForWrite() { s_lock.lockForWrite(); }
     static void unlock() { s_lock.unlock(); }
 
-    static QHash<QByteArray, Pointer<MetaNamespace>> s_metaSchemas;
+    static QHash<QByteArray, Pointer<MetaNamespace>> s_metaNamespaces;
     static QHash<QByteArray, Pointer<MetaObject>> s_metaObjects;
     static QReadWriteLock s_lock;
 

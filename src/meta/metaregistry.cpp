@@ -4,21 +4,21 @@
 
 namespace QEloquent {
 
-bool MetaRegistry::hasMetaSchema(QByteArrayView namespaceName)
+bool MetaRegistry::hasMetaNamespace(QByteArrayView namespaceName)
 {
     QReadLocker locker(&s_lock);
-    return s_metaSchemas.contains(namespaceName);
+    return s_metaNamespaces.contains(namespaceName);
 }
 
-const MetaNamespace *MetaRegistry::metaSchema(QByteArrayView namespaceName)
+const MetaNamespace *MetaRegistry::metaNamespace(QByteArrayView namespaceName)
 {
     QReadLocker locker(&s_lock);
-    if (s_metaSchemas.contains(namespaceName))
-        return s_metaSchemas.value(namespaceName).get();
+    if (s_metaNamespaces.contains(namespaceName))
+        return s_metaNamespaces.value(namespaceName).get();
     return nullptr;
 }
 
-const MetaNamespace *MetaRegistry::metaSchema(const QMetaObject *qtMetaObject)
+const MetaNamespace *MetaRegistry::metaNamespace(const QMetaObject *qtMetaObject)
 {
     if (qtMetaObject == nullptr)
         return nullptr;
@@ -28,8 +28,8 @@ const MetaNamespace *MetaRegistry::metaSchema(const QMetaObject *qtMetaObject)
         return nullptr;
 
     QReadLocker locker(&s_lock);
-    const auto it = s_metaSchemas.constFind(QByteArrayView(className));
-    return (it != s_metaSchemas.cend()) ? it.value().get() : nullptr;
+    const auto it = s_metaNamespaces.constFind(QByteArrayView(className));
+    return (it != s_metaNamespaces.cend()) ? it.value().get() : nullptr;
 }
 
 bool MetaRegistry::hasMetaObject(QByteArrayView className)
@@ -60,15 +60,15 @@ const MetaObject *MetaRegistry::metaObject(const QMetaObject *qtMetaObject)
     return (it != s_metaObjects.cend()) ? it.value().get() : nullptr;
 }
 
-const MetaNamespace *MetaRegistry::registerMetaSchema(MetaNamespace *metaSchema)
+const MetaNamespace *MetaRegistry::registerMetaNamespace(MetaNamespace *metaNamespace)
 {
-    if (!metaSchema->isValid())
+    if (!metaNamespace->isValid())
         return nullptr;
 
-    auto ptr = Pointer<MetaNamespace>(metaSchema);
+    auto ptr = Pointer<MetaNamespace>(metaNamespace);
 
     QWriteLocker locker(&s_lock);
-    return s_metaSchemas.insert(metaSchema->namespaceName(), ptr)->get();
+    return s_metaNamespaces.insert(metaNamespace->namespaceName(), ptr)->get();
 }
 
 const MetaObject *MetaRegistry::registerMetaObject(MetaObject *metaObject)
@@ -82,7 +82,7 @@ const MetaObject *MetaRegistry::registerMetaObject(MetaObject *metaObject)
     return s_metaObjects.insert(metaObject->className(), ptr)->get();
 }
 
-QHash<QByteArray, std::shared_ptr<MetaNamespace>> MetaRegistry::s_metaSchemas;
+QHash<QByteArray, std::shared_ptr<MetaNamespace>> MetaRegistry::s_metaNamespaces;
 QHash<QByteArray, std::shared_ptr<MetaObject>> MetaRegistry::s_metaObjects;
 QReadWriteLock MetaRegistry::s_lock;
 

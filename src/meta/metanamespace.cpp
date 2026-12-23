@@ -118,15 +118,15 @@ const MetaNamespace *MetaNamespace::defaultNamespace()
 
 const MetaNamespace *MetaNamespace::fromName(const QByteArrayView &name)
 {
-    return MetaRegistry::metaSchema(name);
+    return MetaRegistry::metaNamespace(name);
 }
 
 const MetaNamespace *MetaNamespace::fromQtMetaObject(const QMetaObject *metaObject)
 {
     static const QList<MetaInfoValidator> validators = { META_SCHEMA, META_TABLE_PREFIX, META_NAMING, META_CONNECTION };
 
-    if (MetaRegistry::hasMetaSchema(metaObject->className()))
-        return MetaRegistry::metaSchema(metaObject);
+    if (MetaRegistry::hasMetaNamespace(metaObject->className()))
+        return MetaRegistry::metaNamespace(metaObject);
 
     MetaInfoExtractor infos(validators);
     infos.cacheInfos(metaObject);
@@ -147,11 +147,11 @@ const MetaNamespace *MetaNamespace::fromQtMetaObject(const QMetaObject *metaObje
             data->parentName = QByteArray::fromRawData(cls, std::strlen(cls));
         }
     } else {
-        auto ns = MetaRegistry::metaSchema(namespaces.join("::").toLatin1());
+        auto ns = MetaRegistry::metaNamespace(namespaces.join("::").toLatin1());
         if (ns != nullptr) data->parentName = ns->namespaceName();
     }
 
-    return MetaRegistry::registerMetaSchema(new MetaNamespace(data));
+    return MetaRegistry::registerMetaNamespace(new MetaNamespace(data));
 }
 
 } // namespace QEloquent
