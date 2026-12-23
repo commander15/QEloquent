@@ -241,6 +241,12 @@ Query &Query::raw(const QString &statement)
     return *this;
 }
 
+Query &Query::sql(const QString &statement)
+{
+    data->rawSqlStatement = statement;
+    return *this;
+}
+
 /*!
  * \brief Adds a JOIN clause.
  */
@@ -313,84 +319,6 @@ Query &Query::with(const QStringList &relations)
     return *this;
 }
 
-/*!
- * \brief Returns the connection used by this query.
- */
-Connection Query::connection() const
-{
-    return Connection::connection(data->connectionName);
-}
-
-/*!
- * \brief Returns the name of the connection.
- */
-QString Query::connectionName() const
-{
-    return data->connectionName;
-}
-
-/*!
- * \brief Configures the connection name for the query.
- */
-Query &Query::connection(const QString &connectionName)
-{
-    if (connectionName.isEmpty())
-        data->connectionName = Connection::defaultConnectionName();
-    else
-        data->connectionName = connectionName;
-    return *this;
-}
-
-Query &Query::basicWhere(const QString &column, const QString &op, const QVariant &value, const FilteringOptions &options)
-{
-    QueryData::Filter f;
-    f.inclusive = options.inclusive();
-    f.field = column;
-    f.op = op;
-    f.value = value;
-    f.negate = options.negate;
-    data->filters.append(f);
-    return *this;
-}
-
-Query &Query::basicWhere(const QueryCallback &callback, const FilteringOptions &options)
-{
-    Query subQuery;
-    callback(subQuery.connection(data->connectionName).table(data->tableName));
-
-    if (subQuery.data->filters.isEmpty())
-        return *this;
-
-    QueryData::Filter f;
-    f.inclusive = options.inclusive();
-    f.value = subQuery;
-    f.negate = options.negate;
-    data->filters.append(f);
-    return *this;
-}
-
-Query &Query::basicWhereColumn(const QString &column1, const QString &op, const QString &column2, const FilteringOptions &options)
-{
-    QueryData::Filter f;
-    f.inclusive = options.inclusive();
-    f.field = column1;
-    f.op = op;
-    f.value = QueryValue(column2, QueryValue::ColumnValue);
-    f.negate = options.negate;
-    data->filters.append(f);
-    return *this;
-}
-
-Query &Query::basicWhereRaw(const QString &expression, const FilteringOptions &options)
-{
-    QueryData::Filter f;
-    f.inclusive = options.inclusive();
-    f.value = QueryValue(expression, QueryValue::ExpressionValue);
-    f.negate = options.negate;
-    data->filters.append(f);
-    return *this;
-}
-
 bool Query::hasRawSql() const
 {
     return data->rawSqlStatement.length() > 0;
@@ -424,12 +352,11 @@ QString Query::joinClauses(const Driver *driver) const
     QStringList clauses;
 
     for (const auto &join : data->joins) {
-        static const QString joinBase = QStringLiteral("%1 JOIN %2 ON %3 %4 %5");
+        static const QString joinBase = QStringLiteral("%1 JOIN %3 ON %4 %2 %5");
         const QString joinClause = joinBase.arg(
-            join.type,
+            join.type, join.op,
             driver->escapeIdentifier(join.table, Driver::TableName),
             driver->escapeIdentifier(join.first, Driver::FieldName),
-            join.op,
             driver->escapeIdentifier(join.second, Driver::FieldName));
         clauses.append(joinClause);
     }
@@ -471,6 +398,8 @@ QString Query::whereClause(const Driver *driver) const
     bool first = true;
     for (const QueryData::Filter &filter : data->filters) {
         QStringList expression;
+        bool enclosed = false;
+
         if (first)
             first = false;
         else
@@ -496,8 +425,10 @@ QString Query::whereClause(const Driver *driver) const
             if (clause.startsWith("WHERE "))
                 clause.remove(0, 6); // Strip 'WHERE '
 
-            if (!clause.isEmpty())
+            if (!clause.isEmpty()) {
                 expression.append('(' + clause + ')');
+                enclosed = true;
+            }
             break;
         }
 
@@ -506,8 +437,7 @@ QString Query::whereClause(const Driver *driver) const
         }
 
         if (filter.negate) {
-            const QString &last = expression.constLast();
-            if (last.startsWith('(') && last.endsWith(')'))
+            if (enclosed)
                 expressions.append("NOT " + expression.join(' '));
             else
                 expressions.append("NOT (" + expression.join(' ') + ")");
@@ -673,6 +603,84 @@ QString Query::toString(const Driver *driver) const
 QStringList Query::relations() const
 {
     return data->relations;
+}
+
+/*!
+ * \brief Returns the connection used by this query.
+ */
+Connection Query::connection() const
+{
+    return Connection::connection(data->connectionName);
+}
+
+/*!
+ * \brief Returns the name of the connection.
+ */
+QString Query::connectionName() const
+{
+    return data->connectionName;
+}
+
+/*!
+ * \brief Configures the connection name for the query.
+ */
+Query &Query::connection(const QString &connectionName)
+{
+    if (connectionName.isEmpty())
+        data->connectionName = Connection::defaultConnectionName();
+    else
+        data->connectionName = connectionName;
+    return *this;
+}
+
+Query &Query::constructWhereColumn(const QString &column1, const QString &op, const QString &column2, const FilteringOptions &options)
+{
+    QueryData::Filter f;
+    f.inclusive = options.inclusive();
+    f.field = column1;
+    f.op = op;
+    f.value = QueryValue(column2, QueryValue::ColumnValue);
+    f.negate = options.negate;
+    data->filters.append(f);
+    return *this;
+}
+
+Query &Query::constructWhereValue(const QString &column, const QString &op, const QVariant &value, const FilteringOptions &options)
+{
+    QueryData::Filter f;
+    f.inclusive = options.inclusive();
+    f.field = column;
+    f.op = op;
+    f.value = value;
+    f.negate = options.negate;
+    data->filters.append(f);
+    return *this;
+}
+
+Query &Query::constructWhereCallback(const QueryCallback &callback, const FilteringOptions &options)
+{
+    Query subQuery;
+    callback(subQuery.connection(data->connectionName).table(data->tableName));
+
+    if (subQuery.data->filters.isEmpty())
+        return *this;
+
+    QueryData::Filter f;
+    f.inclusive = options.inclusive();
+    f.value = subQuery;
+    f.negate = options.negate;
+    data->filters.append(f);
+    return *this;
+}
+
+Query &Query::constructWhereRaw(const QString &expression, const FilteringOptions &options)
+{
+    QueryData::Filter f;
+    f.inclusive = options.inclusive();
+    f.value = QueryValue(expression, QueryValue::ExpressionValue);
+    f.negate = options.negate;
+    data->filters.append(f);
+    return *this;
 }
 
 } // namespace QEloquent

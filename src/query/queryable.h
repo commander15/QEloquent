@@ -223,7 +223,7 @@ public:
         @return A reference to the derived query builder @c T for chaining.
     */
     T &andWhere(const QString &column, const QString &op, const QVariant &value) {
-        internalQuery().basicWhere(column, op, value, andOnly);
+        internalQuery().constructWhereValue(column, op, value, andOnly);
         return self();
     }
 
@@ -237,7 +237,7 @@ public:
 
         Query &q = internalQuery();
         for (const auto &entry : map)
-            q.basicWhere(entry.first, "=", entry.second, andOnly);
+            q.constructWhereValue(entry.first, "=", entry.second, andOnly);
 
         return self();
     }
@@ -248,7 +248,7 @@ public:
         @return A reference to the derived query builder @c T for chaining.
     */
     T &andWhereNot(const QueryCallback &callback) {
-        internalQuery().basicWhere(callback, andNegate);
+        internalQuery().constructWhereCallback(callback, andNegate);
         return self();
     }
 
@@ -260,9 +260,9 @@ public:
         @return A reference to the derived query builder @c T for chaining.
     */
     T &andWhereAny(const QStringList &columns, const QString &op, const QVariant &value) {
-        internalQuery().basicWhere([&columns, &op, &value](Query &q) {
+        internalQuery().constructWhereCallback([&columns, &op, &value](Query &q) {
             for (const QString &column : columns)
-                q.basicWhere(column, op, value, orOnly);
+                q.constructWhereValue(column, op, value, orOnly);
         }, andOnly);
         return self();
     }
@@ -275,9 +275,9 @@ public:
         @return A reference to the derived query builder @c T for chaining.
     */
     T &andWhereAll(const QStringList &columns, const QString &op, const QVariant &value) {
-        internalQuery().basicWhere([&columns, &op, &value](Query &q) {
+        internalQuery().constructWhereColumn([&columns, &op, &value](Query &q) {
             for (const QString &column : columns)
-                q.basicWhere(column, op, value, andOnly);
+                q.constructWhereValue(column, op, value, andOnly);
         }, andOnly);
         return self();
     }
@@ -290,9 +290,9 @@ public:
         @return A reference to the derived query builder @c T for chaining.
     */
     T &andWhereNone(const QStringList &columns, const QString &op, const QVariant &value) {
-        internalQuery().basicWhere([&columns, &op, &value](Query &q) {
+        internalQuery().constructWhereCallback([&columns, &op, &value](Query &q) {
             for (const QString &column : columns)
-                q.basicWhere(column, op, value, andOnly);
+                q.constructWhereValue(column, op, value, andOnly);
         }, andNegate);
         return self();
     }
@@ -314,7 +314,7 @@ public:
         @return A reference to the derived query builder @c T for chaining.
     */
     T &andWhereColumn(const QString &column1, const QString &column2) {
-        internalQuery().basicWhereColumn(column1, "=", column2);
+        internalQuery().constructWhereColumn(column1, "=", column2);
         return self();
     }
 
@@ -345,7 +345,7 @@ public:
         @return A reference to the derived query builder @c T for chaining.
     */
     T &andWhere(const std::function<void(Query &)> &callback) {
-        internalQuery().basicWhere(callback, andOnly);
+        internalQuery().constructWhereCallback(callback, andOnly);
         return self();
     }
 
@@ -355,7 +355,7 @@ public:
         @return A reference to the derived query builder @c T for chaining.
     */
     T &andWhereRaw(const QString &expression) {
-        internalQuery().basicWhereRaw(expression, andOnly);
+        internalQuery().constructWhereRaw(expression, andOnly);
         return self();
     }
 
@@ -381,7 +381,7 @@ public:
         @return A reference to the derived query builder @c T for chaining.
     */
     T &orWhere(const QString &column, const QString &op, const QVariant &value) {
-        internalQuery().basicWhere(column, op, value, orOnly);
+        internalQuery().constructWhereValue(column, op, value, orOnly);
         return self();
     }
 
@@ -395,7 +395,7 @@ public:
 
         Query &q = internalQuery();
         for (const auto &entry : map)
-            q.basicWhere(entry.first, "=", entry.second, orOnly);
+            q.constructWhereValue(entry.first, "=", entry.second, orOnly);
 
         return self();
     }
@@ -406,7 +406,7 @@ public:
         @return A reference to the derived query builder @c T for chaining.
     */
     T &orWhereNot(const QueryCallback &callback) {
-        internalQuery().basicWhere(callback, orNegate);
+        internalQuery().constructWhereCallback(callback, orNegate);
         return self();
     }
 
@@ -418,9 +418,9 @@ public:
         @return A reference to the derived query builder @c T for chaining.
     */
     T &orWhereAny(const QStringList &columns, const QString &op, const QVariant &value) {
-        internalQuery().basicWhere([&columns, &op, &value](Query &q) {
+        internalQuery().constructWhereCallback([&columns, &op, &value](Query &q) {
             for (const QString &column : columns)
-                q.basicWhere(column, op, value, orOnly);
+                q.constructWhereValue(column, op, value, orOnly);
         }, orOnly);
         return self();
     }
@@ -433,9 +433,9 @@ public:
         @return A reference to the derived query builder @c T for chaining.
     */
     T &orWhereAll(const QStringList &columns, const QString &op, const QVariant &value) {
-        internalQuery().basicWhere([&columns, &op, &value](Query &q) {
+        internalQuery().constructWhereCallback([&columns, &op, &value](Query &q) {
             for (const QString &column : columns)
-                q.basicWhere(column, op, value, andOnly);
+                q.constructWhereValue(column, op, value, andOnly);
         }, orOnly);
         return self();
     }
@@ -448,9 +448,9 @@ public:
         @return A reference to the derived query builder @c T for chaining.
     */
     T &orWhereNone(const QStringList &columns, const QString &op, const QVariant &value) {
-        internalQuery().basicWhere([&columns, &op, &value](Query &q) {
+        internalQuery().constructWhereCallback([&columns, &op, &value](Query &q) {
             for (const QString &column : columns)
-                q.basicWhere(column, op, value, andOnly);
+                q.constructWhereValue(column, op, value, andOnly);
         }, orNegate);
         return self();
     }
@@ -472,7 +472,7 @@ public:
         @return A reference to the derived query builder @c T for chaining.
     */
     T &orWhereColumn(const QString &column1, const QString &column2) {
-        internalQuery().basicWhereColumn(column1, "=", column2);
+        internalQuery().constructWhereColumn(column1, "=", column2);
         return self();
     }
 
@@ -503,7 +503,7 @@ public:
         @return A reference to the derived query builder @c T for chaining.
     */
     T &orWhere(const std::function<void(Query &)> &callback) {
-        internalQuery().basicWhere(callback, orOnly);
+        internalQuery().constructWhereCallback(callback, orOnly);
         return self();
     }
 
@@ -513,7 +513,7 @@ public:
         @return A reference to the derived query builder @c T for chaining.
     */
     T &orWhereRaw(const QString &expression) {
-        internalQuery().basicWhereRaw(expression, orOnly);
+        internalQuery().constructWhereRaw(expression, orOnly);
         return self();
     }
 
