@@ -33,19 +33,19 @@ QString QueryGenerator::selectStatement(const Query &query)
 }
 
 /*!
-    Builds a @c SELECT statement for @p fields paired with optional aliases.
+    Builds a @c SELECT statement for @p columns paired with optional aliases.
 
-    For each item, if the alias (@c second) is empty, escapes the field name;
+    For each item, if the alias (@c second) is empty, escapes the column name;
     otherwise appends an @c AS alias using the query's @c Driver. Returns an
     empty @c QString if no driver is available.
 */
-QString QueryGenerator::selectStatement(const QList<QPair<QString, QString>> &fields, const Query &query)
+QString QueryGenerator::selectStatement(const QList<QPair<QString, QString>> &columns, const Query &query)
 {
     const Driver *driver = query.connection().driver();
     if (driver == nullptr) return QString();
 
     QStringList merged;
-    std::transform(fields.begin(), fields.end(), std::back_inserter(merged), [&driver](const QPair<QString, QString> &item) {
+    std::transform(columns.begin(), columns.end(), std::back_inserter(merged), [&driver](const QPair<QString, QString> &item) {
         if (item.second.isEmpty())
             return driver->escapeIdentifier(item.first, Driver::FieldName);
         else
@@ -55,37 +55,37 @@ QString QueryGenerator::selectStatement(const QList<QPair<QString, QString>> &fi
 }
 
 /*!
-    Builds a @c SELECT statement escaping each column name in @p fields via the
+    Builds a @c SELECT statement escaping each column name in @p columns via the
     query's @c Driver.
 
     Returns an empty @c QString if no driver is available.
 */
-QString QueryGenerator::selectStatement(const QStringList fields, const Query &query)
+QString QueryGenerator::selectStatement(const QStringList columns, const Query &query)
 {
     const Driver *driver = query.connection().driver();
     if (driver == nullptr) return QString();
 
     QStringList escaped;
-    std::transform(fields.begin(), fields.end(), std::back_inserter(escaped), [&driver](const QString &field) {
-        return driver->escapeIdentifier(field, Driver::FieldName);;
+    std::transform(columns.begin(), columns.end(), std::back_inserter(escaped), [&driver](const QString &column) {
+        return driver->escapeIdentifier(column, Driver::FieldName);;
     });
     return selectStatement(escaped.join(", "), query);
 }
 
 /*!
-    Builds a @c SELECT statement from pre-formatted @p fields and @p query clauses.
+    Builds a @c SELECT statement from pre-formatted @p columns and @p query clauses.
 
     Escapes the target table name with the query's @c Driver and appends any
     serialized query clauses (such as joins, conditions, ordering, or limits).
     Returns an empty @c QString if no driver is available.
 */
-QString QueryGenerator::selectStatement(const QString fields, const Query &query)
+QString QueryGenerator::selectStatement(const QString columns, const Query &query)
 {
     const Driver *driver = query.connection().driver();
     if (driver == nullptr) return QString();
 
-    QString statement = "SELECT " + fields + " FROM " + driver->escapeIdentifier(query.tableName(), Driver::TableName);
-    const QString extra = query.toString(driver);
+    QString statement = "SELECT " + columns + " FROM " + driver->escapeIdentifier(query.tableName(), Driver::TableName);
+    const QString extra = query.toString(driver, Query::SelectClauses);
     if (!extra.isEmpty())
         statement.append(' ' + extra);
     return statement;
@@ -102,22 +102,22 @@ QString QueryGenerator::insertStatement(const DataMap &data, const Query &query)
     const Driver *driver = query.connection().driver();
     if (driver == nullptr) return QString();
 
-    QStringList fields = data.keys();
+    QStringList columns = data.keys();
     QStringList values;
-    std::for_each(fields.begin(), fields.end(), [&driver, &values, &data](QString &field) {
-        values.append(driver->formatValue(data.value(field)));
-        field = driver->escapeIdentifier(field, Driver::FieldName);;
+    std::for_each(columns.begin(), columns.end(), [&driver, &values, &data](QString &column) {
+        values.append(driver->formatValue(data.value(column)));
+        column = driver->escapeIdentifier(column, Driver::FieldName);;
     });
 
     QString statement = "INSERT INTO " + driver->escapeIdentifier(query.tableName(), Driver::TableName);
-    statement.append(" (" + fields.join(", ") + ") VALUES (" + values.join(", ") + ')');
+    statement.append(" (" + columns.join(", ") + ") VALUES (" + values.join(", ") + ')');
     return statement;
 }
 
 /*!
     Builds an @c UPDATE statement applying @p data to @p query's table.
 
-    Formats each field assignment using the query's @c Driver and appends a
+    Formats each column assignment using the query's @c Driver and appends a
     @c WHERE clause when @p query specifies conditions. Returns an empty
     @c QString if no driver is available.
 */
@@ -127,10 +127,10 @@ QString QueryGenerator::updateStatement(const DataMap &data, const Query &query)
     if (driver == nullptr) return QString();
 
 
-    const QStringList fields = data.keys();
+    const QStringList columns = data.keys();
     QStringList values;
-    std::transform(fields.begin(), fields.end(), std::back_inserter(values), [&driver, &data](const QString &field) {
-        return driver->escapeIdentifier(field, Driver::FieldName) + " = " + driver->formatValue(data.value(field));
+    std::transform(columns.begin(), columns.end(), std::back_inserter(values), [&driver, &data](const QString &column) {
+        return driver->escapeIdentifier(column, Driver::FieldName) + " = " + driver->formatValue(data.value(column));
     });
 
     QString statement = "UPDATE " + driver->escapeIdentifier(query.tableName(), Driver::TableName);
@@ -192,11 +192,11 @@ QStringList QueryGenerator::alterTableStatements(const TableBlueprint &blueprint
 #endif
 
 /*!
-    Escapes column or field identifier @p name using @p connection's @c Driver.
+    Escapes column or column identifier @p name using @p connection's @c Driver.
 
     Falls back to returning @p name unchanged when no driver is present.
 */
-QString QueryGenerator::escapeFieldName(const QString &name, const Connection &connection)
+QString QueryGenerator::escapeColumnName(const QString &name, const Connection &connection)
 {
     const Driver *driver = connection.driver();
     return (driver == nullptr ? name : driver->escapeIdentifier(name, Driver::FieldName));

@@ -17,9 +17,9 @@ class QELOQUENT_EXPORT QueryRunner
 {
 public:
     static Result<QSqlQuery, QSqlError> select(const Query &query);
-    static Result<QSqlQuery, QSqlError> select(const QList<QPair<QString, QString>> &fields, const Query &query);
-    static Result<QSqlQuery, QSqlError> select(const QStringList fields, const Query &query);
-    static Result<QSqlQuery, QSqlError> select(const QString &fields, const Query &query);
+    static Result<QSqlQuery, QSqlError> select(const QList<QPair<QString, QString>> &columns, const Query &query);
+    static Result<QSqlQuery, QSqlError> select(const QStringList columns, const Query &query);
+    static Result<QSqlQuery, QSqlError> select(const QString &columns, const Query &query);
     static Result<QSqlQuery, QSqlError> count(const Query &query);
 
     static Result<QSqlQuery, QSqlError> insert(const DataMap &data, const Query &query);

@@ -20,7 +20,7 @@ macro(doxy option)
     set(DOXYGEN_${option} ${ARGN})
 endmacro()
 
-doxy(FILE_PATTERNS *.h *.cpp *.md)
+doxy(FILE_PATTERNS *.h *.cpp *.md *.dox)
 
 # Markdown
 doxy(USE_MDFILE_AS_MAINPAGE ../README.md)

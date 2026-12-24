@@ -16,6 +16,25 @@ class QueryData;
 class QELOQUENT_EXPORT Query
 {
 public:
+    enum ClauseFlag : quint32 {
+        None            = 0,
+        JoinClause      = 1u << 0,
+        WhereClause     = 1u << 1,
+        GroupByClause   = 1u << 2,
+        HavingClause    = 1u << 3,
+        OrderByClause   = 1u << 4,
+        LimitClause     = 1u << 5,
+        OffsetClause    = 1u << 6,
+
+        SelectClauses   = JoinClause | WhereClause | GroupByClause | HavingClause | OrderByClause | LimitClause | OffsetClause,
+        InsertClauses   = None,
+        UpdateClauses   = WhereClause,
+        DeleteClauses   = WhereClause,
+
+        AllClauses      = JoinClause | WhereClause | GroupByClause | HavingClause | OrderByClause | LimitClause | OffsetClause
+    };
+    Q_DECLARE_FLAGS(Clauses, ClauseFlag)
+
     Query();
     Query(const Query &);
     Query(Query &&);
@@ -38,6 +57,7 @@ public:
     inline Query &whereColumn(const QString &column1, const QString &column2) { return constructWhereColumn(column1, "=", column2, andOnly); }
     inline Query &whereColumn(const QString &column1, const QString &op, const QString &column2) { return constructWhereColumn(column1, op, column2, andOnly); }
     inline Query &whereRaw(const QString &expression) { return constructWhereRaw(expression, andOnly); }
+    inline Query &whereNot(const QString &column, const QVariant &value); // keep existing declarations unchanged
     inline Query &whereNot(const QueryCallback &callback) { return constructWhereCallback(callback, andNegate); }
 
     inline Query &andWhere(const QString &column, const QVariant &value) { return constructWhereValue(column, "=", value, andOnly); }
@@ -56,9 +76,33 @@ public:
     inline Query &orWhereRaw(const QString &expression) { return constructWhereRaw(expression, orOnly); }
     inline Query &orWhereNot(const QueryCallback &callback) { return constructWhereCallback(callback, orNegate); }
 
-    Query &groupBy(const QString &field);
-    Query &orderBy(const QString &field, Qt::SortOrder order = Qt::DescendingOrder);
+    Query &groupBy(const QString &column);
 
+    inline Query &having(const QString &column, const QVariant &value) { return constructHavingValue(column, "=", value, andOnly); }
+    inline Query &having(const QString &column, const QString &op, const QVariant &value) { return constructHavingValue(column, op, value, andOnly); }
+    inline Query &having(const QueryCallback &callback) { return constructHavingCallback(callback, andOnly); }
+    inline Query &havingColumn(const QString &column1, const QString &column2) { return constructHavingColumn(column1, "=", column2, andOnly); }
+    inline Query &havingColumn(const QString &column1, const QString &op, const QString &column2) { return constructHavingColumn(column1, op, column2, andOnly); }
+    inline Query &havingRaw(const QString &expression) { return constructHavingRaw(expression, andOnly); }
+    inline Query &havingNot(const QueryCallback &callback) { return constructHavingCallback(callback, andNegate); }
+
+    inline Query &andHaving(const QString &column, const QVariant &value) { return constructHavingValue(column, "=", value, andOnly); }
+    inline Query &andHaving(const QString &column, const QString &op, const QVariant &value) { return constructHavingValue(column, op, value, andOnly); }
+    inline Query &andHaving(const QueryCallback &callback) { return constructHavingCallback(callback, andOnly); }
+    inline Query &andHavingColumn(const QString &column1, const QString &column2) { return constructHavingColumn(column1, "=", column2, andOnly); }
+    inline Query &andHavingColumn(const QString &column1, const QString &op, const QString &column2) { return constructHavingColumn(column1, op, column2, andOnly); }
+    inline Query &andHavingRaw(const QString &expression) { return constructHavingRaw(expression, andOnly); }
+    inline Query &andHavingNot(const QueryCallback &callback) { return constructHavingCallback(callback, andNegate); }
+
+    inline Query &orHaving(const QString &column, const QVariant &value) { return constructHavingValue(column, "=", value, orOnly); }
+    inline Query &orHaving(const QString &column, const QString &op, const QVariant &value) { return constructHavingValue(column, op, value, orOnly); }
+    inline Query &orHaving(const QueryCallback &callback) { return constructHavingCallback(callback, orOnly); }
+    inline Query &orHavingColumn(const QString &column1, const QString &column2) { return constructHavingColumn(column1, "=", column2, orOnly); }
+    inline Query &orHavingColumn(const QString &column1, const QString &op, const QString &column2) { return constructHavingColumn(column1, op, column2, orOnly); }
+    inline Query &orHavingRaw(const QString &expression) { return constructHavingRaw(expression, orOnly); }
+    inline Query &orHavingNot(const QueryCallback &callback) { return constructHavingCallback(callback, orNegate); }
+
+    Query &orderBy(const QString &column, Qt::SortOrder order = Qt::DescendingOrder);
     Query &limit(int limit);
     Query &offset(int offset);
 
@@ -84,6 +128,11 @@ public:
     QString groupByClause(const Connection &connection) const;
     QString groupByClause(const Driver *driver) const;
 
+    bool hasHaving() const;
+    QString havingClause() const;
+    QString havingClause(const Connection &connection) const;
+    QString havingClause(const Driver *driver) const;
+
     bool hasOrderBy() const;
     QString orderByClause() const;
     QString orderByClause(const Connection &connection) const;
@@ -95,9 +144,9 @@ public:
     bool hasOffsetClause() const;
     QString offsetClause() const;
 
-    QString toString() const;
-    QString toString(const Connection &connection) const;
-    QString toString(const Driver *driver) const;
+    QString toString(Clauses clauses = AllClauses) const;
+    QString toString(const Connection &connection, Clauses clauses = AllClauses) const;
+    QString toString(const Driver *driver, Clauses clauses = AllClauses) const;
 
     QStringList relations() const;
 
@@ -106,29 +155,61 @@ public:
     Query &connection(const QString &connectionName);
 
 private:
+    static constexpr QLatin1StringView whereKeyword{"WHERE"};
+    static constexpr QLatin1StringView havingKeyword{"HAVING"};
+    static constexpr QLatin1StringView andKeyword{"AND"};
+    static constexpr QLatin1StringView orKeyword{"OR"};
+
     struct FilteringOptions {
-        QLatin1StringView link = QLatin1StringView("and"); bool negate = false;
-        bool inclusive() const { return QString(link).toLower() == "and"; }
+        QLatin1StringView link;
+        bool negate = false;
+        bool inclusive() const { return link == andKeyword; }
     };
-    static constexpr FilteringOptions andOnly   { .link = QLatin1StringView("and"), .negate = false };
-    static constexpr FilteringOptions andNegate { .link = QLatin1StringView("and"), .negate = true  };
-    static constexpr FilteringOptions orOnly    { .link = QLatin1StringView("or"),  .negate = false };
-    static constexpr FilteringOptions orNegate  { .link = QLatin1StringView("or"),  .negate = true  };
 
-    Query &constructWhereColumn(const QString &column1, const QString &op, const QString &column2, const FilteringOptions &options);
-    Query &constructWhereValue(const QString &column, const QString &op, const QVariant &value, const FilteringOptions &options);
-    Query &constructWhereCallback(const QueryCallback &callback, const FilteringOptions &options);
-    Query &constructWhereRaw(const QString &expression, const FilteringOptions &options);
+    static inline constexpr FilteringOptions andOnly   { .link = andKeyword, .negate = false };
+    static inline constexpr FilteringOptions andNegate { .link = andKeyword, .negate = true };
+    static inline constexpr FilteringOptions orOnly    { .link = orKeyword,  .negate = false };
+    static inline constexpr FilteringOptions orNegate  { .link = orKeyword,  .negate = true };
 
-    Query &constructHavingValue(const QString &column, const QString &op, const QVariant &value, const FilteringOptions &options);
-    Query &constructHavingRaw(const QString &expression, const FilteringOptions &options);
+    inline Query &constructWhereColumn(const QString &column1, const QString &op, const QString &column2, const FilteringOptions &options)
+    { return constructFilterColumn(whereKeyword, options, column1, op, column2); }
+    inline Query &constructWhereValue(const QString &column, const QString &op, const QVariant &value, const FilteringOptions &options)
+    { return constructFilterValue(whereKeyword, options, column, op, value); }
+    inline Query &constructWhereCallback(const QueryCallback &callback, const FilteringOptions &options)
+    { return constructFilterCallback(whereKeyword, options, callback); }
+    inline Query &constructWhereRaw(const QString &expression, const FilteringOptions &options)
+    { return constructFilterRaw(whereKeyword, options, expression); }
+
+    inline Query &constructHavingColumn(const QString &column1, const QString &op, const QString &column2, const FilteringOptions &options)
+    { return constructFilterColumn(havingKeyword, options, column1, op, column2); }
+    inline Query &constructHavingValue(const QString &column, const QString &op, const QVariant &value, const FilteringOptions &options)
+    { return constructFilterValue(havingKeyword, options, column, op, value); }
+    inline Query &constructHavingCallback(const QueryCallback &callback, const FilteringOptions &options)
+    { return constructFilterCallback(havingKeyword, options, callback); }
+    inline Query &constructHavingRaw(const QString &expression, const FilteringOptions &options)
+    { return constructFilterRaw(havingKeyword, options, expression); }
+
+    Query &constructFilterColumn(const QLatin1StringView &type, const FilteringOptions &options,
+                                 const QString &column1, const QString &op, const QString &column2);
+    Query &constructFilterValue(const QLatin1StringView &type, const FilteringOptions &options,
+                                const QString &column, const QString &op, const QVariant &value);
+    Query &constructFilterCallback(const QLatin1StringView &type, const FilteringOptions &options,
+                                   const QueryCallback &callback);
+    Query &constructFilterRaw(const QLatin1StringView &type, const FilteringOptions &options,
+                              const QString &expression);
+    Query &appendFilter(const QLatin1StringView &type, const class QueryFilter &filter);
+
+    QString filterClause(const QLatin1StringView &type, const QList<QueryFilter> &filters, const Driver *driver) const;
 
     QSharedDataPointer<QueryData> data;
 
+    friend class QueryFilter;
     template<typename>
     friend class Queryable;
 };
 
 } // namespace QEloquent
+
+Q_DECLARE_OPERATORS_FOR_FLAGS(QEloquent::Query::Clauses)
 
 #endif // QELOQUENT_QUERY_H

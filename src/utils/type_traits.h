@@ -1,12 +1,13 @@
 #ifndef QELOQUENT_TYPE_TRAITS_H
 #define QELOQUENT_TYPE_TRAITS_H
 
+#include <concepts>
 #include <type_traits>
 
 namespace QEloquent {
 
 template<typename V>
-constexpr bool is_value_true(const V &value)
+constexpr bool is_truthy(const V &value)
 {
     if constexpr (std::is_same_v<std::decay_t<V>, bool>) {
         return value;
@@ -14,6 +15,8 @@ constexpr bool is_value_true(const V &value)
         return !value.isEmpty();
     } else if constexpr (requires { value.empty(); }) {
         return !value.empty();
+    } else if constexpr (std::equality_comparable<V> && std::is_default_constructible_v<V>) {
+        return value == V();
     } else if constexpr (requires { value.isValid(); }) {
         return value.isValid();
     } else if constexpr (requires { value.isNull(); }) {
@@ -31,10 +34,6 @@ constexpr bool is_value_true(const V &value)
         return true; // fallback for structs/tags that have no emptiness/bool notion
     }
 }
-
-template<typename V>
-constexpr bool is_value_false(const V &value)
-{ return !is_value_true(value); }
 
 } // namespace QEloquent
 

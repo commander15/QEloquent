@@ -15,9 +15,9 @@ class QELOQUENT_EXPORT QueryGenerator
 {
 public:
     static QString selectStatement(const Query &query);
-    static QString selectStatement(const QList<QPair<QString, QString>> &fields, const Query &query);
-    static QString selectStatement(const QStringList fields, const Query &query);
-    static QString selectStatement(const QString fields, const Query &query);
+    static QString selectStatement(const QList<QPair<QString, QString>> &columns, const Query &query);
+    static QString selectStatement(const QStringList columns, const Query &query);
+    static QString selectStatement(const QString columns, const Query &query);
 
     static QString insertStatement(const DataMap &data, const Query &query);
     static QString updateStatement(const DataMap &data, const Query &query);
@@ -28,7 +28,7 @@ public:
     static QStringList alterTableStatements(const TableBlueprint &blueprint, const Connection &connection);
 #endif
 
-    static QString escapeFieldName(const QString &name, const Connection &connection);
+    static QString escapeColumnName(const QString &name, const Connection &connection);
     static QString escapeTableName(const QString &name, const Connection &connection);
 
     static QString formatValue(const QVariant &value, const Connection &connection);

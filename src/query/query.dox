@@ -1,0 +1,405 @@
+/*!
+    @file query.dox
+    @brief Doxygen documentation for inline builder helpers of @c QEloquent::Query.
+
+    @details
+    Covers the inline join wrappers, `WHERE` / `AND WHERE` / `OR WHERE` helpers,
+    and `HAVING` / `AND HAVING` / `OR HAVING` helpers declared in @c query.h.
+    Note that the `whereNot(const QString &, const QVariant &)` declaration in
+    the header has no inline body and is omitted here.
+*/
+
+namespace QEloquent {
+
+// -----------------------------------------------------------------------------
+// Inline JOIN helpers
+// -----------------------------------------------------------------------------
+
+/*!
+    @fn Query::innerJoin(const QString &table, const QString &first, const QString &op, const QString &second)
+    @brief Appends an @c INNER @c JOIN clause to the query.
+    @param table Target table name to join.
+    @param first Left-hand (local or reference) column identifier.
+    @param op Comparison operator (typically `"="`).
+    @param second Right-hand (foreign) column identifier.
+    @return Reference to this @c Query for fluent chaining.
+    @sa join()
+*/
+
+/*!
+    @fn Query::leftJoin(const QString &table, const QString &first, const QString &op, const QString &second)
+    @brief Appends a @c LEFT @c JOIN clause to the query.
+    @param table Target table name to join.
+    @param first Left-hand (local or reference) column identifier.
+    @param op Comparison operator (typically `"="`).
+    @param second Right-hand (foreign) column identifier.
+    @return Reference to this @c Query for fluent chaining.
+    @sa join()
+*/
+
+/*!
+    @fn Query::rightJoin(const QString &table, const QString &first, const QString &op, const QString &second)
+    @brief Appends a @c RIGHT @c JOIN clause to the query.
+    @param table Target table name to join.
+    @param first Left-hand (local or reference) column identifier.
+    @param op Comparison operator (typically `"="`).
+    @param second Right-hand (foreign) column identifier.
+    @return Reference to this @c Query for fluent chaining.
+    @sa join()
+*/
+
+// -----------------------------------------------------------------------------
+// Inline WHERE helpers
+// -----------------------------------------------------------------------------
+
+/*!
+    @fn Query::where(const QString &column, const QVariant &value)
+    @brief Adds a @c WHERE equality filter (`column = value`) combined with @c AND.
+    @param column Column or column name.
+    @param value Value to compare against.
+    @return Reference to this @c Query for fluent chaining.
+*/
+
+/*!
+    @fn Query::where(const QString &column, const QString &op, const QVariant &value)
+    @brief Adds a @c WHERE filter with a custom operator combined with @c AND.
+    @param column Column or column name.
+    @param op SQL comparison operator (e.g., `"="`, `"!="`, `">"`, `"LIKE"`).
+    @param value Value to compare against.
+    @return Reference to this @c Query for fluent chaining.
+*/
+
+/*!
+    @fn Query::where(const QueryCallback &callback)
+    @brief Adds a grouped @c WHERE condition built inside @p callback with @c AND.
+    @param callback Callable receiving a nested @c Query builder.
+    @return Reference to this @c Query for fluent chaining.
+*/
+
+/*!
+    @fn Query::whereColumn(const QString &column1, const QString &column2)
+    @brief Adds a @c WHERE equality comparison between two columns with @c AND.
+    @param column1 Left-hand column name.
+    @param column2 Right-hand column name.
+    @return Reference to this @c Query for fluent chaining.
+*/
+
+/*!
+    @fn Query::whereColumn(const QString &column1, const QString &op, const QString &column2)
+    @brief Adds a @c WHERE comparison between two columns with @c AND.
+    @param column1 Left-hand column name.
+    @param op SQL comparison operator.
+    @param column2 Right-hand column name.
+    @return Reference to this @c Query for fluent chaining.
+*/
+
+/*!
+    @fn Query::whereRaw(const QString &expression)
+    @brief Adds a raw SQL @c WHERE expression combined with @c AND.
+    @param expression Raw SQL predicate snippet.
+    @return Reference to this @c Query for fluent chaining.
+*/
+
+/*!
+    @fn Query::whereNot(const QueryCallback &callback)
+    @brief Adds a negated grouped @c WHERE condition (`AND NOT (...)`) built by @p callback.
+    @param callback Callable receiving a nested @c Query builder.
+    @return Reference to this @c Query for fluent chaining.
+*/
+
+// -----------------------------------------------------------------------------
+// Inline AND WHERE helpers
+// -----------------------------------------------------------------------------
+
+/*!
+    @fn Query::andWhere(const QString &column, const QVariant &value)
+    @brief Appends an @c AND @c WHERE equality filter (`column = value`).
+    @param column Column or column name.
+    @param value Value to compare against.
+    @return Reference to this @c Query for fluent chaining.
+*/
+
+/*!
+    @fn Query::andWhere(const QString &column, const QString &op, const QVariant &value)
+    @brief Appends an @c AND @c WHERE filter with a custom operator.
+    @param column Column or column name.
+    @param op SQL comparison operator.
+    @param value Value to compare against.
+    @return Reference to this @c Query for fluent chaining.
+*/
+
+/*!
+    @fn Query::andWhere(const QueryCallback &callback)
+    @brief Appends a grouped @c AND @c WHERE condition built by @p callback.
+    @param callback Callable receiving a nested @c Query builder.
+    @return Reference to this @c Query for fluent chaining.
+*/
+
+/*!
+    @fn Query::andWhereColumn(const QString &column1, const QString &column2)
+    @brief Appends an @c AND @c WHERE equality comparison between two columns.
+    @param column1 Left-hand column name.
+    @param column2 Right-hand column name.
+    @return Reference to this @c Query for fluent chaining.
+*/
+
+/*!
+    @fn Query::andWhereColumn(const QString &column1, const QString &op, const QString &column2)
+    @brief Appends an @c AND @c WHERE comparison between two columns.
+    @param column1 Left-hand column name.
+    @param op SQL comparison operator.
+    @param column2 Right-hand column name.
+    @return Reference to this @c Query for fluent chaining.
+*/
+
+/*!
+    @fn Query::andWhereRaw(const QString &expression)
+    @brief Appends a raw SQL @c AND @c WHERE expression.
+    @param expression Raw SQL predicate snippet.
+    @return Reference to this @c Query for fluent chaining.
+*/
+
+/*!
+    @fn Query::andWhereNot(const QueryCallback &callback)
+    @brief Appends a negated grouped @c AND @c WHERE condition (`AND NOT (...)`).
+    @param callback Callable receiving a nested @c Query builder.
+    @return Reference to this @c Query for fluent chaining.
+*/
+
+// -----------------------------------------------------------------------------
+// Inline OR WHERE helpers
+// -----------------------------------------------------------------------------
+
+/*!
+    @fn Query::orWhere(const QString &column, const QVariant &value)
+    @brief Appends an @c OR @c WHERE equality filter (`column = value`).
+    @param column Column or column name.
+    @param value Value to compare against.
+    @return Reference to this @c Query for fluent chaining.
+*/
+
+/*!
+    @fn Query::orWhere(const QString &column, const QString &op, const QVariant &value)
+    @brief Appends an @c OR @c WHERE filter with a custom operator.
+    @param column Column or column name.
+    @param op SQL comparison operator.
+    @param value Value to compare against.
+    @return Reference to this @c Query for fluent chaining.
+*/
+
+/*!
+    @fn Query::orWhere(const QueryCallback &callback)
+    @brief Appends a grouped @c OR @c WHERE condition built by @p callback.
+    @param callback Callable receiving a nested @c Query builder.
+    @return Reference to this @c Query for fluent chaining.
+*/
+
+/*!
+    @fn Query::orWhereColumn(const QString &column1, const QString &column2)
+    @brief Appends an @c OR @c WHERE equality comparison between two columns.
+    @param column1 Left-hand column name.
+    @param column2 Right-hand column name.
+    @return Reference to this @c Query for fluent chaining.
+*/
+
+/*!
+    @fn Query::orWhereColumn(const QString &column1, const QString &op, const QString &column2)
+    @brief Appends an @c OR @c WHERE comparison between two columns.
+    @param column1 Left-hand column name.
+    @param op SQL comparison operator.
+    @param column2 Right-hand column name.
+    @return Reference to this @c Query for fluent chaining.
+*/
+
+/*!
+    @fn Query::orWhereRaw(const QString &expression)
+    @brief Appends a raw SQL @c OR @c WHERE expression.
+    @param expression Raw SQL predicate snippet.
+    @return Reference to this @c Query for fluent chaining.
+*/
+
+/*!
+    @fn Query::orWhereNot(const QueryCallback &callback)
+    @brief Appends a negated grouped @c OR @c WHERE condition (`OR NOT (...)`).
+    @param callback Callable receiving a nested @c Query builder.
+    @return Reference to this @c Query for fluent chaining.
+*/
+
+// -----------------------------------------------------------------------------
+// Inline HAVING helpers
+// -----------------------------------------------------------------------------
+
+/*!
+    @fn Query::having(const QString &column, const QVariant &value)
+    @brief Adds a @c HAVING equality filter (`column = value`) combined with @c AND.
+    @param column Column or aggregate expression.
+    @param value Value to compare against.
+    @return Reference to this @c Query for fluent chaining.
+*/
+
+/*!
+    @fn Query::having(const QString &column, const QString &op, const QVariant &value)
+    @brief Adds a @c HAVING filter with a custom operator combined with @c AND.
+    @param column Column or aggregate expression.
+    @param op SQL comparison operator.
+    @param value Value to compare against.
+    @return Reference to this @c Query for fluent chaining.
+*/
+
+/*!
+    @fn Query::having(const QueryCallback &callback)
+    @brief Adds a grouped @c HAVING condition built by @p callback with @c AND.
+    @param callback Callable receiving a nested @c Query builder.
+    @return Reference to this @c Query for fluent chaining.
+*/
+
+/*!
+    @fn Query::havingColumn(const QString &column1, const QString &column2)
+    @brief Adds a @c HAVING equality comparison between two columns or aggregates.
+    @param column1 Left-hand column or expression.
+    @param column2 Right-hand column or expression.
+    @return Reference to this @c Query for fluent chaining.
+*/
+
+/*!
+    @fn Query::havingColumn(const QString &column1, const QString &op, const QString &column2)
+    @brief Adds a @c HAVING comparison between two columns or aggregates.
+    @param column1 Left-hand column or expression.
+    @param op SQL comparison operator.
+    @param column2 Right-hand column or expression.
+    @return Reference to this @c Query for fluent chaining.
+*/
+
+/*!
+    @fn Query::havingRaw(const QString &expression)
+    @brief Adds a raw SQL @c HAVING expression combined with @c AND.
+    @param expression Raw SQL aggregate predicate snippet.
+    @return Reference to this @c Query for fluent chaining.
+*/
+
+/*!
+    @fn Query::havingNot(const QueryCallback &callback)
+    @brief Adds a negated grouped @c HAVING condition (`AND NOT (...)`).
+    @param callback Callable receiving a nested @c Query builder.
+    @return Reference to this @c Query for fluent chaining.
+*/
+
+// -----------------------------------------------------------------------------
+// Inline AND HAVING helpers
+// -----------------------------------------------------------------------------
+
+/*!
+    @fn Query::andHaving(const QString &column, const QVariant &value)
+    @brief Appends an @c AND @c HAVING equality filter (`column = value`).
+    @param column Column or aggregate expression.
+    @param value Value to compare against.
+    @return Reference to this @c Query for fluent chaining.
+*/
+
+/*!
+    @fn Query::andHaving(const QString &column, const QString &op, const QVariant &value)
+    @brief Appends an @c AND @c HAVING filter with a custom operator.
+    @param column Column or aggregate expression.
+    @param op SQL comparison operator.
+    @param value Value to compare against.
+    @return Reference to this @c Query for fluent chaining.
+*/
+
+/*!
+    @fn Query::andHaving(const QueryCallback &callback)
+    @brief Appends a grouped @c AND @c HAVING condition built by @p callback.
+    @param callback Callable receiving a nested @c Query builder.
+    @return Reference to this @c Query for fluent chaining.
+*/
+
+/*!
+    @fn Query::andHavingColumn(const QString &column1, const QString &column2)
+    @brief Appends an @c AND @c HAVING equality comparison between two columns or aggregates.
+    @param column1 Left-hand column or expression.
+    @param column2 Right-hand column or expression.
+    @return Reference to this @c Query for fluent chaining.
+*/
+
+/*!
+    @fn Query::andHavingColumn(const QString &column1, const QString &op, const QString &column2)
+    @brief Appends an @c AND @c HAVING comparison between two columns or aggregates.
+    @param column1 Left-hand column or expression.
+    @param op SQL comparison operator.
+    @param column2 Right-hand column or expression.
+    @return Reference to this @c Query for fluent chaining.
+*/
+
+/*!
+    @fn Query::andHavingRaw(const QString &expression)
+    @brief Appends a raw SQL @c AND @c HAVING expression.
+    @param expression Raw SQL aggregate predicate snippet.
+    @return Reference to this @c Query for fluent chaining.
+*/
+
+/*!
+    @fn Query::andHavingNot(const QueryCallback &callback)
+    @brief Appends a negated grouped @c AND @c HAVING condition (`AND NOT (...)`).
+    @param callback Callable receiving a nested @c Query builder.
+    @return Reference to this @c Query for fluent chaining.
+*/
+
+// -----------------------------------------------------------------------------
+// Inline OR HAVING helpers
+// -----------------------------------------------------------------------------
+
+/*!
+    @fn Query::orHaving(const QString &column, const QVariant &value)
+    @brief Appends an @c OR @c HAVING equality filter (`column = value`).
+    @param column Column or aggregate expression.
+    @param value Value to compare against.
+    @return Reference to this @c Query for fluent chaining.
+*/
+
+/*!
+    @fn Query::orHaving(const QString &column, const QString &op, const QVariant &value)
+    @brief Appends an @c OR @c HAVING filter with a custom operator.
+    @param column Column or aggregate expression.
+    @param op SQL comparison operator.
+    @param value Value to compare against.
+    @return Reference to this @c Query for fluent chaining.
+*/
+
+/*!
+    @fn Query::orHaving(const QueryCallback &callback)
+    @brief Appends a grouped @c OR @c HAVING condition built by @p callback.
+    @param callback Callable receiving a nested @c Query builder.
+    @return Reference to this @c Query for fluent chaining.
+*/
+
+/*!
+    @fn Query::orHavingColumn(const QString &column1, const QString &column2)
+    @brief Appends an @c OR @c HAVING equality comparison between two columns or aggregates.
+    @param column1 Left-hand column or expression.
+    @param column2 Right-hand column or expression.
+    @return Reference to this @c Query for fluent chaining.
+*/
+
+/*!
+    @fn Query::orHavingColumn(const QString &column1, const QString &op, const QString &column2)
+    @brief Appends an @c OR @c HAVING comparison between two columns or aggregates.
+    @param column1 Left-hand column or expression.
+    @param op SQL comparison operator.
+    @param column2 Right-hand column or expression.
+    @return Reference to this @c Query for fluent chaining.
+*/
+
+/*!
+    @fn Query::orHavingRaw(const QString &expression)
+    @brief Appends a raw SQL @c OR @c HAVING expression.
+    @param expression Raw SQL aggregate predicate snippet.
+    @return Reference to this @c Query for fluent chaining.
+*/
+
+/*!
+    @fn Query::orHavingNot(const QueryCallback &callback)
+    @brief Appends a negated grouped @c OR @c HAVING condition (`OR NOT (...)`).
+    @param callback Callable receiving a nested @c Query builder.
+    @return Reference to this @c Query for fluent chaining.
+*/
+
+} // namespace QEloquent

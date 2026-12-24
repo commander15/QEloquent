@@ -3,11 +3,13 @@ target_headers(QEloquent
         query.h queryable.h
         querygenerator.h
         queryrunner.h
+    PRIVATE
+        query_p.h
 )
 
 target_sources(QEloquent
     PRIVATE
-        query.cpp
+        query.cpp query.dox
         querygenerator.cpp
         queryrunner.cpp
 )

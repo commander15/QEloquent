@@ -23,21 +23,21 @@ Result<QSqlQuery, QSqlError> QueryRunner::select(const Query &query)
     return exec(statement, query.connection());
 }
 
-Result<QSqlQuery, QSqlError> QueryRunner::select(const QList<QPair<QString, QString> > &fields, const Query &query)
+Result<QSqlQuery, QSqlError> QueryRunner::select(const QList<QPair<QString, QString> > &columns, const Query &query)
 {
-    const QString statement = QueryGenerator::selectStatement(fields, query);
+    const QString statement = QueryGenerator::selectStatement(columns, query);
     return exec(statement, query.connection());
 }
 
-Result<QSqlQuery, QSqlError> QueryRunner::select(const QStringList fields, const Query &query)
+Result<QSqlQuery, QSqlError> QueryRunner::select(const QStringList columns, const Query &query)
 {
-    const QString statement = QueryGenerator::selectStatement(fields, query);
+    const QString statement = QueryGenerator::selectStatement(columns, query);
     return exec(statement, query.connection());
 }
 
-Result<QSqlQuery, QSqlError> QueryRunner::select(const QString &fields, const Query &query)
+Result<QSqlQuery, QSqlError> QueryRunner::select(const QString &columns, const Query &query)
 {
-    const QString statement = QueryGenerator::selectStatement(fields, query);
+    const QString statement = QueryGenerator::selectStatement(columns, query);
     return exec(statement, query.connection());
 }
 
