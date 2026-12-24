@@ -20,7 +20,7 @@ QELOQUENT_EXPORT void registerNamespace(const QMetaObject *qtMetaObject);
 } // namespace QEloquent
 
 namespace QEloquent {
-Q_NAMESPACE
+Q_NAMESPACE_EXPORT(QELOQUENT_EXPORT)
 Q_CLASSINFO("orm:naming", "Laravel")
 
 QELOQUENT_NAMESPACE(QEloquent)
