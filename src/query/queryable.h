@@ -23,10 +23,10 @@ template<typename T>
 class Queryable
 {
 public:
-    constexpr static const auto andOnly  = Query::andOnly;
-    constexpr static const auto andNegate = Query::andNegate;
-    constexpr static const auto orOnly   = Query::orOnly;
-    constexpr static const auto orNegate = Query::orNegate;
+    constexpr static const auto andOnly  = Query::andOnly();
+    constexpr static const auto andNegate = Query::andNegate();
+    constexpr static const auto orOnly   = Query::orOnly();
+    constexpr static const auto orNegate = Query::orNegate();
 
     /*!
         @brief Destroys the @c Queryable instance.
