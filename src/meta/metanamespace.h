@@ -15,7 +15,13 @@ class QELOQUENT_EXPORT MetaNamespace
 {
 public:
     MetaNamespace();
+    MetaNamespace(const MetaNamespace &);
+    MetaNamespace(MetaNamespace &&);
+    MetaNamespace &operator=(const MetaNamespace &);
+    MetaNamespace &operator=(MetaNamespace &&);
     ~MetaNamespace();
+
+    bool operator==(const MetaNamespace &);
 
     QByteArray namespaceName() const;
     QString schemaName() const;

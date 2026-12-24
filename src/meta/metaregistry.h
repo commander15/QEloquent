@@ -13,6 +13,9 @@ namespace QEloquent {
 class MetaNamespace;
 class MetaObject;
 
+// MSVC workaround
+QELOQUENT_EXPORT void registerNamespace(const QMetaObject *);
+
 class QELOQUENT_EXPORT MetaRegistry
 {
 public:

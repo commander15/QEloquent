@@ -33,11 +33,22 @@ MetaNamespace::MetaNamespace()
     : d(new MetaNamespaceData())
 {}
 
+MetaNamespace::MetaNamespace(const MetaNamespace &) = default;
+MetaNamespace::MetaNamespace(MetaNamespace &&) = default;
+
+MetaNamespace &MetaNamespace::operator=(const MetaNamespace &) = default;
+MetaNamespace &MetaNamespace::operator=(MetaNamespace &&) = default;
+
 MetaNamespace::MetaNamespace(MetaNamespaceData *data)
     : d(data)
 {}
 
 MetaNamespace::~MetaNamespace() = default;
+
+bool MetaNamespace::operator==(const MetaNamespace &o)
+{
+    return d == o.d;
+}
 
 QByteArray MetaNamespace::namespaceName() const
 {
