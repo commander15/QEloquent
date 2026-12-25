@@ -49,7 +49,7 @@ public:
 
 namespace Relationships {
 
-void deleteImpl(Relationships::Impl *impl);
+void QELOQUENT_EXPORT deleteImpl(Relationships::Impl *impl);
 
 template<typename RelatedModel>
 class Data final : public RelationData
