@@ -69,7 +69,7 @@ TEST_F(DataTest, dateTimeWriteSucceed)
 
     const QVariant otherNow = prop.read(&instance);
     ASSERT_TRUE(otherNow.metaType().isValid());
-    ASSERT_EQ(otherNow.metaType().name(), QMetaType::fromType<QDateTime>().name());
+    ASSERT_EQ(otherNow.metaType(), QMetaType::fromType<QDateTime>());
 
     const QDateTime otherNowTime = otherNow.toDateTime();
     TEST_CMP_DATETIMES(nowTime, otherNowTime, 1000);
