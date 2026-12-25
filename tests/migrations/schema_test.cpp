@@ -32,58 +32,58 @@ TEST_F(SchemaTest, SimpleTableCreationSucceed) {
 
     field = record.field(0);
     ASSERT_EQ(field.name(), "id");
-    ASSERT_EQ(field.metaType().name(), QMetaType::fromType<int>().name());
+    ASSERT_EQ(field.metaType(), QMetaType::fromType<int>());
     ASSERT_TRUE(field.isAutoValue());
     ASSERT_EQ(field.requiredStatus(), QSqlField::Optional);
 
     field = record.field(1);
     ASSERT_EQ(field.name(), "name");
-    ASSERT_EQ(field.metaType().name(), QMetaType::fromType<QString>().name());
+    ASSERT_EQ(field.metaType(), QMetaType::fromType<QString>());
     if (field.length() > 0) ASSERT_EQ(field.length(), 30);
     ASSERT_EQ(field.requiredStatus(), QSqlField::Required);
 
     field = record.field(2);
     ASSERT_EQ(field.name(), "first_name");
-    ASSERT_EQ(field.metaType().name(), QMetaType::fromType<QString>().name());
+    ASSERT_EQ(field.metaType(), QMetaType::fromType<QString>());
     if (field.length() > 0) ASSERT_EQ(field.length(), 15);
     ASSERT_EQ(field.requiredStatus(), QSqlField::Optional);
 
     field = record.field(3);
     ASSERT_EQ(field.name(), "birth_date");
-    ASSERT_EQ(field.metaType().name(), QMetaType::fromType<QString>().name());
+    ASSERT_EQ(field.metaType(), QMetaType::fromType<QString>());
     ASSERT_EQ(field.requiredStatus(), QSqlField::Required);
 
     field = record.field(4);
     ASSERT_EQ(field.name(), "email");
-    ASSERT_EQ(field.metaType().name(), QMetaType::fromType<QString>().name());
+    ASSERT_EQ(field.metaType(), QMetaType::fromType<QString>());
     if (field.length() > 0) ASSERT_EQ(field.length(), 100);
     ASSERT_EQ(field.requiredStatus(), QSqlField::Required);
 
     field = record.field(5);
     ASSERT_EQ(field.name(), "height");
-    ASSERT_EQ(field.metaType().name(), QMetaType::fromType<double>().name());
+    ASSERT_EQ(field.metaType(), QMetaType::fromType<double>());
     ASSERT_EQ(field.requiredStatus(), QSqlField::Required);
 
     field = record.field(6);
     ASSERT_EQ(field.name(), "sex");
-    ASSERT_EQ(field.metaType().name(), QMetaType::fromType<QString>().name());
+    ASSERT_EQ(field.metaType(), QMetaType::fromType<QString>());
     if (field.length() > 0) ASSERT_EQ(field.length(), 1);
     ASSERT_EQ(field.requiredStatus(), QSqlField::Required);
 
     field = record.field(7);
     ASSERT_EQ(field.name(), "completed");
-    ASSERT_EQ(field.metaType().name(), QMetaType::fromType<int>().name());
+    ASSERT_EQ(field.metaType(), QMetaType::fromType<int>());
     if (field.length() > 0) ASSERT_EQ(field.length(), 1);
     ASSERT_EQ(field.requiredStatus(), QSqlField::Required);
 
     field = record.field(8);
     ASSERT_EQ(field.name(), "created_at");
-    ASSERT_EQ(field.metaType().name(), QMetaType::fromType<QString>().name());
+    ASSERT_EQ(field.metaType(), QMetaType::fromType<QString>());
     ASSERT_EQ(field.requiredStatus(), QSqlField::Required);
 
     field = record.field(9);
     ASSERT_EQ(field.name(), "updated_at");
-    ASSERT_EQ(field.metaType().name(), QMetaType::fromType<QString>().name());
+    ASSERT_EQ(field.metaType(), QMetaType::fromType<QString>());
     ASSERT_EQ(field.requiredStatus(), QSqlField::Optional);
 }
 
