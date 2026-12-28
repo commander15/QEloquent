@@ -1,0 +1,119 @@
+#include "queryview.h"
+#include "query_p.h"
+
+namespace QEloquent {
+
+QueryView::QueryView()
+    : data(new QueryData())
+{}
+
+QueryView::QueryView(const Query &query)
+    : data(query.data)
+{}
+
+QueryView::QueryView(Query &&query)
+    : data(std::move(query.data))
+{}
+
+QueryView::~QueryView() = default;
+
+QString QueryView::tableName() const
+{
+    return data->tableName;
+}
+
+bool QueryView::hasRawSql() const
+{
+    return !data->rawSqlStatement.isEmpty();
+}
+
+QString QueryView::rawSql() const
+{
+    return data->rawSqlStatement;
+}
+
+bool QueryView::hasJoins() const
+{
+    return !data->joins.isEmpty();
+}
+
+QList<QueryJoin> QueryView::joins() const
+{
+    return data->joins;
+}
+
+bool QueryView::hasWhere() const
+{
+    return !data->wheres.isEmpty();
+}
+
+QList<QueryFilter> QueryView::where() const
+{
+    return data->wheres;
+}
+
+bool QueryView::hasGroupBy() const
+{
+    return !data->groups.isEmpty();
+}
+
+QStringList QueryView::goupBy() const
+{
+    return data->groups;
+}
+
+bool QueryView::hasHaving() const
+{
+    return !data->havings.isEmpty();
+}
+
+QList<QueryFilter> QueryView::having() const
+{
+    return data->havings;
+}
+
+bool QueryView::hasOrderBy() const
+{
+    return !data->orders.isEmpty();
+}
+
+QList<QuerySort> QueryView::orderBy() const
+{
+    return data->orders;
+}
+
+bool QueryView::hasLimit() const
+{
+    return data->limit > 0;
+}
+
+int QueryView::limit() const
+{
+    return data->limit;
+}
+
+bool QueryView::hasOffset() const
+{
+    return data->offset > 0;
+}
+
+int QueryView::offset() const
+{
+    return data->offset;
+}
+
+Grammar *QueryView::grammar() const
+{
+    using C = Connection;
+    auto conName = (data->connectionName.isEmpty() ? C::defaultConnectionName() : data->connectionName);
+    Connection con = Connection::connection(conName);
+
+    auto driver = con.driver();
+    if (driver == nullptr)
+        return nullptr;
+
+    //return driver->grammar();
+    return nullptr;
+}
+
+} // namespace QEloquent

@@ -203,6 +203,7 @@ private:
 
     QSharedDataPointer<QueryData> data;
 
+    friend class QueryView;
     friend class QueryFilter;
     template<typename>
     friend class Queryable;
