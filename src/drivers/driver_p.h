@@ -4,36 +4,44 @@
 #include "driver.h"
 
 #ifdef QELOQUENT_MIGRATIONS_SUPPORT
-#   include <QEloquent/private/schemagrammar_p.h>
+#   include <QEloquent/private/grammar_p.h>
 #endif
 
-#include <QString>
+#include <QSqlDatabase>
 
 namespace QEloquent {
 
-class DriverPrivate final
+class DefaultDriver : public BasicDriver
 {
 public:
-    DriverPrivate(QSqlDriver *qtDriver) : sql(qtDriver) {}
+    struct DriverContainer { QString type; QSqlDriver *instance = nullptr; };
 
-    QSqlDriver *sql;
-};
+    DefaultDriver(const QString &connectionName, const DriverContainer &driver)
+        : m_connectionName{connectionName}, m_driver{driver} {}
 
-class DefaultDriver final : public Driver
-{
-public:
-#ifndef QELOQUENT_MIGRATIONS_SUPPORT
-    DefaultDriver(QSqlDriver *driver) : Driver(driver) {}
-#else
-    DefaultDriver(QSqlDriver *driver) : Driver(driver), m_grammar(this) {}
-
-    SchemaGrammar *schemaGrammar() const override {
-        return &m_grammar;
+    ~DefaultDriver()
+    {
+        if (m_grammar)
+            QSqlDatabase::removeDatabase(m_connectionName);
     }
 
+    void init(const QString &connectionName) override
+    {
+        QSqlDatabase db;
+        if (m_driver.instance == nullptr)
+            db = QSqlDatabase::addDatabase(m_driver.type, m_connectionName);
+        else
+            db = QSqlDatabase::addDatabase(m_driver.instance, m_connectionName);
+        m_grammar.reset(new QtGrammar(db.driver()));
+    }
+
+    Grammar *grammar() const override { return m_grammar.get(); }
+    QSqlDatabase database() const override { return QSqlDatabase::database(m_connectionName, false); }
+
 private:
-    mutable DefaultSchemaGrammar m_grammar;
-#endif
+    QString m_connectionName;
+    DriverContainer m_driver;
+    QScopedPointer<QtGrammar> m_grammar;
 };
 
 }

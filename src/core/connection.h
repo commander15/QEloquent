@@ -14,6 +14,7 @@ class QUrl;
 
 namespace QEloquent {
 
+class Statement;
 class Error;
 class Driver;
 
@@ -48,18 +49,13 @@ public:
 
     Result<QDateTime, Error> now(TimePrecision precision = TimePrecision::DefaultPrecision) const;
 
-    Result<QSqlQuery, QSqlError> exec(const QString &query, bool cache = false) const;
+    Result<QSqlQuery, Error> exec(const QString &query, bool cache = false) const;
+    Result<QSqlQuery, Error> exec(const Statement &statement, bool cache = false) const;
     QSqlError lastError() const;
 
     Driver *driver() const;
 
-    const QSqlDatabase database() const;
-    QSqlDatabase database();
-
     bool isValid() const;
-
-    operator const QSqlDatabase() const;
-    operator QSqlDatabase();
 
     static Connection connection(const QString &name);
     static Connection addConnection(const QString &name, const QUrl &url);

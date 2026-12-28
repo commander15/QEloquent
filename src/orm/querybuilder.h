@@ -89,8 +89,9 @@ public:
      * @return Result<int, Error> The row count on success, or an Error object on failure.
      */
     Result<int, Error> count() {
-        const Query query = prepareGet();
-        const QString statement = QueryGenerator::selectStatement("COUNT(1)", query);
+        Query query = prepareGet();
+        query.selectRaw("COUNT(1)");
+        const Statement statement = QueryGenerator::selectStatement(query);
 
         auto result = QueryRunner::exec(statement, query.connectionName());
         if (result)

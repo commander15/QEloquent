@@ -1,5 +1,7 @@
 #include "columndata.h"
 
+#include <QEloquent/grammar.h>
+#include <QEloquent/queryvalue.h>
 #include <QEloquent/private/tableblueprint_p.h>
 
 namespace QEloquent {
@@ -371,9 +373,9 @@ QVariant ColumnData::defaultValue() const
  * \param driver The active database driver (for literal formatting).
  * \return SQL expression for DEFAULT clause, or empty if none.
  */
-QString ColumnData::defaultExpression(Driver *driver) const
+QString ColumnData::defaultExpression(const Grammar *grammar) const
 {
-    return (data->defaultValueIsExpr ? data->defaultValue.toString() : driver->formatValue(data->defaultValue));
+    return (data->defaultValueIsExpr ? data->defaultValue.toString() : grammar->formatValue(QueryValue(data->defaultValue)));
 }
 
 /*!
@@ -384,21 +386,21 @@ QString ColumnData::defaultExpression(Driver *driver) const
  * \param driver The active database driver (for value formatting).
  * \return List of SQL CHECK expressions (may be empty).
  */
-QStringList ColumnData::checks(Driver *driver) const
+QStringList ColumnData::checks(const Grammar *grammar) const
 {
     QStringList checks;
     const QString &expr = QStringLiteral("%1 %2= %3")
-                              .arg(driver->escapeIdentifier(data->columnName, Driver::FieldName));
+                              .arg(grammar->escapeIdentifier(data->columnName, Grammar::ColumnName));
     if (data->minValue.isValid())
-        checks.append(expr.arg(">", driver->formatValue(data->minValue)));
+        checks.append(expr.arg(">", grammar->formatValue(QueryValue(data->minValue))));
     if (data->maxValue.isValid())
-        checks.append(expr.arg("<", driver->formatValue(data->maxValue)));
+        checks.append(expr.arg("<", grammar->formatValue(QueryValue(data->maxValue))));
     if (!data->inValues.isEmpty()) {
         QStringList values;
-        std::transform(data->inValues.begin(), data->inValues.end(), std::back_inserter(values), [&driver] (const QVariant &value) {
-            return driver->formatValue(value);
+        std::transform(data->inValues.begin(), data->inValues.end(), std::back_inserter(values), [&grammar] (const QVariant &value) {
+            return grammar->formatValue(QueryValue(value));
         });
-        checks.append(driver->escapeIdentifier(data->columnName, Driver::FieldName) + " IN (" + values.join(", ") + ')');
+        checks.append(grammar->escapeIdentifier(data->columnName, Grammar::ColumnName) + " IN (" + values.join(", ") + ')');
     }
     checks.append(data->checkExpr);
     return checks;

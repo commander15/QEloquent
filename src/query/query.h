@@ -16,31 +16,16 @@ class QueryData;
 class QELOQUENT_EXPORT Query
 {
 public:
-    enum ClauseFlag : quint32 {
-        None            = 0,
-        JoinClause      = 1u << 0,
-        WhereClause     = 1u << 1,
-        GroupByClause   = 1u << 2,
-        HavingClause    = 1u << 3,
-        OrderByClause   = 1u << 4,
-        LimitClause     = 1u << 5,
-        OffsetClause    = 1u << 6,
-
-        SelectClauses   = JoinClause | WhereClause | GroupByClause | HavingClause | OrderByClause | LimitClause | OffsetClause,
-        InsertClauses   = None,
-        UpdateClauses   = WhereClause,
-        DeleteClauses   = WhereClause,
-
-        AllClauses      = JoinClause | WhereClause | GroupByClause | HavingClause | OrderByClause | LimitClause | OffsetClause
-    };
-    Q_DECLARE_FLAGS(Clauses, ClauseFlag)
-
     Query();
     Query(const Query &);
     Query(Query &&);
     Query &operator=(const Query &);
     Query &operator=(Query &&);
     ~Query();
+
+    Query &select(const QString &column);
+    Query &select(const QStringList &columns);
+    Query &selectRaw(const QString &raw);
 
     Query &table(const QString &tableName);
     Query &raw(const QString &statement);
@@ -109,49 +94,6 @@ public:
     Query &with(const QString &relation);
     Query &with(const QStringList &relations);
 
-    QString tableName() const;
-    bool hasRawSql() const;
-    QString rawSql() const;
-
-    bool hasJoins() const;
-    QString joinClauses() const;
-    QString joinClauses(const Connection &connection) const;
-    QString joinClauses(const Driver *driver) const;
-
-    bool hasWhere() const;
-    QString whereClause() const;
-    QString whereClause(const Connection &connection) const;
-    QString whereClause(const Driver *driver) const;
-
-    bool hasGroupBy() const;
-    QString groupByClause() const;
-    QString groupByClause(const Connection &connection) const;
-    QString groupByClause(const Driver *driver) const;
-
-    bool hasHaving() const;
-    QString havingClause() const;
-    QString havingClause(const Connection &connection) const;
-    QString havingClause(const Driver *driver) const;
-
-    bool hasOrderBy() const;
-    QString orderByClause() const;
-    QString orderByClause(const Connection &connection) const;
-    QString orderByClause(const Driver *driver) const;
-
-    bool hasLimitClause() const;
-    QString limitClause() const;
-
-    bool hasOffsetClause() const;
-    QString offsetClause() const;
-
-    QString toString(Clauses clauses = AllClauses) const;
-    QString toString(const Connection &connection, Clauses clauses = AllClauses) const;
-    QString toString(const Driver *driver, Clauses clauses = AllClauses) const;
-
-    QStringList relations() const;
-
-    Connection connection() const;
-    QString connectionName() const;
     Query &connection(const QString &connectionName);
 
 private:
@@ -199,8 +141,6 @@ private:
                               const QString &expression);
     Query &appendFilter(const QLatin1StringView &type, const class QueryFilter &filter);
 
-    QString filterClause(const QLatin1StringView &type, const QList<QueryFilter> &filters, const Driver *driver) const;
-
     QSharedDataPointer<QueryData> data;
 
     friend class QueryView;
@@ -210,7 +150,5 @@ private:
 };
 
 } // namespace QEloquent
-
-Q_DECLARE_OPERATORS_FOR_FLAGS(QEloquent::Query::Clauses)
 
 #endif // QELOQUENT_QUERY_H

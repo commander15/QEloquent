@@ -1,9 +1,13 @@
 #include "querygenerator.h"
 
 #include <QEloquent/query.h>
+#include <QEloquent/queryview.h>
+#include <QEloquent/datamap.h>
+#include <QEloquent/grammar.h>
+#include <QEloquent/statement.h>
+
 #include <QEloquent/connection.h>
 #include <QEloquent/driver.h>
-#include <QEloquent/datamap.h>
 #ifdef QELOQUENT_MIGRATIONS_SUPPORT
 #   include <QEloquent/schemagrammar.h>
 #endif
@@ -13,82 +17,17 @@
 namespace QEloquent {
 
 /*!
-    \class QEloquent::QueryGenerator
-    \brief Builds SQL statements and parses SQL scripts using a connection's Driver.
-
-    QueryGenerator translates Query definitions, DataMap records, TableBlueprint
-    schemas, and identifier/value formatting requests into SQL strings tailored to
-    the active Driver. It also provides helpers for splitting multi-statement SQL
-    scripts from files, QIODevice instances, or raw UTF-8 byte arrays.
-*/
-
-/*!
-    Builds a @c SELECT statement selecting all columns (@c *) for @p query.
-
-    Returns an empty @c QString if @p query has no valid @c Driver.
-*/
-QString QueryGenerator::selectStatement(const Query &query)
-{
-    return selectStatement(QStringLiteral("*"), query);
-}
-
-/*!
-    Builds a @c SELECT statement for @p columns paired with optional aliases.
-
-    For each item, if the alias (@c second) is empty, escapes the column name;
-    otherwise appends an @c AS alias using the query's @c Driver. Returns an
-    empty @c QString if no driver is available.
-*/
-QString QueryGenerator::selectStatement(const QList<QPair<QString, QString>> &columns, const Query &query)
-{
-    const Driver *driver = query.connection().driver();
-    if (driver == nullptr) return QString();
-
-    QStringList merged;
-    std::transform(columns.begin(), columns.end(), std::back_inserter(merged), [&driver](const QPair<QString, QString> &item) {
-        if (item.second.isEmpty())
-            return driver->escapeIdentifier(item.first, Driver::FieldName);
-        else
-            return item.first + " AS " + driver->escapeIdentifier(item.second, Driver::FieldName);
-    });
-    return selectStatement(merged.join(", "), query);
-}
-
-/*!
-    Builds a @c SELECT statement escaping each column name in @p columns via the
-    query's @c Driver.
-
-    Returns an empty @c QString if no driver is available.
-*/
-QString QueryGenerator::selectStatement(const QStringList columns, const Query &query)
-{
-    const Driver *driver = query.connection().driver();
-    if (driver == nullptr) return QString();
-
-    QStringList escaped;
-    std::transform(columns.begin(), columns.end(), std::back_inserter(escaped), [&driver](const QString &column) {
-        return driver->escapeIdentifier(column, Driver::FieldName);;
-    });
-    return selectStatement(escaped.join(", "), query);
-}
-
-/*!
     Builds a @c SELECT statement from pre-formatted @p columns and @p query clauses.
 
     Escapes the target table name with the query's @c Driver and appends any
     serialized query clauses (such as joins, conditions, ordering, or limits).
     Returns an empty @c QString if no driver is available.
 */
-QString QueryGenerator::selectStatement(const QString columns, const Query &query)
+Statement QueryGenerator::selectStatement(QueryView query)
 {
-    const Driver *driver = query.connection().driver();
-    if (driver == nullptr) return QString();
-
-    QString statement = "SELECT " + columns + " FROM " + driver->escapeIdentifier(query.tableName(), Driver::TableName);
-    const QString extra = query.toString(driver, Query::SelectClauses);
-    if (!extra.isEmpty())
-        statement.append(' ' + extra);
-    return statement;
+    Grammar *grammar = query.grammar();
+    if (grammar == nullptr) return Statement();
+    return grammar->selectStatement(query);
 }
 
 /*!
@@ -97,21 +36,11 @@ QString QueryGenerator::selectStatement(const QString columns, const Query &quer
     Escapes column names and formats bound values according to the query's
     @c Driver. Returns an empty @c QString if no driver is available.
 */
-QString QueryGenerator::insertStatement(const DataMap &data, const Query &query)
+Statement QueryGenerator::insertStatement(const DataMap &data, QueryView query)
 {
-    const Driver *driver = query.connection().driver();
-    if (driver == nullptr) return QString();
-
-    QStringList columns = data.keys();
-    QStringList values;
-    std::for_each(columns.begin(), columns.end(), [&driver, &values, &data](QString &column) {
-        values.append(driver->formatValue(data.value(column)));
-        column = driver->escapeIdentifier(column, Driver::FieldName);;
-    });
-
-    QString statement = "INSERT INTO " + driver->escapeIdentifier(query.tableName(), Driver::TableName);
-    statement.append(" (" + columns.join(", ") + ") VALUES (" + values.join(", ") + ')');
-    return statement;
+    Grammar *grammar = query.grammar();
+    if (grammar == nullptr) return Statement();
+    return grammar->insertStatement(data, query);
 }
 
 /*!
@@ -121,25 +50,11 @@ QString QueryGenerator::insertStatement(const DataMap &data, const Query &query)
     @c WHERE clause when @p query specifies conditions. Returns an empty
     @c QString if no driver is available.
 */
-QString QueryGenerator::updateStatement(const DataMap &data, const Query &query)
+Statement QueryGenerator::updateStatement(const DataMap &data, QueryView query)
 {
-    const Driver *driver = query.connection().driver();
-    if (driver == nullptr) return QString();
-
-
-    const QStringList columns = data.keys();
-    QStringList values;
-    std::transform(columns.begin(), columns.end(), std::back_inserter(values), [&driver, &data](const QString &column) {
-        return driver->escapeIdentifier(column, Driver::FieldName) + " = " + driver->formatValue(data.value(column));
-    });
-
-    QString statement = "UPDATE " + driver->escapeIdentifier(query.tableName(), Driver::TableName);
-    statement.append(" SET " + values.join(", "));
-
-    if (query.hasWhere())
-        statement.append(' ' + query.whereClause(driver));
-
-    return statement;
+    Grammar *grammar = query.grammar();
+    if (grammar == nullptr) return Statement();
+    return grammar->updateStatement(data, query);
 }
 
 /*!
@@ -148,15 +63,11 @@ QString QueryGenerator::updateStatement(const DataMap &data, const Query &query)
 
     Returns an empty @c QString if no driver is available.
 */
-QString QueryGenerator::deleteStatement(const Query &query)
+Statement QueryGenerator::deleteStatement(QueryView query)
 {
-    const Driver *driver = query.connection().driver();
-    if (driver == nullptr) return QString();
-
-    QString statement = "DELETE FROM " + driver->escapeIdentifier(query.tableName(), Driver::TableName);
-    if (query.hasWhere())
-        statement.append(' ' + query.whereClause(driver));
-    return statement;
+    Grammar *grammar = query.grammar();
+    if (grammar == nullptr) return Statement();
+    return grammar->deleteStatement(query);
 }
 
 #ifdef QELOQUENT_MIGRATIONS_SUPPORT
@@ -167,12 +78,11 @@ QString QueryGenerator::deleteStatement(const Query &query)
 
     Returns an empty @c QStringList if @p connection has no valid @c Driver.
 */
-QStringList QueryGenerator::createTableStatements(const TableBlueprint &blueprint, const Connection &connection)
+QList<Statement> QueryGenerator::createTableStatements(const TableBlueprint &blueprint, const Connection &connection)
 {
-    const Driver *driver = connection.driver();
-    if (driver == nullptr) return QStringList();
-    SchemaGrammar *grammar = driver->schemaGrammar();
-    return (grammar == nullptr ? QStringList() : grammar->createTableStatements(blueprint));
+    Grammar *grammar = query.grammar();
+    if (grammar == nullptr) return Statement();
+    return grammar->deleteStatement(query);
 }
 
 /*!
@@ -181,7 +91,7 @@ QStringList QueryGenerator::createTableStatements(const TableBlueprint &blueprin
 
     Returns an empty @c QStringList if @p connection has no valid @c Driver.
 */
-QStringList QueryGenerator::alterTableStatements(const TableBlueprint &blueprint, const Connection &connection)
+QList<Statement> QueryGenerator::alterTableStatements(const TableBlueprint &blueprint, const Connection &connection)
 {
     const Driver *driver = connection.driver();
     if (driver == nullptr) return QStringList();

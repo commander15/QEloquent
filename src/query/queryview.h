@@ -8,6 +8,7 @@
 namespace QEloquent {
 
 class Query;
+class QueryColumn;
 class QueryJoin;
 class QueryFilter;
 class QuerySort;
@@ -23,6 +24,7 @@ public:
     ~QueryView();
 
     QString tableName() const;
+    QList<QueryColumn> columns() const;
 
     bool hasRawSql() const;
     QString rawSql() const;
@@ -47,6 +49,9 @@ public:
 
     bool hasOffset() const;
     int offset() const;
+
+    bool hasRelations() const;
+    QStringList relations() const;
 
 private:
     Grammar *grammar() const;

@@ -1,48 +1,44 @@
 #ifndef QELOQUENT_SQLITEDRIVER_P_H
 #define QELOQUENT_SQLITEDRIVER_P_H
 
-#include <QEloquent/driver.h>
+#include <QEloquent/private/driver_p.h>
 #ifdef QELOQUENT_MIGRATIONS_SUPPORT
-#   include <QEloquent/schemagrammar.h>
+#   include <QEloquent/private/grammar_p.h>
 #endif
 
 namespace QEloquent {
 
-#ifdef QELOQUENT_MIGRATIONS_SUPPORT
-
-class SQLiteGrammar final : public SchemaGrammar
+class SQLiteGrammar final : public QtGrammar
 {
 public:
-    SQLiteGrammar(Driver *driver);
+    SQLiteGrammar(const QSqlDriver *driver);
 
     bool hasFeature(GrammarFeature feature) const override;
 
+
+#ifdef QELOQUENT_MIGRATIONS_SUPPORT
     QPair<ColumnType, NumberSign> primaryKeyType() const override;
     QString autoIncrementKeyword() const override;
     QString columnType(ColumnType type, int, int) const override;
 
     ColumnData::Constraints inlineConstraints() const override;
     ColumnData::Constraints namedConstraints() const override;
+#endif
+
 };
 
-#endif
-
-class SQLiteDriver final : public Driver
+class SQLiteDriver final : public DefaultDriver
 {
 public:
-    SQLiteDriver(QSqlDriver *qtDriver)
-        : Driver(qtDriver)
-#ifdef QELOQUENT_MIGRATIONS_SUPPORT
+    SQLiteDriver(const QString &connectionName)
+        : DefaultDriver(connectionName, {.type = qtDrivers.constFirst()})
         , m_grammar(this)
-#endif
     {}
 
-#ifdef QELOQUENT_MIGRATIONS_SUPPORT
-    SchemaGrammar *schemaGrammar() const override
+    Grammar *grammar() const override
     { return &m_grammar; }
 
     mutable SQLiteGrammar m_grammar;
-#endif
 
     static inline const QString driverType = "sqlite";
     static inline const QStringList qtDrivers = { "QSQLITE" };

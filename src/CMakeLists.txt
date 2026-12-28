@@ -6,6 +6,7 @@ add_subdirectory(drivers)
 add_subdirectory(serialization)
 add_subdirectory(utils)
 add_subdirectory(query)
+add_subdirectory(sql)
 add_subdirectory(meta)
 add_subdirectory(orm)
 

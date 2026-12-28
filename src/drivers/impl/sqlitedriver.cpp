@@ -4,23 +4,23 @@ namespace QEloquent {
 
 #ifdef QELOQUENT_MIGRATIONS_SUPPORT
 
-SQLiteGrammar::SQLiteGrammar(Driver *driver)
-    : SchemaGrammar(driver)
+SQLiteGrammar::SQLiteGrammar(const QSqlDriver *driver)
+    : QtGrammar(driver)
 {}
 
 bool SQLiteGrammar::hasFeature(GrammarFeature feature) const {
     switch (feature) {
-    case SchemaGrammar::NumberSignSupport:
+    case Grammar::NumberSignSupport:
         return false;
 
-    case SchemaGrammar::FullAlterColumnDefinitionSupport:
+    case Grammar::FullAlterColumnDefinitionSupport:
         return false;
     }
 
     return false;
 }
 
-QPair<SchemaGrammar::ColumnType, SchemaGrammar::NumberSign> SQLiteGrammar::primaryKeyType() const
+QPair<Grammar::ColumnType, Grammar::NumberSign> SQLiteGrammar::primaryKeyType() const
 {
     return { ColumnData::Integer, ColumnData::Signed };
 }
@@ -69,12 +69,12 @@ QString SQLiteGrammar::columnType(ColumnType type, int, int) const {
 
 ColumnData::Constraints SQLiteGrammar::inlineConstraints() const
 {
-    return  SchemaGrammar::inlineConstraints() | ColumnData::PrimaryKey;
+    return  Grammar::inlineConstraints() | ColumnData::PrimaryKey;
 }
 
 ColumnData::Constraints SQLiteGrammar::namedConstraints() const
 {
-    return SchemaGrammar::namedConstraints() ^ ColumnData::PrimaryKey;
+    return Grammar::namedConstraints() ^ ColumnData::PrimaryKey;
 }
 
 #endif

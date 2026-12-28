@@ -8,24 +8,23 @@ class QIODevice;
 namespace QEloquent {
 
 class Query;
+class QueryView;
 class DataMap;
+class Statement;
 class Connection;
 
 class QELOQUENT_EXPORT QueryGenerator
 {
 public:
-    static QString selectStatement(const Query &query);
-    static QString selectStatement(const QList<QPair<QString, QString>> &columns, const Query &query);
-    static QString selectStatement(const QStringList columns, const Query &query);
-    static QString selectStatement(const QString columns, const Query &query);
+    static Statement selectStatement(QueryView query);
 
-    static QString insertStatement(const DataMap &data, const Query &query);
-    static QString updateStatement(const DataMap &data, const Query &query);
-    static QString deleteStatement(const Query &query);
+    static Statement insertStatement(const DataMap &data, QueryView query);
+    static Statement updateStatement(const DataMap &data, QueryView query);
+    static Statement deleteStatement(QueryView query);
 
 #ifdef QELOQUENT_MIGRATIONS_SUPPORT
-    static QStringList createTableStatements(const class TableBlueprint &blueprint, const Connection &connection);
-    static QStringList alterTableStatements(const TableBlueprint &blueprint, const Connection &connection);
+    static QList<Statement> createTableStatements(const class TableBlueprint &blueprint, const Connection &connection);
+    static QList<Statement> alterTableStatements(const TableBlueprint &blueprint, const Connection &connection);
 #endif
 
     static QString escapeColumnName(const QString &name, const Connection &connection);

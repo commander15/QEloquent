@@ -6,6 +6,8 @@
 
 namespace QEloquent {
 
+class Grammar;
+
 class QELOQUENT_EXPORT ColumnData
 {
 public:
@@ -77,9 +79,9 @@ public:
     bool hasConstraint(ConstraintFlag constraint) const;
 
     QVariant defaultValue() const;
-    QString defaultExpression(Driver *driver) const;
+    QString defaultExpression(const Grammar *grammar) const;
 
-    QStringList checks(Driver *driver) const;
+    QStringList checks(const Grammar *grammar) const;
 
     QString indexName() const;
 

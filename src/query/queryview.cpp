@@ -22,6 +22,11 @@ QString QueryView::tableName() const
     return data->tableName;
 }
 
+QList<QueryColumn> QueryView::columns() const
+{
+    return data->columnNames;
+}
+
 bool QueryView::hasRawSql() const
 {
     return !data->rawSqlStatement.isEmpty();
@@ -100,6 +105,16 @@ bool QueryView::hasOffset() const
 int QueryView::offset() const
 {
     return data->offset;
+}
+
+bool QueryView::hasRelations() const
+{
+    return !data->relations.isEmpty();
+}
+
+QStringList QueryView::relations() const
+{
+    return data->relations;
 }
 
 Grammar *QueryView::grammar() const

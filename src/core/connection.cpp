@@ -3,6 +3,7 @@
 #include <QEloquent/error.h>
 #include <QEloquent/driver.h>
 #include <QEloquent/driverfactory.h>
+#include <QEloquent/statement.h>
 
 #include <QDateTime>
 #include <QTimeZone>
@@ -100,7 +101,7 @@ QString Connection::name() const
  */
 bool Connection::isOpen() const
 {
-    return database().isOpen();
+    return data->driver->isOpen();
 }
 
 /*!
@@ -108,7 +109,7 @@ bool Connection::isOpen() const
  */
 bool Connection::open()
 {
-    return database().open();
+    return data->driver->open();
 }
 
 /*!
@@ -116,7 +117,9 @@ bool Connection::open()
  */
 bool Connection::open(const QString &user, const QString &password)
 {
-    return database().open(user, password);
+    data->driver->setOption(Driver::Option::User, user);
+    data->driver->setOption(Driver::Option::Password, password);
+    return data->driver->open();
 }
 
 /*!
@@ -124,7 +127,7 @@ bool Connection::open(const QString &user, const QString &password)
  */
 void Connection::close()
 {
-    database().close();
+    data->driver->close();
 }
 
 /*!
@@ -132,7 +135,7 @@ void Connection::close()
  */
 bool Connection::beginTransaction()
 {
-    return database().transaction();
+    return data->driver->beginTransaction();
 }
 
 /*!
@@ -140,7 +143,7 @@ bool Connection::beginTransaction()
  */
 bool Connection::commitTransaction()
 {
-    return database().commit();
+    return data->driver->commitTransaction();
 }
 
 /*!
@@ -148,7 +151,7 @@ bool Connection::commitTransaction()
  */
 bool Connection::rollbackTransaction()
 {
-    return database().rollback();
+    return data->driver->rollbackTransaction();
 }
 
 /*!
@@ -177,40 +180,59 @@ Result<QDateTime, Error> Connection::now(TimePrecision precision) const
     }
 
     // Cache miss or stale: refresh from DB
-    const QString stmt = "SELECT " + data->driver->currentTimestamp();
-    auto result = exec(stmt, false);
+    auto result = data->driver->now();
 
-    if (!result || !result->next()) {
-        return failWith(Error::fromSqlError(result.error()));
-    }
+    if (!result)
+        return failWith(result.error());
 
-    QDateTime dbNow = result->value(0).toDateTime();
-    if (!dbNow.isValid()) {
+    if (!result->isValid()) {
         return failWith(Error(Error::DatabaseError, "Invalid timestamp from DB"));
     }
-    dbNow.setTimeZone(QTimeZone::utc());
 
     // Update cache
-    data->lastNow = dbNow;
+    data->lastNow = *result;
     if (data->nowTimer.isValid())
         data->nowTimer.restart();
     else
         data->nowTimer.start();
 
-    return dbNow;
+    return *result;
 }
 
 /*!
  * @brief Executes a raw SQL query on this connection.
  */
-Result<QSqlQuery, QSqlError> Connection::exec(const QString &query, bool cache) const
+Result<QSqlQuery, Error> Connection::exec(const QString &query, bool cache) const
 {
-    QSqlQuery q(database());
+    QSqlQuery q = data->driver->newQuery();
     q.setForwardOnly(!cache);
     if (q.exec(query))
         return q;
     else
-        return failWith(q.lastError());
+        return failWith(Error::fromSqlQuery(q));
+}
+
+/*!
+ * @brief Executes an SQL statement query on this connection.
+ */
+Result<QSqlQuery, Error> Connection::exec(const Statement &statement, bool cache) const
+{
+    if (statement.bindings().isEmpty())
+        return exec(statement.query(), cache);
+
+    QSqlQuery q = data->driver->newQuery();
+    q.setForwardOnly(!cache);
+
+    if (!q.prepare(statement.query()))
+        return failWith(Error::fromSqlQuery(q));
+
+    for (int i(0); i < statement.bindings().size(); ++i)
+        q.bindValue(i, statement.bindings().at(i));
+
+    if (!q.exec())
+        return failWith(Error::fromSqlQuery(q));
+
+    return q;
 }
 
 /*!
@@ -218,7 +240,7 @@ Result<QSqlQuery, QSqlError> Connection::exec(const QString &query, bool cache) 
  */
 QSqlError Connection::lastError() const
 {
-    return database().lastError();
+    return data->driver->lastError();
 }
 
 Driver *Connection::driver() const
@@ -227,43 +249,11 @@ Driver *Connection::driver() const
 }
 
 /*!
- * @brief Returns the underlaying QSqlDatabase (const).
- */
-const QSqlDatabase Connection::database() const
-{
-    return QSqlDatabase::database(data->databaseConnectionName, false);
-}
-
-/*!
- * @brief Returns the underlaying QSqlDatabase.
- */
-QSqlDatabase Connection::database()
-{
-    return QSqlDatabase::database(data->databaseConnectionName, false);
-}
-
-/*!
  * @brief Returns true if this is a valid, initialized connection.
  */
 bool Connection::isValid() const
 {
-    return database().isValid();
-}
-
-/*!
- * @brief Implicit conversion to QSqlDatabase.
- */
-Connection::operator const QSqlDatabase() const
-{
-    return database();
-}
-
-/*!
- * @brief Implicit conversion to QSqlDatabase.
- */
-Connection::operator QSqlDatabase()
-{
-    return database();
+    return data->driver->isValid();
 }
 
 /*!
@@ -310,19 +300,19 @@ Connection Connection::addConnection(const QString &name, const QUrl &url)
 
     if (url.hasQuery()) {
         const QUrlQuery query(url.query());
-        QSqlDatabase db = con.database();
+        Driver *d = con.driver();
 
         // Add connection options (if any)
         if (query.hasQueryItem("options"))
-            db.setConnectOptions(query.queryItemValue("options"));
+            d->setOption(Driver::Option::ConnectionOptions, query.queryItemValue("options"));
 
         // Add numerical preceision (if defined)
         if (query.hasQueryItem("numerical_precision")) {
             const QString precesion = query.queryItemValue("numerical_precision");
             if (precesion == "high")
-                db.setNumericalPrecisionPolicy(QSql::HighPrecision);
+                d->setOption(Driver::Option::NumericalPrecision, QSql::HighPrecision);
             else if (precesion == "low")
-                db.setNumericalPrecisionPolicy(QSql::LowPrecisionDouble);
+                d->setOption(Driver::Option::NumericalPrecision, QSql::LowPrecisionDouble);
         }
     }
 

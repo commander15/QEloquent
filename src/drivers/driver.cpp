@@ -1,184 +1,114 @@
 #include "driver.h"
 #include "driver_p.h"
-#include "driverfactory.h"
 
-#include <QSqlIndex>
-#include <QSqlField>
+#include <QSqlQuery>
+#include <QSqlError>
+#include <QDateTime>
 
 namespace QEloquent {
 
-Driver::Driver(QSqlDriver *qtDriver, QObject *parent)
-    : QSqlDriver(parent)
-    , d_ptr(new DriverPrivate(qtDriver))
-{}
-
-Driver::~Driver() = default;
-
-QString Driver::fixedIdentifier(const QString &identifier, IdentifierType type) const
+QVariant BasicDriver::getOption(Option option) const
 {
-    if (!identifier.contains('.'))
-        return identifier;
+    const QSqlDatabase db = database();
 
-    QStringList fixed = identifier.split('.');
-    fixIdentifier(fixed, type);
-    return fixed.join('.');
+    switch (option) {
+    case Driver::Option::Database:
+        return db.databaseName();
+
+    case Driver::Option::User:
+        return db.userName();
+
+    case Driver::Option::Password:
+        return db.password();
+
+    case Driver::Option::Host:
+        return db.hostName();
+
+    case Driver::Option::Port:
+        return db.port();
+
+    case Driver::Option::ConnectionOptions:
+        return db.connectOptions();
+
+    case Driver::Option::NumericalPrecision:
+        return db.numericalPrecisionPolicy();
+    }
+
+    return QVariant();
 }
 
-void Driver::fixIdentifier(QStringList &identifier, IdentifierType type) const
+void BasicDriver::setOption(Option option, const QVariant &val)
 {
-    switch (type) {
-    case QSqlDriver::FieldName:
-    case QSqlDriver::TableName:
-        if (identifier.size() > 2)
-            identifier.remove(0, identifier.size() - 2);
+    QSqlDatabase db = database();
+
+    switch (option) {
+    case Driver::Option::Database:
+        db.setDatabaseName(val.toString());
+        break;
+
+    case Driver::Option::User:
+    case Driver::Option::Password:
+    case Driver::Option::Host:
+    case Driver::Option::Port:
+    case Driver::Option::ConnectionOptions:
+    case Driver::Option::NumericalPrecision:
         break;
     }
 }
 
-QString Driver::formatValue(const QVariant &value) const
+bool BasicDriver::isOpen() const
 {
-    QSqlField field(QString(), value.metaType());
-    field.setValue(value);
-    return d_ptr->sql->formatValue(field, false);
+    return database().isOpen();
 }
 
-bool Driver::isOpen() const
+bool BasicDriver::open(const QString &connectionName)
 {
-    return QSqlDriver::isOpen();
+    return database().open();
 }
 
-bool Driver::beginTransaction()
+void BasicDriver::close()
 {
-    return d_ptr->sql->beginTransaction();
+    return database().close();
 }
 
-bool Driver::commitTransaction()
+bool BasicDriver::beginTransaction()
 {
-    return d_ptr->sql->commitTransaction();
+    return database().transaction();
 }
 
-bool Driver::rollbackTransaction()
+bool BasicDriver::commitTransaction()
 {
-    return d_ptr->sql->rollbackTransaction();
+    return database().commit();
 }
 
-QStringList Driver::tables(QSql::TableType tableType) const
+bool BasicDriver::rollbackTransaction()
 {
-    return d_ptr->sql->tables(tableType);
+    return database().rollback();
 }
 
-QSqlIndex Driver::primaryIndex(const QString &tableName) const
+QSqlQuery BasicDriver::newQuery() const
 {
-    return d_ptr->sql->primaryIndex(tableName);
+    return QSqlQuery(database());
 }
 
-QSqlRecord Driver::record(const QString &table) const
+QSqlError BasicDriver::lastError() const
 {
-    return d_ptr->sql->record(table);
+    return database().lastError();
 }
 
-QString Driver::formatValue(const QSqlField &field, bool trimStrings) const
+Result<QDateTime, Error> BasicDriver::now() const
 {
-    return d_ptr->sql->formatValue(field, trimStrings);
+    QSqlQuery q = newQuery();
+
+    if (!q.exec("SELECT CURRENT_TIMESTAMP") || !q.next())
+        return failWith(Error::fromSqlQuery(q));
+
+    return q.value(0).toDateTime();
 }
 
-QString Driver::escapeIdentifier(const QString &identifier, IdentifierType type) const
+bool BasicDriver::isValid() const
 {
-    if (!identifier.contains(QLatin1Char('.')))
-        return d_ptr->sql->escapeIdentifier(identifier, type);
-
-    QStringList parts = identifier.split('.');
-    fixIdentifier(parts, type);
-
-    for (qsizetype i = 0; i < parts.size(); ++i) {
-        const IdentifierType partType =
-            (type == FieldName)
-                ? ((i == parts.size() - 1) ? FieldName : TableName)
-                : type;
-        parts[i] = d_ptr->sql->escapeIdentifier(parts[i], partType);
-    }
-
-    return parts.join(QLatin1Char('.'));
-}
-
-QString Driver::sqlStatement(StatementType type, const QString &tableName, const QSqlRecord &rec, bool preparedStatement) const
-{
-    return d_ptr->sql->sqlStatement(type, fixedIdentifier(tableName, TableName), rec, preparedStatement);
-}
-
-QVariant Driver::handle() const
-{
-    return d_ptr->sql->handle();
-}
-
-bool Driver::hasFeature(DriverFeature f) const
-{
-    return d_ptr->sql->hasFeature(f);
-}
-
-void Driver::close()
-{
-    d_ptr->sql->close();
-}
-
-QSqlResult *Driver::createResult() const
-{
-    return d_ptr->sql->createResult();
-}
-
-bool Driver::open(const QString &db, const QString &user, const QString &password, const QString &host, int port, const QString &connOpts)
-{
-    return d_ptr->sql->open(db, user, password, host, port, connOpts);
-}
-
-bool Driver::subscribeToNotification(const QString &name)
-{
-    return d_ptr->sql->subscribeToNotification(name);
-}
-
-bool Driver::unsubscribeFromNotification(const QString &name)
-{
-    return d_ptr->sql->unsubscribeFromNotification(name);
-}
-
-QStringList Driver::subscribedToNotifications() const
-{
-    return d_ptr->sql->subscribedToNotifications();
-}
-
-bool Driver::isIdentifierEscaped(const QString &identifier, IdentifierType type) const
-{
-    return d_ptr->sql->isIdentifierEscaped(identifier, type);
-}
-
-QString Driver::stripDelimiters(const QString &identifier, IdentifierType type) const
-{
-    return d_ptr->sql->stripDelimiters(identifier, type);
-}
-
-int Driver::maximumIdentifierLength(IdentifierType type) const
-{
-    return d_ptr->sql->maximumIdentifierLength(type);
-}
-
-bool Driver::cancelQuery()
-{
-    return d_ptr->sql->cancelQuery();
-}
-
-void Driver::setOpen(bool o)
-{
-    QSqlDriver::setOpen(o);
-}
-
-void Driver::setOpenError(bool e)
-{
-    QSqlDriver::setOpenError(e);
-}
-
-void Driver::setLastError(const QSqlError &e)
-{
-    QSqlDriver::setLastError(e);
+    return database().isValid();
 }
 
 } // namespace QEloquent

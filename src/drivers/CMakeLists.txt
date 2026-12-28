@@ -4,14 +4,14 @@ target_headers(QEloquent
     PRIVATE
         driver_p.h
         impl/sqlitedriver_p.h
-        impl/mysqldriver_p.h
-        impl/postgresdriver_p.h
+        #impl/mysqldriver_p.h
+        #impl/postgresdriver_p.h
 )
 
 target_sources(QEloquent
     PRIVATE
         driver.cpp driverfactory.cpp
         impl/sqlitedriver.cpp
-        impl/mysqldriver.cpp
-        impl/postgresdriver.cpp
+        #impl/mysqldriver.cpp
+        #impl/postgresdriver.cpp
 )

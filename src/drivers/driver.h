@@ -2,65 +2,78 @@
 #define QELOQUENT_DRIVER_H
 
 #include <QEloquent/global.h>
+#include <QEloquent/result.h>
+#include <QEloquent/error.h>
 
-#include <QSqlDriver>
-#include <QScopedPointer>
+class QDateTime;
+class QSqlQuery;
+class QSqlDatabase;
 
 namespace QEloquent {
 
-class DriverPrivate;
-class QELOQUENT_EXPORT Driver : public QSqlDriver
+class Grammar;
+
+class QELOQUENT_EXPORT Driver
 {
 public:
-    Driver(QSqlDriver *qtDriver, QObject *parent = nullptr);
-    virtual ~Driver();
+    enum class Option {
+        Database,
+        User,
+        Password,
+        Host,
+        Port,
+        ConnectionOptions,
+        NumericalPrecision
+    };
 
-    virtual QString currentTimestamp() const
-    { return QStringLiteral("CURRENT_TIMESTAMP"); }
+    virtual ~Driver() = default;
 
-    QString fixedIdentifier(const QString &identifier, IdentifierType type) const;
-    virtual void fixIdentifier(QStringList &identifier, IdentifierType type) const;
+    virtual void init(const QString &connectionName) = 0;
 
-    QString formatValue(const QVariant &value) const;
+    virtual QVariant getOption(Option option) const = 0;
+    virtual void setOption(Option option, const QVariant &val) = 0;
 
-#ifdef QELOQUENT_MIGRATIONS_SUPPORT
-    virtual class SchemaGrammar *schemaGrammar() const = 0;
-#endif
+    virtual bool isOpen() const = 0;
+    virtual bool open() = 0;
+    virtual void close() = 0;
 
-    // QSqlDriver interface
-    bool isOpen() const override final;
-    bool beginTransaction() override final;
-    bool commitTransaction() override final;
-    bool rollbackTransaction() override final;
-    QStringList tables(QSql::TableType tableType) const override final;
-    QSqlIndex primaryIndex(const QString &tableName) const override final;
-    QSqlRecord record(const QString &table) const override final;
-    QString formatValue(const QSqlField &field, bool trimStrings) const override final;
-    QString escapeIdentifier(const QString &identifier, IdentifierType type) const override final;
-    QString sqlStatement(StatementType type, const QString &tableName, const QSqlRecord &rec, bool preparedStatement) const override final;
-    QVariant handle() const override final;
-    bool hasFeature(DriverFeature f) const override final;
-    void close() override final;
-    QSqlResult *createResult() const override final;
-    bool open(const QString &db, const QString &user, const QString &password, const QString &host, int port, const QString &connOpts) override final;
-    bool subscribeToNotification(const QString &name) override final;
-    bool unsubscribeFromNotification(const QString &name) override final;
-    QStringList subscribedToNotifications() const override final;
-    bool isIdentifierEscaped(const QString &identifier, IdentifierType type) const override final;
-    QString stripDelimiters(const QString &identifier, IdentifierType type) const override final;
-    int maximumIdentifierLength(IdentifierType type) const override final;
+    virtual bool beginTransaction() = 0;
+    virtual bool commitTransaction() = 0;
+    virtual bool rollbackTransaction() = 0;
 
-public slots:
-    // QSqlDriver interface
-    bool cancelQuery() override;
+    virtual QSqlQuery newQuery() const = 0;
+    virtual QSqlError lastError() const = 0;
 
-protected:
-    // QSqlDriver interface
-    void setOpen(bool o) override;
-    void setOpenError(bool e) override;
-    void setLastError(const QSqlError &e) override;
+    virtual Result<QDateTime, Error> now() const = 0;
+    virtual Grammar *grammar() const = 0;
 
-    QScopedPointer<DriverPrivate> d_ptr;
+    virtual bool isValid() const = 0;
+};
+
+class QELOQUENT_EXPORT BasicDriver : public Driver
+{
+public:
+    virtual ~BasicDriver() = default;
+
+    QVariant getOption(Option option) const override;
+    void setOption(Option option, const QVariant &val) override;
+
+    bool isOpen() const override;
+    bool open() override;
+    void close() override;
+
+    bool beginTransaction() override;
+    bool commitTransaction() override;
+    bool rollbackTransaction() override;
+
+    QSqlQuery newQuery() const override;
+    QSqlError lastError() const override;
+
+    QEloquent::Result<QDateTime, Error> now() const override;
+
+    virtual QSqlDatabase database() const = 0;
+
+    bool isValid() const override;
 };
 
 } // namespace QEloquent
