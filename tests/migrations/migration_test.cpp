@@ -33,7 +33,7 @@ TEST_F(MigrationTest, InvalidMigrationMakesMigrateToFail) {
         });
     };
 
-    auto init = Migrator::init(connection.name());
+    auto init = Migrator::init(connection.connectionName());
     ASSERT_TRUE(init);
 
     QEloquent::Migration *user = QEloquent::Migration::create("create_users_table", userUp, userDown);
@@ -55,7 +55,7 @@ TEST_F(MigrationTest, ValidMigrationMakesMigrateToSucceed) {
         Schema::drop("users");
     };
 
-    auto init = Migrator::init(connection.name());
+    auto init = Migrator::init(connection.connectionName());
     ASSERT_TRUE(init);
 
     QEloquent::Migration *user = QEloquent::Migration::create("create_users_table", userUp, userDown);

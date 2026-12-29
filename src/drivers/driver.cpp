@@ -61,7 +61,7 @@ bool BasicDriver::isOpen() const
     return database().isOpen();
 }
 
-bool BasicDriver::open(const QString &connectionName)
+bool BasicDriver::open()
 {
     return database().open();
 }

@@ -20,13 +20,10 @@ class ConnectionData : public QSharedData
 {
 public:
     QString connectionName;
-    QString databaseConnectionName;
-    bool databaseConnectionOwned = false;
+    Driver *driver = nullptr;
 
     QDateTime lastNow;
     QElapsedTimer nowTimer;
-
-    Driver *driver = nullptr;
 };
 
 /*!
@@ -86,14 +83,47 @@ Connection &Connection::operator=(Connection &&rhs)
  * @brief Destructor.
  */
 Connection::~Connection()
-{}
+{
+    if (data->ref <= 1 && data->driver != nullptr)
+        delete data->driver;
+}
 
 /*!
  * @brief Returns the name of the connection.
  */
-QString Connection::name() const
+QString Connection::connectionName() const
 {
     return data->connectionName;
+}
+
+QString Connection::databaseName() const
+{
+    return data->driver->getOption(Driver::Option::Database).toString();
+}
+
+void Connection::setDatabaseName(const QString &name)
+{
+    data->driver->setOption(Driver::Option::Database, name);
+}
+
+QString Connection::hostName() const
+{
+    return data->driver->getOption(Driver::Option::Host).toString();
+}
+
+void Connection::setHostName(const QString &name)
+{
+    data->driver->setOption(Driver::Option::Host, name);
+}
+
+int Connection::port() const
+{
+    return data->driver->getOption(Driver::Option::Port).toInt();
+}
+
+void Connection::setPort(int port)
+{
+    data->driver->setOption(Driver::Option::Port, port);
 }
 
 /*!
@@ -164,11 +194,11 @@ Result<QDateTime, Error> Connection::now(TimePrecision precision) const
     // Determine refresh interval
     qint64 intervalMs;
     switch (precision) {
-    case TimePrecision::DefaultPrecision:    intervalMs = 3600000LL;  break;  // 1 hour
-    case TimePrecision::HighPrecision:       intervalMs = 10000LL;    break;  // 10 seconds
-    case TimePrecision::RealTimePrecision:   intervalMs = 60000LL;    break;  // 1 minute
+    case TimePrecision::HighPrecision:       intervalMs = 30000LL;    break;  // 30 seconds
+    case TimePrecision::RealTimePrecision:   intervalMs = 10000LL;    break;  // 10 seconds
     case TimePrecision::LowPrecision:        intervalMs = 21600000LL; break;  // 6 hours
-    default:                                 intervalMs = 3600000LL;  break;  // fallback
+    case TimePrecision::DefaultPrecision:
+    default:                                 intervalMs = 3600000LL;  break;  // 1 hour
     }
 
     // Cache hit: return adjusted cached time
@@ -217,11 +247,15 @@ Result<QSqlQuery, Error> Connection::exec(const QString &query, bool cache) cons
  */
 Result<QSqlQuery, Error> Connection::exec(const Statement &statement, bool cache) const
 {
-    if (statement.bindings().isEmpty())
-        return exec(statement.query(), cache);
-
     QSqlQuery q = data->driver->newQuery();
     q.setForwardOnly(!cache);
+
+    if (statement.bindings().isEmpty()) {
+        if (q.exec(statement.query()))
+            return q;
+        else
+            return failWith(Error::fromSqlQuery(q));
+    }
 
     if (!q.prepare(statement.query()))
         return failWith(Error::fromSqlQuery(q));
@@ -238,9 +272,14 @@ Result<QSqlQuery, Error> Connection::exec(const Statement &statement, bool cache
 /*!
  * @brief Returns the last error encountered by this connection.
  */
-QSqlError Connection::lastError() const
+Error Connection::lastError() const
 {
-    return data->driver->lastError();
+    return Error::fromSqlError(data->driver->lastError());
+}
+
+Grammar *Connection::grammar() const
+{
+    return data->driver->grammar();
 }
 
 Driver *Connection::driver() const
@@ -264,7 +303,12 @@ Connection Connection::connection(const QString &name)
     if (s_connections.contains(name))
         return s_connections.value(name);
     else
-        return Connection(new ConnectionData());
+        return Connection();
+}
+
+Connection Connection::addConnection(const QString &name, const QString &type)
+{
+    return addConnection(name, type, QString(), QString(), QString(), QString(), -1);
 }
 
 /*!
@@ -272,52 +316,76 @@ Connection Connection::connection(const QString &name)
  */
 Connection Connection::addConnection(const QString &name, const QUrl &url)
 {
-    const QString driver = url.scheme().toLower();
-    Connection con;
+    const QString driverType = url.scheme().toLower();
+    Driver *driver = DriverFactory::create(driverType);
+    if (driver == nullptr)
+        return Connection();
+
+    const QUrlQuery query(url.query());
 
     // When using SQLite in memory db, the '/' on path is not needed (Linux only)
     // Also, for the others, it's even unwanted (since not file path based)
-    if (driver == "sqlite") {
+    if (driverType == "sqlite") {
         QString dbName;
+        const bool inMemory = (query.queryItemValue("memory").toLower() == "true");
+        const QString host = url.host();
+        const QString path = url.path();
 
-        // We try using url path first
-        dbName = url.path();
-        if (!dbName.isEmpty()) {
-            // Nothing to do
+        if (inMemory) {
+            // sqllite://...?memory=true
+            dbName = ":memory:";
+        } else if (!host.isEmpty()) {
+            // sqlite://file.db
+            dbName = host;
+        } else if (!path.isEmpty()) {
+            // sqlite:///path/to/file.db
+            dbName = path.mid(1);
+            dbName.replace("/", ".");
         } else {
-            // We try using url host
-            dbName = url.host();
+            // sqlite://
+            dbName = ":memory:";
         }
 
-        con = addConnection(name, "QSQLITE", dbName);
-    } else {
-        // Creating connection instance
-        QString path = url.path();
-        if (!path.isEmpty())
-            path.remove(0, 1); // We remove leading '/'
-        con = addConnection(name, driver, path, url.userName(), url.password(), url.host(), url.port());
+        driver->setOption(Driver::Option::Database, dbName);
+        return addConnection(name, driver);
     }
 
-    if (url.hasQuery()) {
-        const QUrlQuery query(url.query());
-        Driver *d = con.driver();
+    QString dbName = url.path();
+    if (!dbName.isEmpty()) {
+        dbName.removeFirst();
+        dbName.replace("/", ".");
+        driver->setOption(Driver::Option::Database, dbName);
+    }
 
+    if (!url.userName().isEmpty())
+        driver->setOption(Driver::Option::User, url.userName());
+
+    if (!url.password().isEmpty())
+        driver->setOption(Driver::Option::Password, url.password());
+
+    if (!url.host().isEmpty())
+        driver->setOption(Driver::Option::Host, url.host());
+
+    if (url.port() > 0)
+        driver->setOption(Driver::Option::Port, url.port());
+
+    if (!query.isEmpty()) {
         // Add connection options (if any)
         if (query.hasQueryItem("options"))
-            d->setOption(Driver::Option::ConnectionOptions, query.queryItemValue("options"));
+            driver->setOption(Driver::Option::ConnectionOptions, query.queryItemValue("options"));
 
         // Add numerical preceision (if defined)
         if (query.hasQueryItem("numerical_precision")) {
             const QString precesion = query.queryItemValue("numerical_precision");
             if (precesion == "high")
-                d->setOption(Driver::Option::NumericalPrecision, QSql::HighPrecision);
+                driver->setOption(Driver::Option::NumericalPrecision, QSql::HighPrecision);
             else if (precesion == "low")
-                d->setOption(Driver::Option::NumericalPrecision, QSql::LowPrecisionDouble);
+                driver->setOption(Driver::Option::NumericalPrecision, QSql::LowPrecisionDouble);
         }
     }
 
     // Returning the connection
-    return con;
+    return addConnection(name, driver);
 }
 
 /*!
@@ -338,40 +406,35 @@ Connection Connection::addConnection(const QString &name, const QString &type, c
  */
 Connection Connection::addConnection(const QString &name, const QString &type, const QString &dbName, const QString &userName, const QString &password, const QString &hostName, int port)
 {
-    const QString driver = (type.startsWith("Q") ? type : 'Q' + type).toUpper();
-    QSqlDatabase db;
-    if (name.isEmpty())
-        db = QSqlDatabase::addDatabase(driver);
-    else
-        db = QSqlDatabase::addDatabase(driver, name);
+    Driver *driver = DriverFactory::create(type);
+    if (!driver)
+        return Connection();
 
-    db.setDatabaseName(dbName);
+    driver->setOption(Driver::Option::Database, dbName);
 
     if (!userName.isEmpty())
-        db.setUserName(userName);
+        driver->setOption(Driver::Option::User, userName);
 
     if (!password.isEmpty())
-        db.setPassword(password);
+        driver->setOption(Driver::Option::Password, password);
 
     if (!hostName.isEmpty())
-        db.setHostName(hostName);
+        driver->setOption(Driver::Option::Host, hostName);
 
     if (port > 0)
-        db.setPort(port);
+        driver->setOption(Driver::Option::Port, port);
 
-    return addConnection(name, db, true);
+    return addConnection(name, driver);
 }
 
-/*!
- * @brief Adds a connection from an existing QSqlDatabase instance.
- */
-Connection Connection::addConnection(const QString &name, const QSqlDatabase &db, bool ownDb)
+Connection Connection::addConnection(const QString &name, Driver *driver)
 {
+    if (!driver)
+        return Connection();
+
     ConnectionData *data = new ConnectionData();
     data->connectionName = name;
-    data->databaseConnectionName = db.connectionName();
-    data->databaseConnectionOwned = ownDb;
-    data->driver = DriverFactory::create(db);
+    data->driver = driver;
 
     Connection con(data);
     s_connections.insert(name, con);
@@ -401,9 +464,6 @@ void Connection::removeConnection(const QString &name)
 
     if (s_defaultConnection == name)
         s_defaultConnection = QString();
-
-    if (con.data->databaseConnectionOwned)
-        QSqlDatabase::removeDatabase(con.data->databaseConnectionName);
 }
 
 QString Connection::defaultConnectionName()
@@ -427,7 +487,7 @@ Connection Connection::defaultConnection()
  */
 void Connection::setDefault(const Connection &connection)
 {
-    s_defaultConnection = connection.name();
+    s_defaultConnection = connection.connectionName();
 }
 
 QString Connection::s_defaultConnection;

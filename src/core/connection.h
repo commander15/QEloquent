@@ -7,15 +7,14 @@
 #include <QSharedDataPointer>
 
 class QDateTime;
-class QSqlDatabase;
 class QSqlQuery;
-class QSqlError;
 class QUrl;
 
 namespace QEloquent {
 
 class Statement;
 class Error;
+class Grammar;
 class Driver;
 
 class ConnectionData;
@@ -36,7 +35,16 @@ public:
     Connection &operator=(Connection &&);
     ~Connection();
 
-    QString name() const;
+    QString connectionName() const;
+
+    QString databaseName() const;
+    void setDatabaseName(const QString &name);
+
+    QString hostName() const;
+    void setHostName(const QString &name);
+
+    int port() const;
+    void setPort(int port);
 
     bool isOpen() const;
     bool open();
@@ -51,8 +59,9 @@ public:
 
     Result<QSqlQuery, Error> exec(const QString &query, bool cache = false) const;
     Result<QSqlQuery, Error> exec(const Statement &statement, bool cache = false) const;
-    QSqlError lastError() const;
+    Error lastError() const;
 
+    Grammar *grammar() const;
     Driver *driver() const;
 
     bool isValid() const;
@@ -62,7 +71,8 @@ public:
     static Connection addConnection(const QString &name, const QString &type, const QString &dbName);
     static Connection addConnection(const QString &name, const QString &type, const QString &dbName, const QString &hostName, int port = -1);
     static Connection addConnection(const QString &name, const QString &type, const QString &dbName, const QString &userName, const QString &password, const QString &hostName, int port = -1);
-    static Connection addConnection(const QString &name, const QSqlDatabase &db, bool ownDb = false);
+    static Connection addConnection(const QString &name, const QString &type);
+    static Connection addConnection(const QString &name, Driver *driver);
     static void removeConnection(const QString &name);
 
     static QString defaultConnectionName();

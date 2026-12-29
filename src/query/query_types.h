@@ -76,6 +76,7 @@ public:
     QueryValue(QueryValue &&);
     QueryValue &operator=(const QueryValue &);
     QueryValue &operator=(QueryValue &&);
+    ~QueryValue();
 
     bool isNull() const;
     QString column() const;

@@ -15,7 +15,6 @@ public:
 
     bool hasFeature(GrammarFeature feature) const override;
 
-
 #ifdef QELOQUENT_MIGRATIONS_SUPPORT
     QPair<ColumnType, NumberSign> primaryKeyType() const override;
     QString autoIncrementKeyword() const override;
@@ -30,15 +29,12 @@ public:
 class SQLiteDriver final : public DefaultDriver
 {
 public:
-    SQLiteDriver(const QString &connectionName)
-        : DefaultDriver(connectionName, {.type = qtDrivers.constFirst()})
-        , m_grammar(this)
+    SQLiteDriver()
+        : DefaultDriver({.type = qtDrivers.constFirst()})
     {}
 
-    Grammar *grammar() const override
-    { return &m_grammar; }
-
-    mutable SQLiteGrammar m_grammar;
+    Grammar *makeGrammar(QSqlDriver *driver) const override
+    { return new SQLiteGrammar(driver); }
 
     static inline const QString driverType = "sqlite";
     static inline const QStringList qtDrivers = { "QSQLITE" };

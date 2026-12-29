@@ -13,6 +13,7 @@ class QueryJoin;
 class QueryFilter;
 class QuerySort;
 class Grammar;
+class Connection;
 
 class QueryData;
 class QELOQUENT_EXPORT QueryView
@@ -21,6 +22,12 @@ public:
     QueryView();
     QueryView(const Query &query);
     QueryView(Query &&query);
+    QueryView(const QueryView &other);
+    QueryView(QueryView &&other);
+    QueryView &operator=(const Query &query);
+    QueryView &operator=(Query &&query);
+    QueryView &operator=(const QueryView &other);
+    QueryView &operator=(QueryView &&other);
     ~QueryView();
 
     QString tableName() const;
@@ -55,10 +62,13 @@ public:
 
 private:
     Grammar *grammar() const;
+    Connection connection() const;
 
     QSharedDataPointer<QueryData> data;
 
+    friend class Query;
     friend class QueryGenerator;
+    friend class QueryRunner;
 };
 
 } // namespace QEloquent

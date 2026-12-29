@@ -15,6 +15,23 @@ QueryView::QueryView(Query &&query)
     : data(std::move(query.data))
 {}
 
+QueryView::QueryView(const QueryView &other) = default;
+QueryView::QueryView(QueryView &&other) = default;
+
+QueryView &QueryView::operator=(const Query &query)
+{
+    data = query.data;
+    return *this;
+}
+
+QueryView &QueryView::operator=(Query &&query)
+{
+    data.swap(query.data);
+    return *this;
+}
+
+QueryView &QueryView::operator=(const QueryView &) = default;
+QueryView &QueryView::operator=(QueryView &&) = default;
 QueryView::~QueryView() = default;
 
 QString QueryView::tableName() const
@@ -129,6 +146,13 @@ Grammar *QueryView::grammar() const
 
     //return driver->grammar();
     return nullptr;
+}
+
+Connection QueryView::connection() const
+{
+    using C = Connection;
+    auto conName = (data->connectionName.isEmpty() ? C::defaultConnectionName() : data->connectionName);
+    return Connection::connection(conName);
 }
 
 } // namespace QEloquent

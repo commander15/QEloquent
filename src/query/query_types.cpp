@@ -155,6 +155,8 @@ QueryValue::QueryValue(const Query &query)
 QueryValue::QueryValue(const QueryValue &) = default;
 QueryValue::QueryValue(QueryValue &&) = default;
 QueryValue &QueryValue::operator=(const QueryValue &) = default;
+QueryValue::~QueryValue() = default;
+
 QueryValue &QueryValue::operator=(QueryValue &&) = default;
 
 bool QueryValue::isNull() const

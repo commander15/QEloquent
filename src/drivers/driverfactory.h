@@ -16,9 +16,7 @@ class QELOQUENT_EXPORT DriverFactory
 {
 public:
     static QStringList availableDrivers();
-
-    static Driver *create(const QSqlDatabase &db);
-    static Driver *create(const QString &type, QSqlDriver *driver);
+    static Driver *create(const QString &type);
 
 private:
     static QList<struct DriverInfo> s_driverInfos;

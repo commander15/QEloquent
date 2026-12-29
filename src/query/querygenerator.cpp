@@ -2,6 +2,7 @@
 
 #include <QEloquent/query.h>
 #include <QEloquent/queryview.h>
+#include <QEloquent/query_types.h>
 #include <QEloquent/datamap.h>
 #include <QEloquent/grammar.h>
 #include <QEloquent/statement.h>
@@ -80,9 +81,9 @@ Statement QueryGenerator::deleteStatement(QueryView query)
 */
 QList<Statement> QueryGenerator::createTableStatements(const TableBlueprint &blueprint, const Connection &connection)
 {
-    Grammar *grammar = query.grammar();
-    if (grammar == nullptr) return Statement();
-    return grammar->deleteStatement(query);
+    Grammar *grammar = connection.grammar();
+    if (grammar == nullptr) return {};
+    return grammar->createTableStatements(blueprint);
 }
 
 /*!
@@ -93,10 +94,8 @@ QList<Statement> QueryGenerator::createTableStatements(const TableBlueprint &blu
 */
 QList<Statement> QueryGenerator::alterTableStatements(const TableBlueprint &blueprint, const Connection &connection)
 {
-    const Driver *driver = connection.driver();
-    if (driver == nullptr) return QStringList();
-    SchemaGrammar *grammar = driver->schemaGrammar();
-    return (grammar == nullptr ? QStringList() : grammar->alterTableStatements(blueprint));
+    Grammar *grammar = connection.grammar();
+    return (grammar == nullptr ? QList<Statement>() : grammar->alterTableStatements(blueprint));
 }
 
 #endif
@@ -108,8 +107,8 @@ QList<Statement> QueryGenerator::alterTableStatements(const TableBlueprint &blue
 */
 QString QueryGenerator::escapeColumnName(const QString &name, const Connection &connection)
 {
-    const Driver *driver = connection.driver();
-    return (driver == nullptr ? name : driver->escapeIdentifier(name, Driver::FieldName));
+    Grammar *grammar = connection.grammar();
+    return (grammar == nullptr ? name : grammar->escapeIdentifier(name, Grammar::ColumnName));
 }
 
 /*!
@@ -119,8 +118,8 @@ QString QueryGenerator::escapeColumnName(const QString &name, const Connection &
 */
 QString QueryGenerator::escapeTableName(const QString &name, const Connection &connection)
 {
-    const Driver *driver = connection.driver();
-    return (driver == nullptr ? name : driver->escapeIdentifier(name, Driver::TableName));
+    Grammar *grammar = connection.grammar();
+    return (grammar == nullptr ? name : grammar->escapeIdentifier(name, Grammar::TableName));
 }
 
 /*!
@@ -145,8 +144,8 @@ QString QueryGenerator::formatValue(const QVariant &value, const QMetaType &type
     if (val.metaType() != type)
         val.convert(type);
 
-    const Driver *driver = connection.driver();
-    return (driver == nullptr ? value.toString() : driver->formatValue(val));
+    Grammar *grammar = connection.grammar();
+    return (grammar == nullptr ? value.toString() : grammar->formatValue(QueryValue(val)));
 }
 
 /*!

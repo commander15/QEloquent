@@ -2,8 +2,10 @@
 #define QELOQUENT_QUERYBUILDER_H
 
 #include <QEloquent/queryable.h>
+#include <QEloquent/queryview.h>
 #include <QEloquent/querygenerator.h>
 #include <QEloquent/queryrunner.h>
+#include <QEloquent/statement.h>
 #include <QEloquent/modelmaker.h>
 #include <QEloquent/result.h>
 #include <QEloquent/collection.h>
@@ -93,11 +95,11 @@ public:
         query.selectRaw("COUNT(1)");
         const Statement statement = QueryGenerator::selectStatement(query);
 
-        auto result = QueryRunner::exec(statement, query.connectionName());
+        auto result = QueryRunner::exec(statement, query);
         if (result)
             return (result->next() ? result->value(0).toInt() : 0);
         else
-            return failWith(Error::fromSqlError("SQL: " + statement, result.error()));
+            return failWith(result.error());
     }
 
     /**

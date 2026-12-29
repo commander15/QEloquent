@@ -93,7 +93,7 @@ TEST_F(QueryGeneratorTest, ValidQueryProducesValidDeleteStatement) {
 #ifdef QELOQUENT_MIGRATIONS_SUPPORT
 
 TEST_F(QueryGeneratorTest, ValidBlueprintProducesValidStatement) {
-    TableBlueprint table = TableBlueprint::create("tests", true, connection.name());
+    TableBlueprint table = TableBlueprint::create("tests", true, connection.connectionName());
     table.id();
     table.string("name", 30);
     table.doubleNumber("height").min(0.0).max(3.0);

@@ -1,6 +1,7 @@
 #include "query.h"
 #include "query_p.h"
 
+#include <QEloquent/queryview.h>
 #include <QEloquent/connection.h>
 #include <QEloquent/driver.h>
 
@@ -76,6 +77,11 @@ namespace QEloquent {
  */
 Query::Query()
     : data(new QueryData)
+{
+}
+
+Query::Query(QueryView view)
+    : data(view.data)
 {
 }
 

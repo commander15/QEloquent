@@ -9,26 +9,25 @@ class QSqlError;
 
 namespace QEloquent {
 
-class Query;
+class QueryView;
 class Connection;
 class DataMap;
+class Statement;
 
 class QELOQUENT_EXPORT QueryRunner
 {
 public:
-    static Result<QSqlQuery, QSqlError> select(const Query &query);
-    static Result<QSqlQuery, QSqlError> select(const QList<QPair<QString, QString>> &columns, const Query &query);
-    static Result<QSqlQuery, QSqlError> select(const QStringList columns, const Query &query);
-    static Result<QSqlQuery, QSqlError> select(const QString &columns, const Query &query);
-    static Result<QSqlQuery, QSqlError> count(const Query &query);
+    static Result<QSqlQuery, Error> select(QueryView query);
+    static Result<QSqlQuery, Error> count(QueryView query);
 
-    static Result<QSqlQuery, QSqlError> insert(const DataMap &data, const Query &query);
-    static Result<QSqlQuery, QSqlError> update(const DataMap &data, const Query &query);
-    static Result<QSqlQuery, QSqlError> deleteData(const Query &query);
+    static Result<QSqlQuery, Error> insert(const DataMap &data, QueryView query);
+    static Result<QSqlQuery, Error> update(const DataMap &data, QueryView query);
+    static Result<QSqlQuery, Error> deleteData(QueryView query);
 
-    static Result<QSqlQuery, QSqlError> exec(const QString &statement);
-    static Result<QSqlQuery, QSqlError> exec(const QString &statement, const QString &connectionName);
-    static Result<QSqlQuery, QSqlError> exec(const QString &statement, const Connection &connection);
+    static Result<QSqlQuery, Error> exec(const Statement &statement);
+    static Result<QSqlQuery, Error> exec(const Statement &statement, const QString &connectionName);
+    static Result<QSqlQuery, Error> exec(const Statement &statement, const Connection &connection);
+    static Result<QSqlQuery, Error> exec(const Statement &statement, QueryView query);
 };
 
 } // namespace QEloquent

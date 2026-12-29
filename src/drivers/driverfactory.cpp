@@ -1,10 +1,9 @@
 #include "driverfactory.h"
 #include "driver.h"
-#include "driver_p.h"
 
 #include "impl/sqlitedriver_p.h"
-#include "impl/mysqldriver_p.h"
-#include "impl/postgresdriver_p.h"
+//#include "impl/mysqldriver_p.h"
+//#include "impl/postgresdriver_p.h"
 
 #include <QSqlDatabase>
 
@@ -13,7 +12,7 @@ namespace QEloquent {
 struct DriverInfo {
     QString type;
     QStringList qtTypes;
-    Driver *(*create)(QSqlDriver *) = nullptr;
+    Driver *(*create)() = nullptr;
 };
 
 QStringList DriverFactory::availableDrivers()
@@ -34,18 +33,10 @@ QStringList DriverFactory::availableDrivers()
     return types;
 }
 
-Driver *DriverFactory::create(const QSqlDatabase &db)
+Driver *DriverFactory::create(const QString &type)
 {
-    return create(db.driverName(), db.driver());
-}
-
-Driver *DriverFactory::create(const QString &type, QSqlDriver *driver)
-{
-    if (driver == nullptr)
-        return nullptr;
-
     if (type.isEmpty())
-        return new DefaultDriver(driver);
+        return new DefaultDriver({.type = type});
 
     QMutexLocker locker(&s_mutex);
 
@@ -61,11 +52,11 @@ Driver *DriverFactory::create(const QString &type, QSqlDriver *driver)
     });
 
     if (it == s_driverInfos.end())
-        return new DefaultDriver(driver);
+        return new DefaultDriver({.type = type});
 
-    Driver *d = it->create(driver);
+    Driver *d = it->create();
     if (d == nullptr)
-        return new DefaultDriver(driver);
+        return new DefaultDriver({.type = type});
 
     return d;
 }
@@ -76,7 +67,7 @@ DriverInfo MakeDriverInfo()
     DriverInfo info = {
         .type = D::driverType,
         .qtTypes = D::qtDrivers,
-        .create = [](QSqlDriver *drv) -> Driver * { return new D(drv); },
+        .create = []() -> Driver * { return new D(); },
     };
 
     return info;
@@ -84,8 +75,8 @@ DriverInfo MakeDriverInfo()
 
 QList<DriverInfo> DriverFactory::s_driverInfos = {
     MakeDriverInfo<SQLiteDriver>(),
-    MakeDriverInfo<MySQLDriver>(),
-    MakeDriverInfo<PostgresDriver>(),
+    //MakeDriverInfo<MySQLDriver>(),
+    //MakeDriverInfo<PostgresDriver>(),
 };
 
 QMutex DriverFactory::s_mutex{};

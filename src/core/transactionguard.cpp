@@ -65,7 +65,7 @@ TransactionGuard::TransactionGuard(const QString &connection)
     }
 
     if (!con.beginTransaction()) {
-        m_errorCode = con.lastError().nativeErrorCode();
+        m_errorCode = con.lastError().message();
         m_errorString = con.lastError().text();
         return;
     }

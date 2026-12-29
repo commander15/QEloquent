@@ -7,6 +7,7 @@
 
 namespace QEloquent {
 
+class QueryView;
 class Connection;
 class Driver;
 
@@ -17,6 +18,7 @@ class QELOQUENT_EXPORT Query
 {
 public:
     Query();
+    Query(QueryView view);
     Query(const Query &);
     Query(Query &&);
     Query &operator=(const Query &);
@@ -147,6 +149,7 @@ private:
     friend class QueryFilter;
     template<typename>
     friend class Queryable;
+    friend class QueryRunner;
 };
 
 } // namespace QEloquent

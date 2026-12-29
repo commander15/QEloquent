@@ -41,10 +41,10 @@ public:
 
     virtual bool hasFeature(GrammarFeature feature) const = 0;
 
-    virtual Statement selectStatement(const QueryView &query) const;
-    virtual Statement insertStatement(const DataMap &map, const QueryView &query) const;
-    virtual Statement updateStatement(const DataMap &map, const QueryView &query) const;
-    virtual Statement deleteStatement(const QueryView &query) const;
+    virtual Statement selectStatement(QueryView query) const;
+    virtual Statement insertStatement(const DataMap &map, QueryView query) const;
+    virtual Statement updateStatement(const DataMap &map, QueryView query) const;
+    virtual Statement deleteStatement(QueryView query) const;
 
     virtual Clause joinClause(const QueryJoin &join) const;
     virtual Clause whereClause(const QList<QueryFilter> &filters) const;
@@ -68,17 +68,16 @@ public:
     virtual QList<Statement> renameTableStatements(const QString &from, const QString &to) const;
     virtual QList<Statement> dropTableStatements(const QString &table, bool ifExists) const;
 
-    QString columnDefinition(const ColumnData &column, bool full) const;
-    virtual QString columnType(ColumnType type, int length = -1, int precision = -1) const;
-
-    QStringList constraintsDefinitions(const ColumnData &column, ColumnData::Constraints supported, bool named) const;
-
-    virtual QStringList addColumnStatements(const ColumnData &column) const;
-    virtual QStringList renameColumnStatements(const QString &from, const QString &to, const QString &table) const;
-    virtual QStringList dropColumnStatements(const QString &column, const QString &table) const;
+    virtual QList<Statement> addColumnStatements(const ColumnData &column) const;
+    virtual QList<Statement> renameColumnStatements(const QString &from, const QString &to, const QString &table) const;
+    virtual QList<Statement> dropColumnStatements(const QString &column, const QString &table) const;
 
     virtual QList<Statement> createIndexStatements(const QString &index, const QStringList &columns, const QString &table, bool unique) const;
     virtual QList<Statement> dropIndexStatements(const QString &index, const QString &table) const;
+
+    QString columnDefinition(const ColumnData &column, bool full) const;
+    virtual QString columnType(ColumnType type, int length = -1, int precision = -1) const;
+    QStringList constraintsDefinitions(const ColumnData &column, ColumnData::Constraints supported, bool named) const;
 #endif
 
     virtual QString escapeIdentifier(const QString &identifier, IdentifierType type) const = 0;

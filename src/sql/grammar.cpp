@@ -9,7 +9,7 @@
 
 namespace QEloquent {
 
-Statement Grammar::selectStatement(const QueryView &query) const
+Statement Grammar::selectStatement(QueryView query) const
 {
     static const QString raw = QStringLiteral("SELECT %1 FROM %2");
 
@@ -34,7 +34,7 @@ Statement Grammar::selectStatement(const QueryView &query) const
     return s;
 }
 
-Statement Grammar::insertStatement(const DataMap &map, const QueryView &query) const
+Statement Grammar::insertStatement(const DataMap &map, QueryView query) const
 {
     static const QString raw = QStringLiteral("INSERT INTO %3(%1) VALUES(%2)");
 
@@ -52,7 +52,7 @@ Statement Grammar::insertStatement(const DataMap &map, const QueryView &query) c
     return s;
 }
 
-Statement Grammar::updateStatement(const DataMap &map, const QueryView &query) const
+Statement Grammar::updateStatement(const DataMap &map, QueryView query) const
 {
     static const QString raw = QStringLiteral("UPDATE %2 SET %1");
 
@@ -71,7 +71,7 @@ Statement Grammar::updateStatement(const DataMap &map, const QueryView &query) c
     return s;
 }
 
-Statement Grammar::deleteStatement(const QueryView &query) const
+Statement Grammar::deleteStatement(QueryView query) const
 {
     static const QString raw = QStringLiteral("DELETE FROM %1");
 
@@ -233,6 +233,58 @@ QList<Statement> Grammar::dropTableStatements(const QString &table, bool ifExist
         return { QStringLiteral("DROP TABLE IF EXISTS %1").arg(escapeIdentifier(table, TableName)) };
     else
         return { QStringLiteral("DROP TABLE %1").arg(escapeIdentifier(table, TableName)) };
+}
+
+QList<Statement> Grammar::addColumnStatements(const ColumnData &column) const
+{
+    const QString main = QStringLiteral("ALTER TABLE %1 ADD COLUMN %2")
+                             .arg(escapeIdentifier(column.tableName(), TableName), columnDefinition(column, hasFeature(FullAlterColumnDefinitionSupport)));
+
+    return {main};
+}
+
+QList<Statement> Grammar::renameColumnStatements(const QString &from, const QString &to, const QString &table) const
+{
+    return {
+        QStringLiteral("ALTER TABLE %1 RENAME %2 TO %3")
+        .arg(escapeIdentifier(table, TableName),
+             escapeIdentifier(from, ColumnName),
+             escapeIdentifier(to, ColumnName))
+    };
+}
+
+QList<Statement> Grammar::dropColumnStatements(const QString &column, const QString &table) const
+{
+    return {
+        QStringLiteral("ALTER TABLE %1 DROP COLUMN %2")
+        .arg(escapeIdentifier(table, TableName),
+             escapeIdentifier(column, ColumnName))
+    };
+}
+
+QList<Statement> Grammar::createIndexStatements(const QString &index, const QStringList &columns, const QString &table, bool unique) const
+{
+    QStringList fields;
+    std::transform(columns.begin(), columns.end(), std::back_inserter(fields), [this](const QString &column) {
+        return escapeIdentifier(column, ColumnName);
+    });
+
+    if (unique) {
+        return {
+            QStringLiteral("CREATE UNIQUE INDEX %1 ON %2(%3)")
+            .arg(index, escapeIdentifier(table, TableName), fields.join(", "))
+        };
+    }
+
+    return {
+        QStringLiteral("CREATE INDEX %1 ON %2(%3)")
+        .arg(index, escapeIdentifier(table, TableName), fields.join(", "))
+    };
+}
+
+QList<Statement> Grammar::dropIndexStatements(const QString &index, const QString &table) const
+{
+    return { QStringLiteral("DROP INDEX %1").arg(index) };
 }
 
 QString Grammar::columnDefinition(const ColumnData &column, bool full) const
@@ -445,53 +497,6 @@ QStringList Grammar::constraintsDefinitions(const ColumnData &column, ColumnData
     }
 
     return constraints;
-}
-
-QStringList Grammar::addColumnStatements(const ColumnData &column) const
-{
-    const QString main = QStringLiteral("ALTER TABLE %1 ADD COLUMN %2")
-    .arg(escapeIdentifier(column.tableName(), TableName), columnDefinition(column, hasFeature(FullAlterColumnDefinitionSupport)));
-
-    return QStringList() << main;
-}
-
-QStringList Grammar::renameColumnStatements(const QString &from, const QString &to, const QString &table) const
-{
-    return {
-        QStringLiteral("ALTER TABLE %1 RENAME %2 TO %3")
-        .arg(escapeIdentifier(table, TableName),
-             escapeIdentifier(from, ColumnName),
-             escapeIdentifier(to, ColumnName))
-    };
-}
-
-QStringList Grammar::dropColumnStatements(const QString &column, const QString &table) const
-{
-    return {
-        QStringLiteral("ALTER TABLE %1 DROP COLUMN %2")
-        .arg(escapeIdentifier(table, TableName),
-             escapeIdentifier(column, ColumnName))
-    };
-}
-
-QList<Statement> Grammar::createIndexStatements(const QString &index, const QStringList &columns, const QString &table, bool unique) const
-{
-    QStringList fields;
-    std::transform(columns.begin(), columns.end(), std::back_inserter(fields), [this](const QString &column) {
-        return escapeIdentifier(column, ColumnName);
-    });
-
-    if (unique) {
-        return {
-            QStringLiteral("CREATE UNIQUE INDEX %1 ON %2(%3)")
-            .arg(index, escapeIdentifier(table, TableName), fields.join(", "))
-        };
-    }
-
-    return {
-        QStringLiteral("CREATE INDEX %1 ON %2(%3)")
-        .arg(index, escapeIdentifier(table, TableName), fields.join(", "))
-    };
 }
 
 Grammar *Grammar::fromQtDriver(const QSqlDriver *driver)
