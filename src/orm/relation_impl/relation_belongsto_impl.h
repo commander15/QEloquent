@@ -79,10 +79,10 @@ public:
         auto result = q.get();
         if (result) {
             this->d->relatedModels = result.value();
-            this->log(q);
+            this->log(q.lastExecutedQuery());
             return true;
         } else {
-            this->log(q, result.error());
+            this->log(q.lastExecutedQuery(), result.error());
             return false;
         }
     }

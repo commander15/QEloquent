@@ -37,8 +37,8 @@ public:
         m_grammar.reset(makeGrammar(db.driver()));
     }
 
-    Grammar *grammar() const override { return m_grammar.get(); }
-    QSqlDatabase database() const override { return QSqlDatabase::database(m_connectionName, false); }
+    Grammar *grammar() const override final { return m_grammar.get(); }
+    QSqlDatabase database() const override final { return QSqlDatabase::database(m_connectionName, false); }
 
 protected:
     virtual Grammar *makeGrammar(QSqlDriver *driver) const { return new QtGrammar(driver); }

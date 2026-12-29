@@ -5,6 +5,7 @@
 #include <QEloquent/serializable.h>
 #include <QEloquent/datamap.h>
 #include <QEloquent/query.h>
+#include <QEloquent/queryview.h>
 #include <QEloquent/error.h>
 #include <QEloquent/metaobject.h>
 
@@ -32,7 +33,7 @@ public:
     QMap<int, DataMap> pivotData;
 
     Query getQuery;
-    Query lastQuery;
+    QueryView lastQuery;
     Error lastError;
 
     bool loaded = false;

@@ -64,14 +64,15 @@ public:
         ColumnValue,
         VariantValue,
         ExpressionValue,
-        SubQueryValue,
+        WhereValue,
+        HavingValue,
         UnknownValue,
     };
 
     explicit QueryValue();
     explicit QueryValue(const QVariant &value);
     explicit QueryValue(const QString &expr, ValueType type);
-    explicit QueryValue(const Query &query);
+    explicit QueryValue(const Query &query, ValueType type);
     QueryValue(const QueryValue &);
     QueryValue(QueryValue &&);
     QueryValue &operator=(const QueryValue &);
@@ -122,5 +123,15 @@ public:
 };
 
 } // namespace QEloquent
+
+QELOQUENT_EXPORT QDebug operator<<(QDebug debug, QEloquent::JoinType type);
+QELOQUENT_EXPORT QDebug operator<<(QDebug debug, QEloquent::LogicalOperator op);
+QELOQUENT_EXPORT QDebug operator<<(QDebug debug, const QEloquent::QueryColumn &data);
+QELOQUENT_EXPORT QDebug operator<<(QDebug debug, const QEloquent::QueryOperator &op);
+QELOQUENT_EXPORT QDebug operator<<(QDebug debug, const QEloquent::QueryFilter &filter);
+QELOQUENT_EXPORT QDebug operator<<(QDebug debug, const QEloquent::QueryJoin &join);
+QELOQUENT_EXPORT QDebug operator<<(QDebug debug, const QEloquent::QuerySort &sort);
+QELOQUENT_EXPORT QDebug operator<<(QDebug debug, const QEloquent::QueryColumn &col);
+QELOQUENT_EXPORT QDebug operator<<(QDebug debug, const QEloquent::QueryValue &value);
 
 #endif // QELOQUENT_QUERY_TYPES_H

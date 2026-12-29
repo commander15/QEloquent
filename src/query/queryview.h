@@ -1,13 +1,16 @@
-#ifndef QELOQENT_QUERYVIEW_H
-#define QELOQENT_QUERYVIEW_H
+#ifndef QELOQUENT_QUERYVIEW_H
+#define QELOQUENT_QUERYVIEW_H
 
 #include <QEloquent/global.h>
+#include <QEloquent/query_types.h>
 
+#include <QList>
 #include <QSharedData>
 
 namespace QEloquent {
 
 class Query;
+class Statement;
 class QueryColumn;
 class QueryJoin;
 class QueryFilter;
@@ -31,10 +34,12 @@ public:
     ~QueryView();
 
     QString tableName() const;
-    QList<QueryColumn> columns() const;
 
     bool hasRawSql() const;
-    QString rawSql() const;
+    Statement rawSql() const;
+
+    bool hasColumns() const;
+    QList<QueryColumn> columns() const;
 
     bool hasJoins() const;
     QList<QueryJoin> joins() const;
@@ -73,4 +78,6 @@ private:
 
 } // namespace QEloquent
 
-#endif // QELOQENT_QUERYVIEW_H
+QELOQUENT_EXPORT QDebug operator<<(QDebug debug, const QEloquent::QueryView &view);
+
+#endif // QELOQUENT_QUERYVIEW_H

@@ -2,57 +2,61 @@
 #define TEST_PRINT_H
 
 #include <QEloquent/result.h>
+#include <QEloquent/statement.h>
+
+#include <QByteArray>
+#include <QDate>
+#include <QDateTime>
+#include <QDebug>
+#include <QString>
+#include <QTime>
+#include <QTimeZone>
+#include <QVariant>
 
 #include <ostream>
 
-#include <QList>
-
-#define PRINT_TO(Type) \
-inline void PrintTo(const Type &v, std::ostream *os) \
-{ *os << v; }
-
-class QDate;
-class QTime;
-class QDateTime;
-class QTimeZone;
-class QString;
-class QByteArray;
-class QVariant;
-
-std::ostream &operator<<(std::ostream &os, const QDate &d);
-std::ostream &operator<<(std::ostream &os, const QTime &t);
-std::ostream &operator<<(std::ostream &os, const QDateTime &dt);
-std::ostream &operator<<(std::ostream &os, const QTimeZone &tz);
-std::ostream &operator<<(std::ostream &os, const QByteArray &ba);
-std::ostream &operator<<(std::ostream &os, const QString &str);
-std::ostream &operator<<(std::ostream &os, const QVariant &var);
-
-std::ostream &operator<<(std::ostream &os, const QMetaType &mt);
-
-std::ostream &operator<<(std::ostream &os, const QEloquent::Error &error);
+namespace test_detail {
 
 template<typename T>
-inline std::ostream &operator<<(std::ostream &os, const QList<T> &lst)
+inline void streamToOstream(const T &v, std::ostream *os)
 {
-    os << "{ ";
-    for (int i(0); i < lst.size(); ++i) {
-        os << lst.at(i);
-        if (i != lst.size() - 1)
-            os << ", ";
+    QByteArray ba;
+    {
+        QDebug d(&ba);
+        d.noquote().nospace() << v;
     }
-    return os << " }";
+    *os << ba.toStdString();
 }
 
-template<typename T, typename E>
-inline std::ostream &operator<<(std::ostream &os, const QEloquent::Result<T, E> &res)
-{
-    if (res.isOk())
-        return os << res.value();
-    else
-        return os << res.error();
+} // namespace test_detail
+
+#define QEL_DEFINE_GTEST_PRINTER(Type)                                         \
+inline void PrintTo(const Type &v, std::ostream *os)                       \
+{                                                                          \
+        ::test_detail::streamToOstream(v, os);                                 \
+}                                                                          \
+    inline std::ostream &operator<<(std::ostream &os, const Type &v)           \
+{                                                                          \
+        ::test_detail::streamToOstream(v, &os);                                \
+        return os;                                                             \
 }
 
-PRINT_TO(QByteArray)
-PRINT_TO(QString)
+QEL_DEFINE_GTEST_PRINTER(QByteArray)
+QEL_DEFINE_GTEST_PRINTER(QString)
+QEL_DEFINE_GTEST_PRINTER(QDate)
+QEL_DEFINE_GTEST_PRINTER(QTime)
+QEL_DEFINE_GTEST_PRINTER(QDateTime)
+QEL_DEFINE_GTEST_PRINTER(QTimeZone)
+QEL_DEFINE_GTEST_PRINTER(QVariant)
+
+namespace QEloquent {
+
+inline void PrintTo(const Statement &v, std::ostream *os)
+{ ::test_detail::streamToOstream(v.fullQuery(), os); }
+
+inline std::ostream &operator<<(std::ostream &os, const Statement &v)
+{ ::test_detail::streamToOstream(v.fullQuery(), &os); return os; }
+
+} // namespace QEloquent
 
 #endif // TEST_PRINT_H

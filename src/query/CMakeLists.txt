@@ -1,7 +1,7 @@
 target_headers(QEloquent
     PUBLIC
         query.h queryview.h queryable.h
-        query_types.h queryvalue.h
+        query_types.h
         querygenerator.h
         queryrunner.h
     PRIVATE
@@ -11,7 +11,7 @@ target_headers(QEloquent
 target_sources(QEloquent
     PRIVATE
         query.cpp queryview.cpp query.dox
-        query_types.cpp queryvalue.cpp
+        query_types.cpp
         querygenerator.cpp
         queryrunner.cpp
 )

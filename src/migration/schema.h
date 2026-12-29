@@ -3,9 +3,10 @@
 
 #include <QEloquent/global.h>
 #include <QEloquent/tableblueprint.h>
+#include <QEloquent/statement.h>
+#include <QEloquent/error.h>
 
 #include <QException>
-#include <QSqlError>
 
 class QSqlQuery;
 class QSqlError;
@@ -14,7 +15,7 @@ namespace QEloquent {
 
 class TableBlueprint;
 class Connection;
-class SchemaGrammar;
+class Grammar;
 
 class QELOQUENT_EXPORT Schema
 {
@@ -36,15 +37,15 @@ public:
     static void dropColumn(const QString &column, const QString &table);
     static void dropColumns(const QStringList &columns, const QString &table);
 
-    static QSqlQuery exec(const QString &statement);
-    static QList<QSqlQuery> exec(const QStringList &statements);
+    static QSqlQuery exec(const Statement &statement);
+    static QList<QSqlQuery> exec(const QList<Statement> &statements);
 
     static QString connectionName();
     static Connection connection();
     static void setConnection(const QString &name);
 
 private:
-    static SchemaGrammar *grammar();
+    static Grammar *grammar();
 
     static QString s_connectionName;
 
@@ -54,15 +55,15 @@ private:
 class QELOQUENT_EXPORT SchemaException : public QException
 {
 public:
-    SchemaException(const QString &statement, const QSqlError &error);
+    SchemaException(const Statement &statement, const Error &error);
 
     const char *what() const noexcept override;
 
     void raise() const override;
     SchemaException *clone() const override;
 
-    const QString statement;
-    const QSqlError error;
+    const Statement statement;
+    const Error error;
 
 private:
     const QByteArray m_what;

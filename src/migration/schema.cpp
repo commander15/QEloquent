@@ -4,7 +4,7 @@
 #include <QEloquent/queryrunner.h>
 #include <QEloquent/connection.h>
 #include <QEloquent/driver.h>
-#include <QEloquent/schemagrammar.h>
+#include <QEloquent/grammar.h>
 
 #include <QSqlQuery>
 #include <QSqlError>
@@ -20,7 +20,7 @@ namespace QEloquent {
  * creating/altering/dropping tables, checking existence, and executing raw statements.
  *
  * All methods use the current connection (or default) and delegate SQL generation to
- * the active SchemaGrammar (driver-specific).
+ * the active Grammar (driver-specific).
  *
  * \note Schema is stateless and thread-safe for most operations. Connection switching
  *       via \c setConnection() is global and affects all subsequent calls until reset.
@@ -29,7 +29,7 @@ namespace QEloquent {
  *       errors.
  *
  * \sa TableBlueprint for fluent table/column definition.
- * \sa SchemaGrammar for driver-specific SQL generation.
+ * \sa Grammar for driver-specific SQL generation.
  * \sa Connection for managing database connections.
  */
 
@@ -43,8 +43,9 @@ namespace QEloquent {
  */
 bool Schema::hasTable(const QString &table)
 {
-    const Connection conn = connection();
-    return conn.database().tables().contains(table);
+    Driver *driver = connection().driver();
+    if (driver == nullptr) return false;
+    return driver->tables(Driver::AllTables).contains(table);
 }
 
 /*!
@@ -57,7 +58,7 @@ void Schema::create(const QString &table, const BlueprintCallback &callback)
 {
     TableBlueprint blueprint = TableBlueprint::create(table, true, connectionName());
     callback(blueprint);
-    const QStringList statements = QueryGenerator::createTableStatements(blueprint, connection());
+    const QList<Statement> statements = QueryGenerator::createTableStatements(blueprint, connection());
     exec(statements);
 }
 
@@ -71,7 +72,7 @@ void Schema::table(const QString &table, const BlueprintCallback &callback)
 {
     TableBlueprint blueprint = TableBlueprint::create(table, false, connectionName());
     callback(blueprint);
-    const QStringList statements = QueryGenerator::alterTableStatements(blueprint, connection());
+    const QList<Statement> statements = QueryGenerator::alterTableStatements(blueprint, connection());
     exec(statements);
 }
 
@@ -83,7 +84,7 @@ void Schema::table(const QString &table, const BlueprintCallback &callback)
  */
 void Schema::rename(const QString &from, const QString &to)
 {
-    const QStringList statements = grammar()->renameTableStatements(from, to);
+    const QList<Statement> statements = grammar()->renameTableStatements(from, to);
     exec(statements);
 }
 
@@ -94,7 +95,7 @@ void Schema::rename(const QString &from, const QString &to)
  */
 void Schema::drop(const QString &table)
 {
-    const QStringList statements = grammar()->dropTableStatements(table, false);
+    const QList<Statement> statements = grammar()->dropTableStatements(table, false);
     exec(statements);
 }
 
@@ -107,7 +108,7 @@ void Schema::drop(const QString &table)
  */
 void Schema::dropIfExists(const QString &table)
 {
-    const QStringList statements = grammar()->dropTableStatements(table, true);
+    const QList<Statement> statements = grammar()->dropTableStatements(table, true);
     exec(statements);
 }
 
@@ -132,7 +133,10 @@ bool Schema::hasColumn(const QString &column, const QString &table)
  */
 bool Schema::hasColumns(const QStringList &columns, const QString &table)
 {
-    const QSqlRecord record = connection().database().record(table);
+    Driver *driver = connection().driver();
+    if (driver == nullptr) return false;
+
+    const QSqlRecord record = driver->record(table);
     for (const QString &column : columns)
         if (!record.contains(column))
             return false;
@@ -184,8 +188,8 @@ void Schema::dropColumn(const QString &column, const QString &table)
  */
 void Schema::dropColumns(const QStringList &columns, const QString &table)
 {
-    const SchemaGrammar *grammar = Schema::grammar();
-    QStringList statements;
+    const Grammar *grammar = Schema::grammar();
+    QList<Statement> statements;
     for (const QString &column : columns)
         statements.append(grammar->dropColumnStatements(column, table));
     exec(statements);
@@ -198,7 +202,7 @@ void Schema::dropColumns(const QStringList &columns, const QString &table)
  * \return The resulting QSqlQuery object.
  * \throw SchemaException on execution failure.
  */
-QSqlQuery Schema::exec(const QString &statement)
+QSqlQuery Schema::exec(const Statement &statement)
 {
     auto result = QueryRunner::exec(statement, connection());
     if (result) return std::move(result.value());
@@ -212,11 +216,11 @@ QSqlQuery Schema::exec(const QString &statement)
  * \return List of QSqlQuery objects (one per successful statement).
  * \throw SchemaException on the first execution failure.
  */
-QList<QSqlQuery> Schema::exec(const QStringList &statements)
+QList<QSqlQuery> Schema::exec(const QList<Statement> &statements)
 {
     const Connection conn = connection();
     QList<QSqlQuery> queries;
-    for (const QString &statement : statements) {
+    for (const Statement &statement : statements) {
         auto result = QueryRunner::exec(statement, conn);
         if (result) queries.append(std::move(result.value()));
         else throw SchemaException(statement, result.error());
@@ -266,10 +270,10 @@ void Schema::setConnection(const QString &name)
     s_connectionName = name;
 }
 
-SchemaGrammar *Schema::grammar()
+Grammar *Schema::grammar()
 {
     const Driver *driver = connection().driver();
-    return driver->schemaGrammar();
+    return driver->grammar();
 }
 
 QString Schema::s_connectionName;
@@ -307,10 +311,10 @@ QString Schema::s_connectionName;
  * \param statement The SQL statement that failed to execute.
  * \param error The QSqlError object containing database-specific details.
  */
-SchemaException::SchemaException(const QString &statement, const QSqlError &error)
+SchemaException::SchemaException(const Statement &statement, const Error &error)
     : statement(statement)
     , error(error)
-    , m_what(statement.toUtf8() + '\n' + error.text().toUtf8())
+    , m_what(error.text().toUtf8())
 {}
 
 /*!

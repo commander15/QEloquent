@@ -17,7 +17,6 @@ class QELOQUENT_EXPORT QueryGenerator
 {
 public:
     static Statement selectStatement(QueryView query);
-
     static Statement insertStatement(const DataMap &data, QueryView query);
     static Statement updateStatement(const DataMap &data, QueryView query);
     static Statement deleteStatement(QueryView query);
@@ -33,9 +32,9 @@ public:
     static QString formatValue(const QVariant &value, const Connection &connection);
     static QString formatValue(const QVariant &value, const QMetaType &type, const Connection &connection);
 
-    static QStringList statementsFromScriptFile(const QString &fileName);
-    static QStringList statementsFromScriptDevice(QIODevice *device);
-    static QStringList statementsFromScriptContent(const QByteArray &content);
+    static QList<Statement> statementsFromScriptFile(const QString &fileName);
+    static QList<Statement> statementsFromScriptDevice(QIODevice *device);
+    static QList<Statement> statementsFromScriptContent(const QByteArray &content);
 };
 
 } // namespace QEloquent

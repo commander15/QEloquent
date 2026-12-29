@@ -8,6 +8,7 @@
 namespace QEloquent {
 
 class QueryView;
+class Statement;
 class Connection;
 class Driver;
 
@@ -27,11 +28,11 @@ public:
 
     Query &select(const QString &column);
     Query &select(const QStringList &columns);
+    Query &select(const QList<QPair<QString, QString>> &columns);
     Query &selectRaw(const QString &raw);
 
     Query &table(const QString &tableName);
-    Query &raw(const QString &statement);
-    Query &sql(const QString &statement);
+    Query &raw(const Statement &statement);
 
     inline Query &innerJoin(const QString &table, const QString &first, const QString &op, const QString &second) { return join(table, first, op, second, "INNER"); }
     inline Query &leftJoin(const QString &table, const QString &first, const QString &op, const QString &second) { return join(table, first, op, second, "LEFT"); }
@@ -141,15 +142,14 @@ private:
                                    const QueryCallback &callback);
     Query &constructFilterRaw(const QLatin1StringView &type, const FilteringOptions &options,
                               const QString &expression);
-    Query &appendFilter(const QLatin1StringView &type, const class QueryFilter &filter);
 
     QSharedDataPointer<QueryData> data;
 
+    friend class QueryData;
     friend class QueryView;
-    friend class QueryFilter;
+    //friend class QueryFilter;
     template<typename>
     friend class Queryable;
-    friend class QueryRunner;
 };
 
 } // namespace QEloquent

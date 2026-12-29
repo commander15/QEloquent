@@ -27,46 +27,35 @@ public:
     QString autoIncrementKeyword() const override
     { return QString(); }
 
+protected:
+    bool isIdentifierEscaped(const QString &identifier, IdentifierType type) const override
+    { return m_driver->isIdentifierEscaped(identifier, convertIdentifier(type)); }
+
     QString escapeIdentifier(const QString &identifier, IdentifierType type) const override
+    { return m_driver->escapeIdentifier(identifier, convertIdentifier(type)); }
+
+    QString stripDelimiters(const QString &identifier, IdentifierType type) const override
+    { return m_driver->stripDelimiters(identifier, convertIdentifier(type)); }
+
+    QString formatVariantValue(const QVariant &value) const override
     {
-        switch (type) {
+        QSqlField field((QString()), value.metaType());
+        field.setValue(value);
+        return m_driver->formatValue(field, false);
+    }
+
+    static QSqlDriver::IdentifierType convertIdentifier(Grammar::IdentifierType t)
+    {
+        switch (t) {
         case Grammar::ColumnName:
-            return m_driver->escapeIdentifier(identifier, QSqlDriver::FieldName);
+            return QSqlDriver::FieldName;
 
         case Grammar::TableName:
         case Grammar::SchemaName:
-            return m_driver->escapeIdentifier(identifier, QSqlDriver::TableName);
+            return QSqlDriver::TableName;
         }
-
-        return QString();
     }
 
-    QString formatValue(const QueryValue &value) const override
-    {
-        switch (value.type()) {
-        case QueryValue::ColumnValue:
-            return escapeIdentifier(value.column(), ColumnName);
-
-        case QueryValue::VariantValue:
-        {
-            QSqlField field((QString()), QMetaType());
-            return m_driver->formatValue(field, false);
-        }
-
-        case QueryValue::ExpressionValue:
-            return value.expression();
-
-        case QueryValue::SubQueryValue:
-            return QueryView(value.query()).rawSql();
-
-        case QueryValue::UnknownValue:
-            return QString();
-        }
-
-        return QString();
-    }
-
-protected:
     const QSqlDriver *m_driver;
 };
 

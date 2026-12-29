@@ -5,6 +5,7 @@
 #include "query_types.h"
 
 #include <QEloquent/connection.h>
+#include <QEloquent/statement.h>
 
 namespace QEloquent {
 
@@ -13,7 +14,7 @@ class QueryData : public QSharedData
 public:
     QString tableName;
     QList<QueryColumn> columnNames;
-    QString rawSqlStatement;
+    Statement rawSqlStatement;
 
     QList<QueryJoin> joins;
     QList<QueryFilter> wheres;
@@ -25,6 +26,19 @@ public:
 
     QStringList relations;
     QString connectionName = Connection::defaultConnectionName();
+
+    void appendFilter(const QLatin1StringView &type, const QueryFilter &filter)
+    {
+        if (type == Query::whereKeyword) {
+            wheres.append(filter);
+            return;
+        }
+
+        if (type == Query::havingKeyword) {
+            havings.append(filter);
+            return;
+        }
+    }
 };
 
 } // namespace QEloquent

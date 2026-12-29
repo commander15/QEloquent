@@ -56,9 +56,6 @@ public:
      */
     QueryBuilder &trashed() { m_trashed = true; return *this; }
 
-    QueryBuilder &select(const QString &field) { m_fields = { field }; return *this; }
-    QueryBuilder &select(const QStringList &fields) { m_fields = fields; return *this; }
-
     // --- Execution & Conversion Operators ---
 
     /**
@@ -110,13 +107,13 @@ public:
         Query query = prepareGet();
         query.limit(1);
 
-        QString stmt;
+        Statement stmt;
         auto results = doGet(query, &stmt);
         if (results) {
             if (results->count() > 0)
                 return results->constFirst();
             else
-                return failWith(Error(Error::NotFoundError, "No record(s), SQL: " + stmt));
+                return failWith(Error(Error::NotFoundError, "No record(s), SQL: " + stmt.query()));
         } else {
             return failWith(results.error());
         }
@@ -219,13 +216,13 @@ public:
         Query query(m_query);
         if (!m_trashed && metaObject->hasDeletionTimestamp())
             query.where(metaObject->deletionTimestamp().fieldName(), QVariant());
-        const QString statement = QueryGenerator::deleteStatement(query);
+        const Statement statement = QueryGenerator::deleteStatement(query);
 
-        auto result = QueryRunner::exec(statement, m_query.connectionName());
+        auto result = QueryRunner::exec(statement, m_query);
         if (result)
             return result->numRowsAffected();
         else
-            return failWith(Error::fromSqlError("SQL: " + statement, result.error()));
+            return failWith(result.error());
     }
 
     /**
@@ -275,6 +272,8 @@ public:
      */
     static Query &fixQuery(Query &query);
 
+    Query lastExecutedQuery() const { return m_lastQuery; }
+
 private:
     Query prepareGet() const {
         Query query(m_query);
@@ -291,23 +290,19 @@ private:
 
     Query &internalQuery() override { return m_query; }
 
-    Result<Collection<Model>, Error> doGet(Query &query, QString *statement = nullptr) {
+    Result<Collection<Model>, Error> doGet(Query &query, Statement *statement = nullptr) {
         const MetaObject *metaObject = Maker::metaObject();
 
-        QString stmt;
-        if (m_fields.isEmpty())
-            stmt = QueryGenerator::selectStatement(query);
-        else
-            stmt = QueryGenerator::selectStatement(m_fields, query);
-
-        if (statement != nullptr)
-            *statement = stmt;
-
-        auto result = QueryRunner::exec(stmt, m_query.connectionName());
+        m_lastQuery = query;
+        Statement stmt = QueryGenerator::selectStatement(query);
+        auto result = QueryRunner::exec(stmt, query);
         if (result) {
+            if (statement != nullptr)
+                *statement = Statement(result->executedQuery());
+
             Collection<Model> models;
 
-            QStringList relations = metaObject->relations() + m_query.relations();
+            QStringList relations = metaObject->relations() + QueryView(query).relations();
             relations.removeDuplicates();
 
             while (result->next()) {
@@ -322,12 +317,12 @@ private:
             m_executed = true;
             return models;
         } else {
-            return failWith(Error::fromSqlError("SQL: " + stmt, result.error()));
+            return failWith(result.error());
         }
     }
 
     Query m_query;
-    QStringList m_fields;
+    Query m_lastQuery;
     Collection<Model> m_models;
     bool m_trashed = false;
     bool m_executed = false;

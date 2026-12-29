@@ -2,6 +2,7 @@
 #include "model_p.h"
 
 #include <QEloquent/metaproperty.h>
+#include <QEloquent/queryview.h>
 #include <QEloquent/querygenerator.h>
 
 #include <QVariant>
@@ -181,13 +182,13 @@ bool Model::updateProperty(const MetaProperty &property, const QVariant &value)
         return false;
 
     if (property.hasAttribute(MetaProperty::UpdateTimestamp) || property.hasAttribute(MetaProperty::DeletionTimestamp)) {
-        return execWithTimestamp([](DataMap &data, const Query &query) {
+        return execWithTimestamp([](DataMap &data, Query &query) {
                    return QueryGenerator::updateStatement(data, query);
                }, property, true).isOk();
     }
 
     const MetaProperty timestamp = metaObject()->updateTimestamp();
-    bool dbSuccess = execWithTimestamp([&property, this](DataMap &map, const Query &query) {
+    bool dbSuccess = execWithTimestamp([&property, this](DataMap &map, Query &query) {
                          return QueryGenerator::updateStatement(map, query);
                      }, timestamp, true).isOk();
 
@@ -253,8 +254,9 @@ bool Model::exists()
             return !value.toString().isEmpty();
     }
 
-    auto result = exec([&primary](const Query &query) {
-        return QueryGenerator::selectStatement(primary.fieldName(), query);
+    auto result = exec([&primary](Query &query) {
+        query.select(primary.fieldName());
+        return QueryGenerator::selectStatement(query);
     }, true);
 
     if (result && result->next()) {
@@ -300,7 +302,7 @@ bool Model::load(const QStringList &relations)
 /*!
  * \brief Returns the last query executed by this model.
  */
-Query Model::lastQuery() const
+QueryView Model::lastQuery() const
 {
     MODEL_DATA(const Model);
     return data->lastQuery;
@@ -507,7 +509,7 @@ bool Model::doGet()
             data->lastError = Error(Error::NotFoundError, "Model not found");
         }
     } else {
-        data->lastError = Error(Error::DatabaseError, QString(), result.error());
+        data->lastError = result.error();
     }
 
     return false;
@@ -610,7 +612,7 @@ const MetaObject *Model::buildMetaObject(const QMetaObject *qtMetaObject)
  * \param statementGenerator The callback used to generated the raw query.
  * \param filter Wheter or not, filtering for 'this' model linked record must be added to the query.
  */
-Query Model::newQuery(const std::function<QString (const Query &)> &statementGenerator, bool filter = true) const
+Query Model::newQuery(const StatementGenerator &statementGenerator, bool filter = true) const
 {
     MODEL_DATA(const Model);
 
@@ -628,18 +630,36 @@ Query Model::newQuery(const std::function<QString (const Query &)> &statementGen
         .raw(statementGenerator(query));
 }
 
-Result<QSqlQuery, QSqlError> Model::execWithTimestamp(
-    const std::function<QString(DataMap &, const Query &)> &statementGenerator,
+/*!
+ * \brief Execute the statement provided by statementGenerator, filter parameter enable filtering or not to current record.
+ */
+Result<QSqlQuery, Error> Model::exec(const StatementGenerator &statementGenerator, bool filter)
+{
+    MODEL_DATA(Model)
+
+    data->lastQuery = newQuery(statementGenerator, filter);
+    auto result = connection().exec(data->lastQuery.rawSql());
+    if (!result)
+        data->lastError = result.error();
+    return result;
+}
+
+Result<QSqlQuery, Error> Model::execWithTimestamp(
+    const StatementGenerator2 &statementGenerator,
     const MetaProperty &timestamp, bool filter)
 {
+    auto now = connection().now();
+    if (!now)
+        return failWith(now.error());
+
     DataMap map;
     const bool hasTimestamp = timestamp.isValid();
-    const QVariant newNow = hasTimestamp ? timestamp.generateValue(this) : QVariant{};
+    const QVariant newNow = hasTimestamp ? now->toTimeZone(timestamp.timeZone()) : QVariant{};
 
     if (hasTimestamp && timestamp.hasAttribute(MetaProperty::DatabaseField))
         map.insert(timestamp.fieldName(), newNow);
 
-    auto result = exec([&statementGenerator, &map](const Query &query) {
+    auto result = exec([&statementGenerator, &map](Query &query) {
         return statementGenerator(map, query);
     }, filter);
 
@@ -649,20 +669,6 @@ Result<QSqlQuery, QSqlError> Model::execWithTimestamp(
     if (hasTimestamp)
         timestamp.write(this, newNow, false);
 
-    return result;
-}
-
-/*!
- * \brief Execute the statement provided by statementGenerator, filter parameter enable filtering or not to current record.
- */
-Result<QSqlQuery, QSqlError> Model::exec(const std::function<QString (const Query &)> &statementGenerator, bool filter)
-{
-    MODEL_DATA(Model)
-
-    data->lastQuery = newQuery(statementGenerator, filter);
-    auto result = QueryRunner::exec(data->lastQuery.rawSql(), data->lastQuery.connection());
-    if (!result)
-        data->lastError = Error::fromSqlError("SQL: " + data->lastQuery.rawSql(), result.error());
     return result;
 }
 

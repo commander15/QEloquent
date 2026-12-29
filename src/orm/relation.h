@@ -71,7 +71,7 @@ public:
     { data->pivotData[index].insert(name, value); }
 
     /** @brief Returns the last executed query on the relation */
-    Query lastQuery() const { return data->lastQuery; }
+    QueryView lastQuery() const { return data->lastQuery; }
 
     /** @brief Returns the last error that occured on the relation */
     Error lastError() const { return data->lastError; }

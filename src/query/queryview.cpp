@@ -1,6 +1,8 @@
 #include "queryview.h"
 #include "query_p.h"
 
+#include <QDebug>
+
 namespace QEloquent {
 
 QueryView::QueryView()
@@ -41,17 +43,24 @@ QString QueryView::tableName() const
 
 QList<QueryColumn> QueryView::columns() const
 {
+    if (data->columnNames.isEmpty())
+        return { QueryColumn{.raw = "*"} };
     return data->columnNames;
 }
 
 bool QueryView::hasRawSql() const
 {
-    return !data->rawSqlStatement.isEmpty();
+    return data->rawSqlStatement.isValid();
 }
 
-QString QueryView::rawSql() const
+Statement QueryView::rawSql() const
 {
     return data->rawSqlStatement;
+}
+
+bool QueryView::hasColumns() const
+{
+    return !data->columnNames.isEmpty();
 }
 
 bool QueryView::hasJoins() const
@@ -136,16 +145,8 @@ QStringList QueryView::relations() const
 
 Grammar *QueryView::grammar() const
 {
-    using C = Connection;
-    auto conName = (data->connectionName.isEmpty() ? C::defaultConnectionName() : data->connectionName);
-    Connection con = Connection::connection(conName);
-
-    auto driver = con.driver();
-    if (driver == nullptr)
-        return nullptr;
-
-    //return driver->grammar();
-    return nullptr;
+    Connection con = connection();
+    return con.grammar();
 }
 
 Connection QueryView::connection() const
@@ -156,3 +157,58 @@ Connection QueryView::connection() const
 }
 
 } // namespace QEloquent
+
+QDebug operator<<(QDebug debug, const QEloquent::QueryView &view)
+{
+    QDebugStateSaver saver(debug);
+    debug.nospace() << "QEloquent::QueryView(";
+
+    if (view.hasRawSql()) {
+        debug << "rawSql=" << view.rawSql();
+        debug << ')';
+        return debug;
+    }
+
+    debug << "table=" << view.tableName();
+
+    const auto cols = view.columns();
+    if (!cols.isEmpty()) {
+        debug << ", columns=" << cols;
+    }
+
+    if (view.hasJoins()) {
+        debug << ", joins=" << view.joins();
+    }
+
+    if (view.hasWhere()) {
+        debug << ", where=" << view.where();
+    }
+
+    const auto groups = view.goupBy();
+    if (view.hasGroupBy() && !groups.isEmpty()) {
+        debug << ", groupBy=" << groups;
+    }
+
+    if (view.hasHaving()) {
+        debug << ", having=" << view.having();
+    }
+
+    if (view.hasOrderBy()) {
+        debug << ", orderBy=" << view.orderBy();
+    }
+
+    if (view.hasLimit()) {
+        debug << ", limit=" << view.limit();
+    }
+
+    if (view.hasOffset()) {
+        debug << ", offset=" << view.offset();
+    }
+
+    if (view.hasRelations()) {
+        debug << ", relations=" << view.relations();
+    }
+
+    debug << ')';
+    return debug;
+}

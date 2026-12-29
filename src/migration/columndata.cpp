@@ -1,7 +1,7 @@
 #include "columndata.h"
 
 #include <QEloquent/grammar.h>
-#include <QEloquent/queryvalue.h>
+#include <QEloquent/query_types.h>
 #include <QEloquent/private/tableblueprint_p.h>
 
 namespace QEloquent {
@@ -370,7 +370,7 @@ QVariant ColumnData::defaultValue() const
  * If the default is a literal value, it is formatted using the driver.
  * If it's an expression, returns the raw expression.
  *
- * \param driver The active database driver (for literal formatting).
+ * \param grammar The active database grammar (for literal formatting).
  * \return SQL expression for DEFAULT clause, or empty if none.
  */
 QString ColumnData::defaultExpression(const Grammar *grammar) const
@@ -383,14 +383,14 @@ QString ColumnData::defaultExpression(const Grammar *grammar) const
  *
  * Combines min/max/range/in/checkExpr into SQL CHECK expressions.
  *
- * \param driver The active database driver (for value formatting).
+ * \param grammar The active database grammar (for value formatting).
  * \return List of SQL CHECK expressions (may be empty).
  */
 QStringList ColumnData::checks(const Grammar *grammar) const
 {
     QStringList checks;
     const QString &expr = QStringLiteral("%1 %2= %3")
-                              .arg(grammar->escapeIdentifier(data->columnName, Grammar::ColumnName));
+                              .arg(grammar->escapeQualifiedIdentifier(data->columnName, Grammar::ColumnName));
     if (data->minValue.isValid())
         checks.append(expr.arg(">", grammar->formatValue(QueryValue(data->minValue))));
     if (data->maxValue.isValid())
@@ -400,7 +400,7 @@ QStringList ColumnData::checks(const Grammar *grammar) const
         std::transform(data->inValues.begin(), data->inValues.end(), std::back_inserter(values), [&grammar] (const QVariant &value) {
             return grammar->formatValue(QueryValue(value));
         });
-        checks.append(grammar->escapeIdentifier(data->columnName, Grammar::ColumnName) + " IN (" + values.join(", ") + ')');
+        checks.append(grammar->escapeQualifiedIdentifier(data->columnName, Grammar::ColumnName) + " IN (" + values.join(", ") + ')');
     }
     checks.append(data->checkExpr);
     return checks;

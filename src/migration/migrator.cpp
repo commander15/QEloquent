@@ -4,6 +4,7 @@
 #include <QEloquent/migration.h>
 #include <QEloquent/error.h>
 #include <QEloquent/query.h>
+#include <QEloquent/queryview.h>
 #include <QEloquent/querygenerator.h>
 #include <QEloquent/queryrunner.h>
 #include <QEloquent/connection.h>
@@ -113,7 +114,7 @@ Result<int, Error> Migrator::migrate(const MigrationMonitor &monitor)
 #ifdef QT_DEBUG
             logError("Failed to run migration '" + migration->name() + '\'', e);
 #endif
-            return failWith(Error(Error::DatabaseError, e.what(), e.error));
+            return failWith(e.error);
         }
     }
     return executed;
@@ -299,16 +300,17 @@ Result<bool, Error> Migrator::createMigrationsTable()
 
         return true;
     } catch (const SchemaException &e) {
-        return failWith(Error(Error::DatabaseError, e.statement + "\n" + e.error.text(), e.error));
+        return failWith(e.error);
     }
 }
 
 Result<int, Error> Migrator::retrieveMigrationsData()
 {
     Query query;
+    query.select(QStringList() << "id" << "name" << "executed_at");
     query.table(storage->migrationsTable).connection(storage->connectionName);
-    auto result = QueryRunner::select(QStringList() << "id" << "name" << "executed_at", query);
-    if (!result) return failWith(Error(Error::DatabaseError, QString(), result.error()));
+    auto result = QueryRunner::select(query);
+    if (!result) return failWith(result.error());
 
     int count = 0;
 
@@ -344,7 +346,7 @@ Result<int, Error> Migrator::saveMigrationRecord(Migration *migration, bool exec
         if (result)
             return -1;
         else
-            return failWith(Error(Error::DatabaseError, QString(), result.error()));
+            return failWith(result.error());
     }
 
     // We insert after exec
@@ -359,7 +361,7 @@ Result<int, Error> Migrator::saveMigrationRecord(Migration *migration, bool exec
 
     auto result = QueryRunner::insert(data, query);
     if (!result)
-        return failWith(Error(Error::DatabaseError, QString(), result.error()));
+        return failWith(result.error());
 
     migration->m_id = result->lastInsertId().toInt();
     return migration->id();
@@ -367,7 +369,7 @@ Result<int, Error> Migrator::saveMigrationRecord(Migration *migration, bool exec
 
 void Migrator::logError(const QString &text, const SchemaException &e)
 {
-    qelWarning() << text << ", failed on: " << e.statement << " | error: " << e.error.databaseText();
+    qelWarning() << text << ", failed with error: " << e.error.message();
 }
 
 QScopedPointer<MigratorStorage> Migrator::storage(new MigratorStorage());

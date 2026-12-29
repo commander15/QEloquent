@@ -29,7 +29,7 @@ Result<QSqlQuery, Error> QueryRunner::select(QueryView query)
 Result<QSqlQuery, Error> QueryRunner::count(QueryView query)
 {
     Query q(query);
-    q.data->columnNames = { QueryColumn{.raw = QStringLiteral("COUNT(1)")} };
+    q.selectRaw(QStringLiteral("COUNT(1)"));
 
     const Statement statement = QueryGenerator::selectStatement(q);
     return exec(statement, query.connection());

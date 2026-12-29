@@ -1,6 +1,7 @@
 #include "query_types.h"
 
 #include <QEloquent/query.h>
+#include <QEloquent/queryview.h>
 
 #include <QVariant>
 #include <QRegularExpression>
@@ -35,7 +36,6 @@ QString QueryColumn::fullName() const
 QueryColumn QueryColumn::parse(const QString &str)
 {
     QueryColumn result;
-    result.raw = str;
 
     const QString trimmed = str.trimmed();
     if (trimmed.isEmpty()) {
@@ -95,13 +95,9 @@ QueryColumn QueryColumn::parse(const QString &str)
 }
 
 QueryOperator::QueryOperator() : m_op("=") {}
-
 QueryOperator::QueryOperator(const char *op) : m_op(fixOperator(op, true)) {}
-
 QueryOperator::QueryOperator(const QString &op) : m_op(fixOperator(op, false)) {}
-
 QString QueryOperator::symbol() const { return m_op; }
-
 QString QueryOperator::symbol(const QueryValue &o2) const
 {
     if (o2.isNull())
@@ -142,14 +138,14 @@ QueryValue::QueryValue(const QString &expr, ValueType type)
     : data(new QueryValueData())
 {
     data->variant = expr;
-    data->type = ExpressionValue;
+    data->type = type;
 }
 
-QueryValue::QueryValue(const Query &query)
+QueryValue::QueryValue(const Query &query, ValueType type)
     : data(new QueryValueData())
 {
     data->query = query;
-    data->type = SubQueryValue;
+    data->type = type;
 }
 
 QueryValue::QueryValue(const QueryValue &) = default;
@@ -193,3 +189,126 @@ QueryValue::ValueType QueryValue::type() const
 }
 
 } // namespace QEloquent
+
+using QEloquent::JoinType;
+using QEloquent::LogicalOperator;
+using QEloquent::QueryColumn;
+using QEloquent::QueryFilter;
+using QEloquent::QueryJoin;
+using QEloquent::QueryOperator;
+using QEloquent::QuerySort;
+using QEloquent::QueryValue;
+
+QDebug operator<<(QDebug debug, JoinType type)
+{
+    QDebugStateSaver saver(debug);
+    debug.nospace() << "JoinType::";
+    switch (type) {
+    case JoinType::InnerJoin: return debug << "InnerJoin";
+    case JoinType::LeftJoin:  return debug << "LeftJoin";
+    case JoinType::RightJoin: return debug << "RightJoin";
+    case JoinType::FullJoin:  return debug << "FullJoin";
+    case JoinType::CrossJoin: return debug << "CrossJoin";
+    }
+    return debug << static_cast<int>(type);
+}
+
+QDebug operator<<(QDebug debug, LogicalOperator op)
+{
+    QDebugStateSaver saver(debug);
+    debug.nospace() << "LogicalOperator::";
+    switch (op) {
+    case LogicalOperator::AND: return debug << "AND";
+    case LogicalOperator::OR:  return debug << "OR";
+    }
+    return debug << static_cast<int>(op);
+}
+
+QDebug operator<<(QDebug debug, const QueryColumn &col)
+{
+    QDebugStateSaver saver(debug);
+    debug.nospace() << "QueryColumn("
+                    << "schema=" << col.schema
+                    << ", table=" << col.table
+                    << ", name=" << col.name
+                    << ", alias=" << col.alias
+                    << ", raw=" << col.raw
+                    << ')';
+    return debug;
+}
+
+QDebug operator<<(QDebug debug, const QueryOperator &op)
+{
+    QDebugStateSaver saver(debug);
+    debug.nospace() << "QueryOperator(" << op.symbol() << ')';
+    return debug;
+}
+
+QDebug operator<<(QDebug debug, const QueryFilter &filter)
+{
+    QDebugStateSaver saver(debug);
+    debug.nospace() << "QueryFilter("
+                    << "logic=" << filter.logicOp
+                    << ", negated=" << filter.negated
+                    << ", column=" << filter.column
+                    << ", op=" << filter.op
+                    << ", value=" << filter.value
+                    << ')';
+    return debug;
+}
+
+QDebug operator<<(QDebug debug, const QueryJoin &join)
+{
+    QDebugStateSaver saver(debug);
+    debug.nospace() << "QueryJoin("
+                    << "type=" << join.type
+                    << ", table=" << join.table
+                    << ", on=" << join.on
+                    << ')';
+    return debug;
+}
+
+QDebug operator<<(QDebug debug, const QuerySort &sort)
+{
+    QDebugStateSaver saver(debug);
+    debug.nospace() << "QuerySort("
+                    << "column=" << sort.column
+                    << ", order=" << sort.order
+                    << ')';
+    return debug;
+}
+
+QDebug operator<<(QDebug debug, const QueryValue &value)
+{
+    QDebugStateSaver saver(debug);
+    debug.nospace() << "QueryValue(";
+
+    if (value.isNull()) {
+        return debug << "null)";
+    }
+
+    switch (value.type()) {
+    case QueryValue::ColumnValue:
+        debug << "column=" << value.column();
+        break;
+    case QueryValue::VariantValue:
+        debug << "value=" << value.value();
+        break;
+    case QueryValue::ExpressionValue:
+        debug << "expr=" << value.expression();
+        break;
+    case QueryValue::WhereValue:
+        debug << "whereQuery=" << QEloquent::QueryView(value.query());
+        break;
+    case QueryValue::HavingValue:
+        debug << "havingQuery=" << QEloquent::QueryView(value.query());
+        break;
+    case QueryValue::UnknownValue:
+    default:
+        debug << "unknown";
+        break;
+    }
+
+    debug << ')';
+    return debug;
+}

@@ -4,6 +4,8 @@
 #include <QEloquent/query.h>
 #include <QEloquent/queryable.h>
 #include <QEloquent/querygenerator.h>
+#include <QEloquent/queryview.h>
+#include <QEloquent/statement.h>
 
 #include <type_traits>
 
@@ -12,6 +14,7 @@ using QEloquent::DataMap;
 using QEloquent::Query;
 using QEloquent::QueryCallback;
 using QEloquent::Queryable;
+using QEloquent::QueryView;
 
 namespace {
 
@@ -68,14 +71,16 @@ TEST_F(QueryProxyTest, TableRawSqlAndJoins) {
     Query rawQ;
     Proxy rawP(rawQ);
     rawP.raw("SELECT 1");
-    ASSERT_TRUE(rawQ.hasRawSql());
-    ASSERT_EQ(rawQ.rawSql(), "SELECT 1");
+    const QueryView rawView(rawQ);
+    ASSERT_TRUE(rawView.hasRawSql());
+    ASSERT_EQ(rawView.rawSql(), "SELECT 1");
 
     Query sqlQ;
     Proxy sqlP(sqlQ);
-    sqlP.sql("SELECT 2");
-    ASSERT_TRUE(sqlQ.hasRawSql());
-    ASSERT_EQ(sqlQ.rawSql(), "SELECT 2");
+    sqlP.raw("SELECT 2");
+    const QueryView sqlView(sqlQ);
+    ASSERT_TRUE(sqlView.hasRawSql());
+    ASSERT_EQ(sqlView.rawSql(), "SELECT 2");
 }
 
 TEST_F(QueryProxyTest, WhereOverloadsAndCombinators) {
@@ -92,7 +97,7 @@ TEST_F(QueryProxyTest, WhereOverloadsAndCombinators) {
         .whereBetween("rating", 3, 5)
         .whereRaw("\"deleted_at\" IS NULL");
 
-    const QString sql = Generator::selectStatement(q);
+    const QString sql = Generator::selectStatement(q).fullQuery();
     ASSERT_NE(sql.indexOf("\"status\" = 'active'"), -1);
     ASSERT_NE(sql.indexOf("\"price\" >= 10"), -1);
     ASSERT_NE(sql.indexOf("\"cost\" = \"price\""), -1);
@@ -107,11 +112,11 @@ TEST_F(QueryProxyTest, WhereOverloadsAndCombinators) {
     Proxy mapP(mapQ);
     DataMap emptyMap;
     mapP.where(emptyMap);
-    ASSERT_EQ(Generator::selectStatement(mapQ), "SELECT * FROM \"Users\"");
+    ASSERT_EQ(Generator::selectStatement(mapQ).fullQuery(), "SELECT * FROM \"Users\"");
 
     DataMap filters = { { "role", "admin" }, { "active", 1 } };
     mapP.where(filters);
-    ASSERT_EQ(Generator::selectStatement(mapQ),
+    ASSERT_EQ(Generator::selectStatement(mapQ).fullQuery(),
               "SELECT * FROM \"Users\" WHERE \"role\" = 'admin' AND \"active\" = 1");
 }
 
@@ -130,7 +135,7 @@ TEST_F(QueryProxyTest, WhereGroupsAnyAllNoneAndNot) {
     p.whereAll({ "verified", "active" }, "=", 1);
     p.whereNone({ "deleted", "archived" }, "=", 1);
 
-    const QString sql = Generator::selectStatement(q);
+    const QString sql = Generator::selectStatement(q).fullQuery();
     ASSERT_NE(sql.indexOf("(\"a\" = 1 OR \"b\" = 2)"), -1);
     ASSERT_NE(sql.indexOf("NOT (\"banned\" = 1)"), -1);
     ASSERT_NE(sql.indexOf("(\"email\" LIKE '%@example.com' OR \"username\" LIKE '%@example.com')"), -1);
@@ -164,7 +169,7 @@ TEST_F(QueryProxyTest, AndWhereAndOrWhereMirrors) {
         .orWhereNone({ "n1", "n2" }, "=", "v")
         .orWhereNot([](Query &sub) { sub.where("blocked", 1); });
 
-    const QString sql = Generator::selectStatement(q);
+    const QString sql = Generator::selectStatement(q).fullQuery();
     ASSERT_NE(sql.indexOf("OR \"flag\" = 1"), -1);
     ASSERT_NE(sql.indexOf("OR \"tier\" IN ('gold', 'platinum')"), -1);
     ASSERT_NE(sql.indexOf("OR NOT (\"blocked\" = 1)"), -1);
@@ -189,7 +194,7 @@ TEST_F(QueryProxyTest, GroupByAndHavingVariants) {
         .andHavingNot([](Query &sub) { sub.having("flagged", 1); })
         .orHavingNot([](Query &sub) { sub.having("chargeback", 1); });
 
-    const QString sql = Generator::selectStatement(q);
+    const QString sql = Generator::selectStatement(q).fullQuery();
     ASSERT_NE(sql.indexOf("GROUP BY \"user_id\""), -1);
     ASSERT_NE(sql.indexOf("HAVING "), -1);
     ASSERT_NE(sql.indexOf("OR "), -1);
@@ -223,9 +228,9 @@ TEST_F(QueryProxyTest, OrderingLimitOffsetWithTapAndWhen) {
         });
 
     ASSERT_EQ(tapped, 1);
-    ASSERT_EQ(q.relations(), (QStringList{ "author", "tags", "comments" }));
+    ASSERT_EQ(QueryView(q).relations(), (QStringList{ "author", "tags", "comments" }));
 
-    const QString sql = Generator::selectStatement(q);
+    const QString sql = Generator::selectStatement(q).fullQuery();
     ASSERT_NE(sql.indexOf("LIMIT 10"), -1);
     ASSERT_NE(sql.indexOf("OFFSET 50"), -1);
     ASSERT_NE(sql.indexOf("\"status\" = 'published'"), -1);

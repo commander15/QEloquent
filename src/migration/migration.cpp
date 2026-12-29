@@ -326,11 +326,11 @@ Migration *Migration::fromScriptContents(const QString &name, const QByteArray &
 Migration *Migration::fromScriptContents(const QString &name, const QByteArray &upScript, const QByteArray &downScript, const QString &connectionName)
 {
     const Callback up = [upScript] {
-        QStringList statements = QueryGenerator::statementsFromScriptContent(upScript);
+        QList<Statement> statements = QueryGenerator::statementsFromScriptContent(upScript);
         Schema::exec(statements);
     };
     const Callback down = [downScript] {
-        QStringList statements = QueryGenerator::statementsFromScriptContent(downScript);
+        QList<Statement> statements = QueryGenerator::statementsFromScriptContent(downScript);
         Schema::exec(statements);
     };
     return create(name, up, down, connectionName);

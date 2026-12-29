@@ -39,6 +39,12 @@ public:
     */
     Query query() const { return const_cast<Queryable<T> *>(this)->internalQuery(); }
 
+    operator Query() const { return const_cast<Queryable<T> *>(this)->internalQuery(); }
+
+    T &select(const QString &column) { internalQuery().select(QStringList() << column); return self(); }
+    T &select(const QStringList &columns) { internalQuery().select(columns); return self(); }
+    T &selectRaw(const QString &raw) { internalQuery().selectRaw(raw); return self(); }
+
     /*!
         @brief Sets the target table name for the query.
         @param tableName The table name to query.
@@ -52,13 +58,6 @@ public:
         @return A reference to the derived query builder @c T for chaining.
     */
     T &raw(const QString &statement) { internalQuery().raw(statement); return self(); }
-
-    /*!
-        @brief Sets an explicit SQL statement on the underlying query.
-        @param statement The SQL statement to assign.
-        @return A reference to the derived query builder @c T for chaining.
-    */
-    T &sql(const QString &statement) { internalQuery().sql(statement); return self(); }
 
     /*!
         @brief Adds an @c INNER @c JOIN clause directly via @c Query::join().

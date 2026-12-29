@@ -9,9 +9,6 @@
 
 #include <QEloquent/connection.h>
 #include <QEloquent/driver.h>
-#ifdef QELOQUENT_MIGRATIONS_SUPPORT
-#   include <QEloquent/schemagrammar.h>
-#endif
 
 #include <QFile>
 
@@ -108,7 +105,7 @@ QList<Statement> QueryGenerator::alterTableStatements(const TableBlueprint &blue
 QString QueryGenerator::escapeColumnName(const QString &name, const Connection &connection)
 {
     Grammar *grammar = connection.grammar();
-    return (grammar == nullptr ? name : grammar->escapeIdentifier(name, Grammar::ColumnName));
+    return (grammar == nullptr ? name : grammar->escapeQualifiedIdentifier(name, Grammar::ColumnName));
 }
 
 /*!
@@ -119,7 +116,7 @@ QString QueryGenerator::escapeColumnName(const QString &name, const Connection &
 QString QueryGenerator::escapeTableName(const QString &name, const Connection &connection)
 {
     Grammar *grammar = connection.grammar();
-    return (grammar == nullptr ? name : grammar->escapeIdentifier(name, Grammar::TableName));
+    return (grammar == nullptr ? name : grammar->escapeQualifiedIdentifier(name, Grammar::TableName));
 }
 
 /*!
@@ -153,13 +150,13 @@ QString QueryGenerator::formatValue(const QVariant &value, const QMetaType &type
 
     Returns an empty @c QStringList if the file cannot be opened for reading.
 */
-QStringList QueryGenerator::statementsFromScriptFile(const QString &fileName)
+QList<Statement> QueryGenerator::statementsFromScriptFile(const QString &fileName)
 {
     QFile file(fileName);
     if (file.open(QIODevice::ReadOnly | QIODevice::Text))
         return statementsFromScriptContent(file.readAll());
     else
-        return QStringList();
+        return QList<Statement>();
 }
 
 /*!
@@ -167,12 +164,12 @@ QStringList QueryGenerator::statementsFromScriptFile(const QString &fileName)
 
     Returns an empty @c QStringList if @p device is not readable.
 */
-QStringList QueryGenerator::statementsFromScriptDevice(QIODevice *device)
+QList<Statement> QueryGenerator::statementsFromScriptDevice(QIODevice *device)
 {
     if (device->isReadable())
         return statementsFromScriptContent(device->readAll());
     else
-        return QStringList();
+        return QList<Statement>();
 }
 
 /*!
@@ -183,9 +180,9 @@ QStringList QueryGenerator::statementsFromScriptDevice(QIODevice *device)
     current delimiter, and returns any trailing non-empty statement if no
     statements were delimited.
 */
-QStringList QueryGenerator::statementsFromScriptContent(const QByteArray &content)
+QList<Statement> QueryGenerator::statementsFromScriptContent(const QByteArray &content)
 {
-    QStringList statements;
+    QList<Statement> statements;
     QStringList input = QString::fromUtf8(content.trimmed()).split('\n');
 
     QString statement;

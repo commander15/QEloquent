@@ -134,6 +134,11 @@ QSqlError Error::sqlError() const
     return data->sqlError;
 }
 
+bool Error::isValid() const
+{
+    return data->type != NoError;
+}
+
 /*!
  * \brief Returns the error type.
  */
@@ -148,8 +153,11 @@ Error::ErrorType Error::type() const
 Error Error::fromSqlQuery(const QSqlQuery &query)
 {
     const QSqlError sqlError = query.lastError();
-    if (sqlError.type() != QSqlError::NoError)
-        return fromSqlError("SQL: " + query.executedQuery(), sqlError);
+    if (sqlError.type() != QSqlError::NoError) {
+        auto q = query.executedQuery();
+        if (q.isEmpty()) q = query.lastQuery();
+        return fromSqlError("SQL: " + q, sqlError);
+    }
 
     if (query.isSelect() && query.size() < 1)
         return Error(NotFoundError);

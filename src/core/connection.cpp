@@ -11,6 +11,7 @@
 #include <QSqlDatabase>
 #include <QSqlQuery>
 #include <QSqlError>
+#include <QSqlRecord>
 #include <QUrl>
 #include <QUrlQuery>
 
@@ -19,6 +20,8 @@ namespace QEloquent {
 class ConnectionData : public QSharedData
 {
 public:
+    ~ConnectionData() { if (driver != nullptr) delete driver; }
+
     QString connectionName;
     Driver *driver = nullptr;
 
@@ -82,11 +85,7 @@ Connection &Connection::operator=(Connection &&rhs)
 /*!
  * @brief Destructor.
  */
-Connection::~Connection()
-{
-    if (data->ref <= 1 && data->driver != nullptr)
-        delete data->driver;
-}
+Connection::~Connection() = default;
 
 /*!
  * @brief Returns the name of the connection.
@@ -229,6 +228,16 @@ Result<QDateTime, Error> Connection::now(TimePrecision precision) const
     return *result;
 }
 
+QStringList Connection::tables() const
+{
+    return data->driver->tables();
+}
+
+QSqlRecord Connection::record(const QString &tableName) const
+{
+    return data->driver->record(tableName);
+}
+
 /*!
  * @brief Executes a raw SQL query on this connection.
  */
@@ -250,18 +259,18 @@ Result<QSqlQuery, Error> Connection::exec(const Statement &statement, bool cache
     QSqlQuery q = data->driver->newQuery();
     q.setForwardOnly(!cache);
 
-    if (statement.bindings().isEmpty()) {
-        if (q.exec(statement.query()))
+    if (statement.fullBinding().isEmpty()) {
+        if (q.exec(statement.fullQuery()))
             return q;
         else
             return failWith(Error::fromSqlQuery(q));
     }
 
-    if (!q.prepare(statement.query()))
+    if (!q.prepare(statement.fullQuery()))
         return failWith(Error::fromSqlQuery(q));
 
-    for (int i(0); i < statement.bindings().size(); ++i)
-        q.bindValue(i, statement.bindings().at(i));
+    for (int i(0); i < statement.fullBinding().size(); ++i)
+        q.bindValue(i, statement.fullBinding().at(i));
 
     if (!q.exec())
         return failWith(Error::fromSqlQuery(q));
@@ -429,8 +438,10 @@ Connection Connection::addConnection(const QString &name, const QString &type, c
 
 Connection Connection::addConnection(const QString &name, Driver *driver)
 {
-    if (!driver)
+    if (driver == nullptr)
         return Connection();
+
+    driver->init(name);
 
     ConnectionData *data = new ConnectionData();
     data->connectionName = name;

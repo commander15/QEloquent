@@ -4,7 +4,7 @@
 #include <QEloquent/tabledata.h>
 #include <QEloquent/connection.h>
 #include <QEloquent/driver.h>
-#include <QEloquent/schemagrammar.h>
+#include <QEloquent/grammar.h>
 
 #include <QSqlField>
 
@@ -473,7 +473,7 @@ TableBlueprint TableBlueprint::create(const QString &table, bool create, const Q
  */
 ColumnDefinition TableBlueprint::idTyped(const QString &name)
 {
-    const SchemaGrammar *grammar = data->driver->schemaGrammar();
+    const Grammar *grammar = data->driver->grammar();
     const QPair<ColumnData::ColumnType, ColumnData::NumberSign> type = grammar->primaryKeyType();
     auto d = data->fieldData(name, type.first);
     d->numberSign = type.second;

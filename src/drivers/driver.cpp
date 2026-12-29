@@ -1,7 +1,8 @@
 #include "driver.h"
-#include "driver_p.h"
 
 #include <QSqlQuery>
+#include <QSqlIndex>
+#include <QSqlRecord>
 #include <QSqlError>
 #include <QDateTime>
 
@@ -89,6 +90,45 @@ bool BasicDriver::rollbackTransaction()
 QSqlQuery BasicDriver::newQuery() const
 {
     return QSqlQuery(database());
+}
+
+QStringList BasicDriver::tables(TableTypes types) const
+{
+    QSqlDatabase db = database();
+
+    if (types == AllTables)
+        return db.tables(QSql::AllTables);
+
+    QStringList tables;
+
+    auto append = [&tables, &types, &db](TableType type, QSql::TableType qtType) {
+        if (!types.testFlag(type))
+            return;
+
+        QStringList tbls = db.tables(qtType);
+        tables.append(tbls);
+    };
+
+    append(Tables, QSql::Tables);
+    append(Views, QSql::Views);
+    append(SystemTables, QSql::SystemTables);
+
+    return tables;
+}
+
+QSqlIndex BasicDriver::index(const QString &table, IndexType type) const
+{
+    switch (type) {
+    case Driver::PrimaryIndex:
+        return database().primaryIndex(table);
+    }
+
+    return QSqlIndex();
+}
+
+QSqlRecord BasicDriver::record(const QString &table) const
+{
+    return database().record(table);
 }
 
 QSqlError BasicDriver::lastError() const

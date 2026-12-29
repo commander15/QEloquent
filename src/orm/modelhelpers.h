@@ -14,35 +14,40 @@
 
 #define QELOQUENT_MODEL_HELPERS(...) __QELOQUENT_MODEL_HELPERS_GET_MACRO(__VA_ARGS__, QELOQUENT_MODEL_HELPERS_X, QELOQUENT_MODEL_HELPERS_A)(__VA_ARGS__)
 #define QELOQUENT_MODEL_HELPERS_A(Class) QELOQUENT_MODEL_HELPERS_X(Class, QEloquent::ModelMaker<Class>)
-#define QELOQUENT_MODEL_HELPERS_X(Class, ...) \
+#define QELOQUENT_MODEL_HELPERS_X(Class, Maker) \
 public: \
-    static Class make(const QJsonObject &object = QJsonObject()) \
-    { return ::QEloquent::ModelHelpers<Class, ##__VA_ARGS__>::make(object); } \
+    static Class make(const QJsonObject &object = {}) \
+    { return ::QEloquent::ModelHelpers<Class, Maker>::make(object); } \
     static ::QEloquent::Collection<Class> make(const QList<QJsonObject> &objects) \
-    { return ::QEloquent::ModelHelpers<Class, ##__VA_ARGS__>::make(objects); } \
+    { return ::QEloquent::ModelHelpers<Class, Maker>::make(objects); } \
     static ::QEloquent::Result<Class, ::QEloquent::Error> create(const QJsonObject &object) \
-    { return ::QEloquent::ModelHelpers<Class, ##__VA_ARGS__>::create(object); } \
+    { return ::QEloquent::ModelHelpers<Class, Maker>::create(object); } \
     static ::QEloquent::Result<::QEloquent::Collection<Class>, ::QEloquent::Error> create(const QList<QJsonObject> &objects) \
-    { return ::QEloquent::ModelHelpers<Class, ##__VA_ARGS__>::create(objects); } \
+    { return ::QEloquent::ModelHelpers<Class, Maker>::create(objects); } \
     static ::QEloquent::Result<Class, ::QEloquent::Error> find(const QVariant &primary) \
-    { return ::QEloquent::ModelHelpers<Class, ##__VA_ARGS__>::find(primary); } \
+    { return ::QEloquent::ModelHelpers<Class, Maker>::find(primary); } \
     static ::QEloquent::Result<int, ::QEloquent::Error> count() \
-    { return ::QEloquent::ModelHelpers<Class, ##__VA_ARGS__>::count(); } \
+    { return ::QEloquent::ModelHelpers<Class, Maker>::count(); } \
     static ::QEloquent::Result<::QEloquent::Collection<Class>, ::QEloquent::Error> all() \
-    { return ::QEloquent::ModelHelpers<Class, ##__VA_ARGS__>::all(); } \
-    static ::QEloquent::QueryBuilder<Class, ##__VA_ARGS__> where(const QString &field, const QVariant &value) \
-    { return ::QEloquent::ModelHelpers<Class, ##__VA_ARGS__>::where(field, value); } \
-    static ::QEloquent::QueryBuilder<Class, ##__VA_ARGS__> where(const QString &field, const QString &op, const QVariant &value) \
-    { return ::QEloquent::ModelHelpers<Class, ##__VA_ARGS__>::where(field, op, value); } \
-    static ::QEloquent::QueryBuilder<Class, ##__VA_ARGS__> whereRaw(const QString &expression) \
-    { return ::QEloquent::ModelHelpers<Class, ##__VA_ARGS__>::whereRaw(expression); } \
-    static ::QEloquent::QueryBuilder<Class, ##__VA_ARGS__> with(const QString &relation) \
-    { return ::QEloquent::ModelHelpers<Class, ##__VA_ARGS__>::with(relation); } \
-    static ::QEloquent::QueryBuilder<Class, ##__VA_ARGS__> with(const QStringList &relations) \
-    { return ::QEloquent::ModelHelpers<Class, ##__VA_ARGS__>::with(relations); } \
-    static ::QEloquent::QueryBuilder<Class, ##__VA_ARGS__> query() \
-    { return ::QEloquent::ModelHelpers<Class, ##__VA_ARGS__>::query(); } \
-private:
+    { return ::QEloquent::ModelHelpers<Class, Maker>::all(); } \
+    static ::QEloquent::QueryBuilder<Class, Maker> select(const QString &column) \
+    { return ::QEloquent::ModelHelpers<Class, Maker>::select(QStringList{column}); } \
+    static ::QEloquent::QueryBuilder<Class, Maker> select(const QStringList &columns) \
+    { return ::QEloquent::ModelHelpers<Class, Maker>::select(columns); } \
+    static ::QEloquent::QueryBuilder<Class, Maker> selectRaw(const QString &raw) \
+    { return ::QEloquent::ModelHelpers<Class, Maker>::selectRaw(raw); } \
+    static ::QEloquent::QueryBuilder<Class, Maker> where(const QString &field, const QVariant &value) \
+    { return ::QEloquent::ModelHelpers<Class, Maker>::where(field, value); } \
+    static ::QEloquent::QueryBuilder<Class, Maker> where(const QString &field, const QString &op, const QVariant &value) \
+    { return ::QEloquent::ModelHelpers<Class, Maker>::where(field, op, value); } \
+    static ::QEloquent::QueryBuilder<Class, Maker> whereRaw(const QString &expression) \
+    { return ::QEloquent::ModelHelpers<Class, Maker>::whereRaw(expression); } \
+    static ::QEloquent::QueryBuilder<Class, Maker> with(const QString &relation) \
+    { return ::QEloquent::ModelHelpers<Class, Maker>::with(relation); } \
+    static ::QEloquent::QueryBuilder<Class, Maker> with(const QStringList &relations) \
+    { return ::QEloquent::ModelHelpers<Class, Maker>::with(relations); } \
+    static ::QEloquent::QueryBuilder<Class, Maker> query() \
+    { return ::QEloquent::ModelHelpers<Class, Maker>::query(); }
 
 namespace QEloquent {
 
@@ -79,6 +84,13 @@ public:
 
     /** @brief Counts the total number of records matching the model's table criteria. */
     static Result<int, Error> count() { return query().count(); }
+
+    /** @brief Starts a query selecting a single column. */
+    static QueryBuilder<Model, Maker> select(const QString &column) { return query().select(QStringList{column}); }
+    /** @brief Starts a query selecting multiple columns. */
+    static QueryBuilder<Model, Maker> select(const QStringList &columns) { return query().select(columns); }
+    /** @brief Starts a query using a raw SELECT projection. */
+    static QueryBuilder<Model, Maker> selectRaw(const QString &raw) { return query().selectRaw(raw); }
 
     /** \brief Adds a basic where clause to the query with an implicit equality operator. */
     static QueryBuilder<Model, Maker> where(const QString &field, const QVariant &value) { return query().where(field, value); }

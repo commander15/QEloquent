@@ -4,7 +4,7 @@
 #include "model_a.h"
 
 #include <QEloquent/datamap.h>
-#include <QEloquent/query.h>
+#include <QEloquent/queryview.h>
 #include <QEloquent/error.h>
 #include <QEloquent/metaobject.h>
 #include <QEloquent/queryrunner.h>
@@ -26,7 +26,7 @@ public:
     DataMap dynamicProperties;
     QMap<QString, RelationDataPointer> relationData;
 
-    Query lastQuery;
+    QueryView lastQuery;
     Error lastError;
 
     virtual ModelPrivate *clone() const override

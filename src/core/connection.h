@@ -8,6 +8,7 @@
 
 class QDateTime;
 class QSqlQuery;
+class QSqlRecord;
 class QUrl;
 
 namespace QEloquent {
@@ -56,6 +57,9 @@ public:
     bool rollbackTransaction();
 
     Result<QDateTime, Error> now(TimePrecision precision = TimePrecision::DefaultPrecision) const;
+
+    QStringList tables() const;
+    QSqlRecord record(const QString &tableName) const;
 
     Result<QSqlQuery, Error> exec(const QString &query, bool cache = false) const;
     Result<QSqlQuery, Error> exec(const Statement &statement, bool cache = false) const;

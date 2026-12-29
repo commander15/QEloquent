@@ -1,8 +1,31 @@
 #include "sqlitedriver_p.h"
 
+#include <QSqlQuery>
+#include <QDateTime>
+#include <QTimeZone>
+
 namespace QEloquent {
 
-#ifdef QELOQUENT_MIGRATIONS_SUPPORT
+QEloquent::Result<QDateTime, Error> SQLiteDriver::now() const
+{
+    QSqlQuery q = newQuery();
+    if (!q.exec(QStringLiteral("SELECT CURRENT_TIMESTAMP")) || !q.next())
+        return failWith(Error::fromSqlQuery(q));
+
+    const QString str = q.value(0).toString().trimmed();
+    QDateTime dt = QDateTime::fromString(str, Qt::ISODate);
+
+    if (!dt.isValid()) {
+        // Fallback if a custom pragma/driver formats with fractional seconds or 'T'
+        dt = QDateTime::fromString(str, QStringLiteral("yyyy-MM-dd HH:mm:ss.zzz"));
+    }
+
+    if (!dt.isValid()) {
+        return failWith(Error{Error::UnknownError, QStringLiteral("Invalid CURRENT_TIMESTAMP: %1").arg(str)});
+    }
+
+    return QDateTime(dt.date(), dt.time(), QTimeZone::utc());
+}
 
 SQLiteGrammar::SQLiteGrammar(const QSqlDriver *driver)
     : QtGrammar(driver)
@@ -19,6 +42,8 @@ bool SQLiteGrammar::hasFeature(GrammarFeature feature) const {
 
     return false;
 }
+
+#ifdef QELOQUENT_MIGRATIONS_SUPPORT
 
 QPair<Grammar::ColumnType, Grammar::NumberSign> SQLiteGrammar::primaryKeyType() const
 {

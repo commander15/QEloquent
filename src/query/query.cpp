@@ -22,57 +22,6 @@ namespace QEloquent {
  */
 
 /*!
-    \enum Query::ClauseFlag
-    \brief Bitmask flags identifying SQL clauses supported by a query.
-
-    Use these flags to specify which trailing clauses are included when
-    formatting or validating a SQL query.
-
-    \var Query::None
-    No clauses selected.
-
-    \var Query::JoinClause
-    `JOIN` clause.
-
-    \var Query::WhereClause
-    `WHERE` clause.
-
-    \var Query::GroupByClause
-    `GROUP BY` clause.
-
-    \var Query::HavingClause
-    `HAVING` clause.
-
-    \var Query::OrderByClause
-    `ORDER BY` clause.
-
-    \var Query::LimitClause
-    `LIMIT` clause.
-
-    \var Query::OffsetClause
-    `OFFSET` clause.
-
-    \var Query::SelectClauses
-    Clause mask for `SELECT` statements.
-
-    \var Query::InsertClauses
-    Clause mask for `INSERT` statements.
-
-    \var Query::UpdateClauses
-    Clause mask for `UPDATE` statements.
-
-    \var Query::DeleteClauses
-    Clause mask for `DELETE` statements.
-*/
-
-/*!
-    \typedef Query::Clauses
-    \brief Combination of ClauseFlag values.
-
-    \sa ClauseFlag
-*/
-
-/*!
  * \brief Constructs an empty query.
  */
 Query::Query()
@@ -128,6 +77,42 @@ Query::~Query()
 {
 }
 
+Query &Query::select(const QString &column)
+{
+    return select(QStringList() << column);
+}
+
+Query &Query::select(const QStringList &columns)
+{
+    data->columnNames.clear();
+    for (const QString &col : columns) {
+        QueryColumn column;
+        column.name = col;
+        data->columnNames.append(column);
+    }
+
+    return *this;
+}
+
+Query &Query::select(const QList<QPair<QString, QString> > &columns)
+{
+    data->columnNames.clear();
+    for (const QPair<QString, QString> &col : columns) {
+        QueryColumn column;
+        column.name = col.first;
+        column.alias = col.second;
+        data->columnNames.append(column);
+    }
+
+    return *this;
+}
+
+Query &Query::selectRaw(const QString &raw)
+{
+    data->columnNames = { QueryColumn{.raw = raw} };
+    return *this;
+}
+
 /*!
  * \brief Configures the table name for the query.
  */
@@ -137,13 +122,7 @@ Query &Query::table(const QString &tableName)
     return *this;
 }
 
-Query &Query::raw(const QString &statement)
-{
-    data->rawSqlStatement = statement;
-    return *this;
-}
-
-Query &Query::sql(const QString &statement)
+Query &Query::raw(const Statement &statement)
 {
     data->rawSqlStatement = statement;
     return *this;
@@ -250,15 +229,16 @@ Query &Query::constructFilterColumn(const QLatin1StringView &type, const Filteri
     f.op = op;
     f.value = QueryValue(column2, QueryValue::ColumnValue);
 
-    if (type == andKeyword)
+    if (options.link == andKeyword)
         f.logicOp = LogicalOperator::AND;
-    else if (type == orKeyword)
+    else if (options.link == orKeyword)
         f.logicOp = LogicalOperator::OR;
     else
         f.logicOp = LogicalOperator::AND;
     f.negated = options.negate;
 
-    return appendFilter(type, f);
+    data->appendFilter(type, f);
+    return *this;
 }
 
 Query &Query::constructFilterValue(const QLatin1StringView &type, const FilteringOptions &options,
@@ -269,15 +249,16 @@ Query &Query::constructFilterValue(const QLatin1StringView &type, const Filterin
     f.op = op;
     f.value = QueryValue(value);
 
-    if (type == andKeyword)
+    if (options.link == andKeyword)
         f.logicOp = LogicalOperator::AND;
-    else if (type == orKeyword)
+    else if (options.link == orKeyword)
         f.logicOp = LogicalOperator::OR;
     else
         f.logicOp = LogicalOperator::AND;
     f.negated = options.negate;
 
-    return appendFilter(type, f);
+    data->appendFilter(type, f);
+    return *this;
 }
 
 Query &Query::constructFilterCallback(const QLatin1StringView &type, const FilteringOptions &options,
@@ -288,25 +269,30 @@ Query &Query::constructFilterCallback(const QLatin1StringView &type, const Filte
         .connection(data->connectionName);
     callback(subQuery);
 
+    QueryValue::ValueType valType = QueryValue::UnknownValue;
     QList<QueryFilter> *filters = nullptr;
-    if (type == whereKeyword)
+    if (type == whereKeyword) {
+        valType = QueryValue::WhereValue;
         filters = &data->wheres;
-    else if (type == havingKeyword)
+    } else if (type == havingKeyword) {
+        valType = QueryValue::HavingValue;
         filters = &data->havings;
+    }
 
     if (filters == nullptr || filters->isEmpty())
         return *this;
 
     QueryFilter f;
-    f.value = QueryValue(subQuery);
-    if (type == andKeyword)
+    f.value = QueryValue(subQuery, valType);
+    if (options.link == andKeyword)
         f.logicOp = LogicalOperator::AND;
-    else if (type == orKeyword)
+    else if (options.link == orKeyword)
         f.logicOp = LogicalOperator::OR;
     else
         f.logicOp = LogicalOperator::AND;
     f.negated = options.negate;
-    return appendFilter(type, f);
+    data->appendFilter(type, f);
+    return *this;
 }
 
 Query &Query::constructFilterRaw(const QLatin1StringView &type, const FilteringOptions &options,
@@ -314,28 +300,15 @@ Query &Query::constructFilterRaw(const QLatin1StringView &type, const FilteringO
 {
     QueryFilter f;
     f.value = QueryValue(expression, QueryValue::ExpressionValue);
-    if (type == andKeyword)
+    if (options.link == andKeyword)
         f.logicOp = LogicalOperator::AND;
-    else if (type == orKeyword)
+    else if (options.link == orKeyword)
         f.logicOp = LogicalOperator::OR;
     else
         f.logicOp = LogicalOperator::AND;
     f.negated = options.negate;
-    return appendFilter(type, f);
-}
-
-Query &Query::appendFilter(const QLatin1StringView &type, const QueryFilter &filter)
-{
-    if (type == whereKeyword) {
-        data->wheres.append(filter);
-        return *this;
-    }
-
-    if (type == havingKeyword) {
-        data->havings.append(filter);
-        return *this;
-    }
-
+    data->appendFilter(type, f);
     return *this;
 }
+
 } // namespace QEloquent

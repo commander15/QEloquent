@@ -2,11 +2,22 @@
 #define QELOQUENT_SQLITEDRIVER_P_H
 
 #include <QEloquent/private/driver_p.h>
-#ifdef QELOQUENT_MIGRATIONS_SUPPORT
-#   include <QEloquent/private/grammar_p.h>
-#endif
+#include <QEloquent/private/grammar_p.h>
 
 namespace QEloquent {
+
+class SQLiteDriver final : public DefaultDriver
+{
+public:
+    SQLiteDriver() : DefaultDriver({.type = qtDrivers.constFirst()}) {}
+
+    QEloquent::Result<QDateTime, Error> now() const override;
+
+    Grammar *makeGrammar(QSqlDriver *driver) const override;
+
+    static inline const QString driverType = "sqlite";
+    static inline const QStringList qtDrivers = { "QSQLITE" };
+};
 
 class SQLiteGrammar final : public QtGrammar
 {
@@ -23,22 +34,10 @@ public:
     ColumnData::Constraints inlineConstraints() const override;
     ColumnData::Constraints namedConstraints() const override;
 #endif
-
 };
 
-class SQLiteDriver final : public DefaultDriver
-{
-public:
-    SQLiteDriver()
-        : DefaultDriver({.type = qtDrivers.constFirst()})
-    {}
-
-    Grammar *makeGrammar(QSqlDriver *driver) const override
-    { return new SQLiteGrammar(driver); }
-
-    static inline const QString driverType = "sqlite";
-    static inline const QStringList qtDrivers = { "QSQLITE" };
-};
+inline Grammar *SQLiteDriver::makeGrammar(QSqlDriver *driver) const
+{ return new SQLiteGrammar(driver); }
 
 } // namespace QEloquent
 

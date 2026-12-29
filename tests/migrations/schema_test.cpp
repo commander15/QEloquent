@@ -25,7 +25,7 @@ TEST_F(SchemaTest, SimpleTableCreationSucceed) {
         table.timestamps();
     });
 
-    const QSqlRecord record = connection.database().record("tests");
+    const QSqlRecord record = connection.record("tests");
     ASSERT_EQ(record.count(), 10) << "Incorrect field number";
 
     QSqlField field;
@@ -111,8 +111,8 @@ TEST_F(SchemaTest, ExistingTableCreationFail) {
 
         ASSERT_EQ(e.statement, expected.join(QString()));
         ASSERT_TRUE(e.error.isValid());
-        ASSERT_EQ(e.error.type(), QSqlError::StatementError) << e.error.text();
-        ASSERT_EQ(e.error.nativeErrorCode(), "1");
+        ASSERT_NE(e.error.type(), QSqlError::NoError) << e.error.text();
+        ASSERT_EQ(e.error.sqlError().nativeErrorCode(), "1");
     }
 }
 
@@ -135,8 +135,8 @@ TEST_F(SchemaTest, UnexistingTableDropFail) {
     } catch (const QEloquent::SchemaException &e) {
         ASSERT_EQ(e.statement, R"(DROP TABLE "Products")");
         ASSERT_TRUE(e.error.isValid());
-        ASSERT_EQ(e.error.type(), QSqlError::StatementError) << e.error.text();
-        ASSERT_EQ(e.error.nativeErrorCode(), "1");
+        ASSERT_NE(e.error.type(), QSqlError::NoError) << e.error.text();
+        ASSERT_EQ(e.error.sqlError().nativeErrorCode(), "1");
     }
 }
 

@@ -16,11 +16,11 @@ Statement Grammar::selectStatement(QueryView query) const
     QStringList cols;
     const QList<QueryColumn> columns = query.columns();
     std::transform(columns.begin(), columns.end(), std::back_inserter(cols), [this](const QueryColumn &column) {
-        return columnName(column, true);
+        return escapeColumnName(column, true);
     });
 
     Statement s;
-    s.setQuery(raw.arg(cols.join(", "), escapeIdentifier(query.tableName(), TableName)));
+    s.setQuery(raw.arg(cols.join(", "), escapeQualifiedIdentifier(query.tableName(), TableName)));
 
     for (const QueryJoin &join : query.joins())
         s.addClause(joinClause(join));
@@ -36,19 +36,19 @@ Statement Grammar::selectStatement(QueryView query) const
 
 Statement Grammar::insertStatement(const DataMap &map, QueryView query) const
 {
-    static const QString raw = QStringLiteral("INSERT INTO %3(%1) VALUES(%2)");
+    static const QString raw = QStringLiteral("INSERT INTO %3 (%1) VALUES (%2)");
 
     QStringList columns;
     QStringList values;
 
-    const DataMap filtered = filterMap(map, query.columns());
+    const DataMap filtered = (query.hasColumns() ? filterMap(map, query.columns()) : map);
     for (const auto &entry : filtered) {
-        columns.append(columnName(QueryColumn::parse(entry.first), false));
+        columns.append(escapeQualifiedIdentifier(entry.first, ColumnName));
         values.append(formatValue(QueryValue(entry.second)));
     }
 
     Statement s;
-    s.setQuery(raw.arg(columns.join(", "), values.join(", "), escapeIdentifier(query.tableName(), TableName)));
+    s.setQuery(raw.arg(columns.join(", "), values.join(", "), escapeQualifiedIdentifier(query.tableName(), TableName)));
     return s;
 }
 
@@ -58,15 +58,15 @@ Statement Grammar::updateStatement(const DataMap &map, QueryView query) const
 
     QStringList sets;
 
-    const DataMap filtered = filterMap(map, query.columns());
+    const DataMap filtered = (query.hasColumns() ? filterMap(map, query.columns()) : map);
     for (const auto &entry : filtered) {
-        const QString col = columnName(QueryColumn::parse(entry.first));
+        const QString col = escapeQualifiedIdentifier(entry.first, ColumnName);
         const QString val = formatValue(QueryValue(entry.second));
         sets.append(col + " = " + val);
     }
 
     Statement s;
-    s.setQuery(raw.arg(sets.join(", "), escapeIdentifier(query.tableName(), TableName)));
+    s.setQuery(raw.arg(sets.join(", "), escapeQualifiedIdentifier(query.tableName(), TableName)));
     s.addClause(whereClause(query.where()));
     return s;
 }
@@ -76,19 +76,19 @@ Statement Grammar::deleteStatement(QueryView query) const
     static const QString raw = QStringLiteral("DELETE FROM %1");
 
     Statement s;
-    s.setQuery(raw.arg(escapeIdentifier(query.tableName(), TableName)));
+    s.setQuery(raw.arg(escapeQualifiedIdentifier(query.tableName(), TableName)));
     s.addClause(whereClause(query.where()));
     return s;
 }
 
 Clause Grammar::joinClause(const QueryJoin &join) const
 {
-    const QString escapedTable = escapeIdentifier(join.table, TableName);
+    const QString escapedTable = escapeQualifiedIdentifier(join.table, TableName);
 
     if (join.type == JoinType::CrossJoin)
-        return Clause(QStringLiteral("CROSS JOIN %1").arg(escapedTable));
+        return Clause(QStringLiteral("CROSS JOIN"), escapedTable);
 
-    static const QString joinBase = QStringLiteral("%3 JOIN %1 ON %2");
+    static const QString joinBase = QStringLiteral("%1 ON %2");
     static const QHash<JoinType, QString> types = {
         { JoinType::InnerJoin, "INNER" },
         { JoinType::LeftJoin, "LEFT" },
@@ -101,9 +101,9 @@ Clause Grammar::joinClause(const QueryJoin &join) const
     for (const QueryFilter &f : join.on) {
         static const QString filterBase = QStringLiteral("%2 %1 %3");
 
-        const QString filter = joinBase.arg(
+        const QString filter = filterBase.arg(
             f.op.symbol(f.value),
-            escapeIdentifier(f.column.fullName(), ColumnName),
+            escapeColumnName(f.column, false),
             escapeIdentifier(formatValue(f.value), ColumnName));
 
         if (first) {
@@ -114,7 +114,7 @@ Clause Grammar::joinClause(const QueryJoin &join) const
         }
     }
 
-    return Clause(joinBase.arg(escapedTable, filters.join(" "), types[join.type]));
+    return Clause(types[join.type] + " JOIN", joinBase.arg(escapedTable, filters.join(" ")));
 }
 
 Clause Grammar::whereClause(const QList<QueryFilter> &filters) const
@@ -131,7 +131,7 @@ Clause Grammar::groupByClause(const QStringList &columns) const
     for (QString &col : cols)
         col = escapeIdentifier(col, ColumnName);
 
-    return Clause("ORDER BY " + cols.join(", "));
+    return Clause("GROUP BY", cols.join(", "));
 }
 
 Clause Grammar::havingClause(const QList<QueryFilter> &filters) const
@@ -149,21 +149,21 @@ Clause Grammar::orderByClause(const QList<QuerySort> &orders) const
         return escapeIdentifier(sort.column, ColumnName) + QChar(' ') + (sort.order == Qt::AscendingOrder ? "ASC" : "DESC");
     });
 
-    return Clause("ORDER BY " + exprs.join(", "));
+    return Clause("ORDER BY", exprs.join(", "));
 }
 
 Clause Grammar::limitClause(int limit) const
 {
     if (limit <= 0)
         return Clause();
-    return Clause("LIMIT " + QString::number(limit));
+    return Clause("LIMIT", QString::number(limit));
 }
 
 Clause Grammar::offsetClause(int offset) const
 {
     if (offset <= 0)
         return Clause();
-    return Clause("OFFSET " + QString::number(offset));
+    return Clause("OFFSET", QString::number(offset));
 }
 
 ColumnData::Constraints Grammar::inlineConstraints() const
@@ -499,31 +499,103 @@ QStringList Grammar::constraintsDefinitions(const ColumnData &column, ColumnData
     return constraints;
 }
 
+QString Grammar::escapeQualifiedIdentifier(const QString &identifier, IdentifierType type) const
+{
+    if (identifier.isEmpty()) {
+        return {};
+    }
+
+    const QStringList parts = identifier.split(QLatin1Char('.'), Qt::SkipEmptyParts);
+    if (parts.isEmpty()) {
+        return {};
+    }
+
+    if (parts.size() == 1) {
+        const QString &part = parts.first();
+        if (part == QLatin1String("*")) {
+            return part;
+        }
+        return escapeIdentifier(part, type);
+    }
+
+    QStringList escaped;
+    escaped.reserve(parts.size());
+
+    for (qsizetype i = 0; i < parts.size(); ++i) {
+        const QString &part = parts.at(i);
+
+        if (part == QLatin1String("*")) {
+            escaped.append(part);
+            continue;
+        }
+
+        const bool isLeaf = (i == parts.size() - 1);
+        IdentifierType partType;
+
+        if (isLeaf) {
+            partType = type;
+        } else if (type == IdentifierType::TableName && i == parts.size() - 2) {
+            // e.g. db.schema.table -> schema before table
+            partType = IdentifierType::SchemaName;
+        } else {
+            partType = IdentifierType::SchemaName;
+        }
+
+        escaped.append(escapeIdentifier(part, partType));
+    }
+
+    return escaped.join(QLatin1Char('.'));
+}
+
+QString Grammar::formatValue(const QueryValue &value) const
+{
+    switch (value.type()) {
+    case QueryValue::ColumnValue:
+        return escapeQualifiedIdentifier(value.column(), ColumnName);
+
+    case QueryValue::VariantValue:
+        return formatVariantValue(value.value());
+
+    case QueryValue::ExpressionValue:
+        return value.expression();
+
+    case QueryValue::WhereValue:
+    case QueryValue::HavingValue:
+    case QueryValue::UnknownValue:
+        return QString();
+    }
+
+    return QString();
+}
+
 Grammar *Grammar::fromQtDriver(const QSqlDriver *driver)
 {
     return new QtGrammar(driver);
 }
 
-QString Grammar::columnName(const QueryColumn &column, bool aliased) const
+QString Grammar::escapeColumnName(const QueryColumn &column, bool withAlias) const
 {
-    if (!column.raw.isEmpty())
-        return column.raw;
-
     QStringList parts;
 
-    auto escape = [&parts, this](const QString &p, IdentifierType type) {
-        if (p.isEmpty()) return;
-        parts.append(escapeIdentifier(p, type));
-    };
+    if (column.raw.isEmpty()) {
+        auto escape = [&parts, this](const QString &p, IdentifierType type) {
+            if (p.isEmpty())
+                return;
 
-    escape(column.schema, SchemaName);
-    escape(column.table, TableName);
-    escape(column.name, ColumnName);
+            parts.append(escapeQualifiedIdentifier(p, type));
+        };
 
-    if (!aliased || column.alias.isEmpty())
-        parts.join('.');
+        escape(column.schema, SchemaName);
+        escape(column.table, TableName);
+        escape(column.name, ColumnName);
+    } else {
+        parts.append(column.raw);
+    }
 
-    return parts.join('.') + " AS " + escapeIdentifier(column.alias, ColumnName);
+    if (withAlias && !column.alias.isEmpty())
+        return parts.join('.') + " AS " + escapeIdentifier(column.alias, ColumnName);
+
+    return parts.join('.');
 }
 
 QString Grammar::tableName(const QString &fullName) const
@@ -560,22 +632,58 @@ Clause Grammar::filterClause(const QString &type, const QList<QueryFilter> &filt
     QStringList parts;
     QVariantList bindings;
 
+    bool first = true;
     for (const QueryFilter &f : filters) {
-        if (f.value.type() == QueryValue::SubQueryValue) {
-            const QueryView sub(f.value.query());
-            const Clause subClause = filterClause(type, sub.where() + sub.having());
-            if (subClause.isEnclosed())
-                parts.append(subClause.query());
-            else
-                parts.append('(' + subClause.query() + ')');
-            bindings.append(subClause.bindings());
-            continue;
+        if (first)
+            first = false;
+        else
+            parts.append(logicalOperatorSymbol(f.logicOp));
+
+        switch (f.value.type()) {
+        case QueryValue::ColumnValue:
+        case QueryValue::VariantValue:{
+            QStringList expr;
+            expr.append(escapeColumnName(f.column, false));
+            expr.append(f.op.symbol(f.value));
+            expr.append(formatValue(f.value));
+            parts.append(expr.join(' '));
+            break;
         }
 
-        parts.append(formatValue(f.value));
+        case QueryValue::ExpressionValue:
+            parts.append(f.value.expression());
+            break;
+
+        case QueryValue::WhereValue:
+        {
+            const QueryView sub(f.value.query());
+            const Clause subClause = filterClause("WHERE", sub.where());
+            if (subClause.isEnclosed())
+                parts.append(subClause.expression());
+            else
+                parts.append('(' + subClause.expression() + ')');
+            bindings.append(subClause.bindings());
+            break;
+        }
+
+        case QueryValue::HavingValue:
+        {
+            const QueryView sub(f.value.query());
+            const Clause subClause = filterClause("HAVING", sub.having());
+            if (subClause.isEnclosed())
+                parts.append(subClause.expression());
+            else
+                parts.append('(' + subClause.expression() + ')');
+            bindings.append(subClause.bindings());
+            break;
+        }
+
+        case QueryValue::UnknownValue:
+            break;
+        }
     }
 
-    Clause clause(type.toUpper() + ' ' + parts.join(" "));
+    Clause clause(type.toUpper(), parts.join(" "));
     clause.setBindings(bindings);
     return clause;
 }

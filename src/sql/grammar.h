@@ -80,14 +80,20 @@ public:
     QStringList constraintsDefinitions(const ColumnData &column, ColumnData::Constraints supported, bool named) const;
 #endif
 
-    virtual QString escapeIdentifier(const QString &identifier, IdentifierType type) const = 0;
-    virtual QString formatValue(const QueryValue &value) const = 0;
+    QString escapeQualifiedIdentifier(const QString &identifier, IdentifierType type) const;
+    QString formatValue(const QueryValue &value) const;
 
     static Grammar *fromQtDriver(const QSqlDriver *driver);
 
 protected:
-    QString columnName(const QueryColumn &column, bool aliased = false) const;
+    QString escapeColumnName(const QueryColumn &column, bool withAlias) const;
     QString tableName(const QString &fullName) const;
+
+    virtual bool isIdentifierEscaped(const QString &identifier, IdentifierType type) const = 0;
+    virtual QString escapeIdentifier(const QString &identifier, IdentifierType type) const = 0;
+    virtual QString stripDelimiters(const QString &identifier, IdentifierType type) const = 0;
+
+    virtual QString formatVariantValue(const QVariant &value) const = 0;
 
     static DataMap filterMap(const DataMap &map, const QList<QueryColumn> &columns);
 

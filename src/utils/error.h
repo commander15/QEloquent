@@ -35,6 +35,8 @@ public:
     QSqlError sqlError() const;
     ErrorType type() const;
 
+    bool isValid() const;
+
     static Error fromSqlQuery(const QSqlQuery &query);
     static Error fromSqlError(const QSqlError &error);
     static Error fromSqlError(const QString &info, const QSqlError &error);

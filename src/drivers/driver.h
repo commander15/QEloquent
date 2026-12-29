@@ -7,6 +7,8 @@
 
 class QDateTime;
 class QSqlQuery;
+class QSqlIndex;
+class QSqlRecord;
 class QSqlDatabase;
 
 namespace QEloquent {
@@ -26,6 +28,18 @@ public:
         NumericalPrecision
     };
 
+    enum TableType {
+        Tables = 0x1,
+        Views = 0x2,
+        SystemTables = 0x4,
+        AllTables = Tables | SystemTables | Views
+    };
+    Q_DECLARE_FLAGS(TableTypes, TableType)
+
+    enum IndexType {
+        PrimaryIndex
+    };
+
     virtual ~Driver() = default;
 
     virtual void init(const QString &connectionName) = 0;
@@ -42,6 +56,11 @@ public:
     virtual bool rollbackTransaction() = 0;
 
     virtual QSqlQuery newQuery() const = 0;
+
+    virtual QStringList tables(TableTypes types = Tables) const = 0;
+    virtual QSqlIndex index(const QString &table, IndexType type) const = 0;
+    virtual QSqlRecord record(const QString &table) const = 0;
+
     virtual QSqlError lastError() const = 0;
 
     virtual Result<QDateTime, Error> now() const = 0;
@@ -67,6 +86,11 @@ public:
     bool rollbackTransaction() override;
 
     QSqlQuery newQuery() const override;
+
+    QStringList tables(TableTypes types = Tables) const override;
+    QSqlIndex index(const QString &table, IndexType type) const override;
+    QSqlRecord record(const QString &table) const override;
+
     QSqlError lastError() const override;
 
     QEloquent::Result<QDateTime, Error> now() const override;
@@ -77,5 +101,7 @@ public:
 };
 
 } // namespace QEloquent
+
+Q_DECLARE_OPERATORS_FOR_FLAGS(QEloquent::Driver::TableTypes)
 
 #endif // QELOQUENT_DRIVER_H

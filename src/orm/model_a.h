@@ -22,6 +22,7 @@ namespace QEloquent {
 class MetaObject;
 class MetaProperty;
 class Query;
+class Statement;
 class Error;
 class Connection;
 
@@ -73,7 +74,7 @@ public:
     bool load(const QString &relation);
     bool load(const QStringList &relations);
 
-    Query lastQuery() const;
+    QueryView lastQuery() const;
     Error lastError() const;
 
     virtual const MetaObject *metaObject() const;
@@ -128,12 +129,13 @@ protected:
     QSharedDataPointer<ModelData> data;
 
 private:
-    Query newQuery(const std::function<QString (const Query &)> &statementGenerator, bool filter) const;
-    Result<::QSqlQuery, QSqlError> exec(const std::function<QString (const Query &)> &statementGenerator, bool filter);
+    using StatementGenerator = std::function<Statement (Query &)>;
+    using StatementGenerator2 = std::function<Statement (DataMap &, Query &)>;
 
-    Result<QSqlQuery, QSqlError> execWithTimestamp(const std::function<QString (DataMap &, const Query &)> &statementGenerator,
-                                                   const MetaProperty &timestamp,
-                                                   bool filter);
+    Query newQuery(const StatementGenerator &statementGenerator, bool filter) const;
+    Result<::QSqlQuery, Error> exec(const StatementGenerator &statementGenerator, bool filter);
+    Result<QSqlQuery, Error> execWithTimestamp(const StatementGenerator2 &statementGenerator,
+                                                   const MetaProperty &timestamp, bool filter);
 
     friend class MetaObject;
     friend class MetaProperty;

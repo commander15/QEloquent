@@ -113,8 +113,8 @@ void DashboardView::refresh()
     m_lowStockLabel->setText(QString::number(lowStockCount.valueOr(0)));
 
     // Daily Revenue using QueryRunner
-    auto revenueQuery = Sale::whereRaw("date(created_at) = date('now')");
-    auto revenueResult = QEloquent::QueryRunner::select("SUM(amount)", revenueQuery);
+    auto revenueQuery = Sale::whereRaw("date(created_at) = date('now')").selectRaw("SUM(amount)");
+    auto revenueResult = QEloquent::QueryRunner::select(revenueQuery.query());
     double totalRevenue = (revenueResult && revenueResult->next()) ? revenueResult->value(0).toDouble() : 0.0;
     m_dailyRevenueLabel->setText(QString::number(totalRevenue, 'f', 2) + " $");
 
@@ -123,14 +123,14 @@ void DashboardView::refresh()
 
     const QString fields = "products.name, SUM(sale_items.quantity) as total_qty, categories.name as cat_name, SUM(sale_items.quantity * sale_items.unit_price) as revenue";
 
-    auto topQuery = SaleItem::query()
+    auto topQuery = SaleItem::selectRaw(fields)
                         .join("products", "product_id", "=", "products.id")
                         .join("categories", "products.category_id", "=", "categories.id")
                         .groupBy("product_id")
                         .orderBy("total_qty", Qt::DescendingOrder)
                         .limit(10);
 
-    auto topResult = QEloquent::QueryRunner::select(fields, topQuery);
+    auto topResult = QEloquent::QueryRunner::select(topQuery.query());
     if (topResult) {
         int row = 0;
         while (topResult->next()) {

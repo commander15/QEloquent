@@ -2,6 +2,7 @@
 
 #include <QEloquent/querygenerator.h>
 #include <QEloquent/queryrunner.h>
+#include <QEloquent/statement.h>
 
 #include <QSqlDatabase>
 #include <QSqlQuery>
@@ -102,9 +103,9 @@ void Test::TearDown()
 void Test::runSqlScript(const QString &sqlFileName)
 {
     const QByteArray fileContent = readFile(sqlFileName);
-    const QStringList statements = QEloquent::QueryGenerator::statementsFromScriptContent(fileContent);
+    const QList<Statement> statements = QEloquent::QueryGenerator::statementsFromScriptContent(fileContent);
 
-    for (const QString &statement : statements) {
+    for (const Statement &statement : statements) {
         auto result = QEloquent::QueryRunner::exec(statement, connection);
         ASSERT_TRUE(result.hasValue()) << (result.hasValue() ? "" : convertString(result.error().text()));
     }

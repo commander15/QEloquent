@@ -2,6 +2,8 @@
 
 #include "common/models.h"
 
+#include <QEloquent/grammar.h>
+
 class ComplexCRUDTest : public Test {};
 
 TEST_F(ComplexCRUDTest, RetrieveWithHasOneRelation) {
@@ -194,5 +196,7 @@ TEST_F(ComplexCRUDTest, relationFilteringWorks) {
 
     auto products = fruits.products().where("name", "LIKE", "A%");
     ASSERT_TRUE(products.get()) << products.lastError().text();
-    ASSERT_EQ(products.lastQuery().whereClause(), "WHERE \"name\" LIKE 'A%' AND \"category_id\" = 1");
+
+    auto filters = products.lastQuery().where();
+    ASSERT_EQ(connection.grammar()->whereClause(filters), "WHERE \"name\" LIKE 'A%' AND \"category_id\" = 1");
 }
