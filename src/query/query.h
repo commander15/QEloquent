@@ -27,6 +27,7 @@ public:
     ~Query();
 
     Query &select(const QString &column);
+    Query &select(const QPair<QString, QString> &column);
     Query &select(const QStringList &columns);
     Query &select(const QList<QPair<QString, QString>> &columns);
     Query &selectRaw(const QString &raw);
@@ -44,6 +45,8 @@ public:
     inline Query &where(const QueryCallback &callback) { return constructWhereCallback(callback, andOnly()); }
     inline Query &whereColumn(const QString &column1, const QString &column2) { return constructWhereColumn(column1, "=", column2, andOnly()); }
     inline Query &whereColumn(const QString &column1, const QString &op, const QString &column2) { return constructWhereColumn(column1, op, column2, andOnly()); }
+    inline Query &whereNull(const QString &column) { return constructWhereNull(column, true, andOnly()); }
+    inline Query &whereNotNull(const QString &column) { return constructWhereNull(column, false, andOnly()); }
     inline Query &whereRaw(const QString &expression) { return constructWhereRaw(expression, andOnly()); }
     inline Query &whereNot(const QString &column, const QVariant &value); // keep existing declarations unchanged
     inline Query &whereNot(const QueryCallback &callback) { return constructWhereCallback(callback, andNegate()); }
@@ -120,6 +123,8 @@ private:
     { return constructFilterColumn(whereKeyword, options, column1, op, column2); }
     inline Query &constructWhereValue(const QString &column, const QString &op, const QVariant &value, const FilteringOptions &options)
     { return constructFilterValue(whereKeyword, options, column, op, value); }
+    inline Query &constructWhereNull(const QString &column, bool null, const FilteringOptions &options)
+    { return constructFilterNull(whereKeyword, options, column, null); }
     inline Query &constructWhereCallback(const QueryCallback &callback, const FilteringOptions &options)
     { return constructFilterCallback(whereKeyword, options, callback); }
     inline Query &constructWhereRaw(const QString &expression, const FilteringOptions &options)
@@ -129,6 +134,8 @@ private:
     { return constructFilterColumn(havingKeyword, options, column1, op, column2); }
     inline Query &constructHavingValue(const QString &column, const QString &op, const QVariant &value, const FilteringOptions &options)
     { return constructFilterValue(havingKeyword, options, column, op, value); }
+    inline Query &constructHavingNull(const QString &column, bool null, const FilteringOptions &options)
+    { return constructFilterNull(havingKeyword, options, column, null); }
     inline Query &constructHavingCallback(const QueryCallback &callback, const FilteringOptions &options)
     { return constructFilterCallback(havingKeyword, options, callback); }
     inline Query &constructHavingRaw(const QString &expression, const FilteringOptions &options)
@@ -138,6 +145,8 @@ private:
                                  const QString &column1, const QString &op, const QString &column2);
     Query &constructFilterValue(const QLatin1StringView &type, const FilteringOptions &options,
                                 const QString &column, const QString &op, const QVariant &value);
+    Query &constructFilterNull(const QLatin1StringView &type, const FilteringOptions &options,
+                               const QString &column, bool null);
     Query &constructFilterCallback(const QLatin1StringView &type, const FilteringOptions &options,
                                    const QueryCallback &callback);
     Query &constructFilterRaw(const QLatin1StringView &type, const FilteringOptions &options,

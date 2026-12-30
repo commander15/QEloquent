@@ -36,7 +36,7 @@ QStringList DriverFactory::availableDrivers()
 Driver *DriverFactory::create(const QString &type)
 {
     if (type.isEmpty())
-        return new DefaultDriver({.type = type});
+        return new QtDriver({.type = type});
 
     QMutexLocker locker(&s_mutex);
 
@@ -52,11 +52,11 @@ Driver *DriverFactory::create(const QString &type)
     });
 
     if (it == s_driverInfos.end())
-        return new DefaultDriver({.type = type});
+        return new QtDriver({.type = type});
 
     Driver *d = it->create();
     if (d == nullptr)
-        return new DefaultDriver({.type = type});
+        return new QtDriver({.type = type});
 
     return d;
 }

@@ -1,17 +1,38 @@
 #include "driver.h"
+#include "driver_p.h"
 
 #include <QSqlQuery>
 #include <QSqlIndex>
 #include <QSqlRecord>
 #include <QSqlError>
+
 #include <QDateTime>
+#include <QUrl>
+#include <QUrlQuery>
 
 namespace QEloquent {
 
-QVariant BasicDriver::getOption(Option option) const
+QtDriver::QtDriver(const DriverContainer &driver)
 {
-    const QSqlDatabase db = database();
+    if (driver.instance == nullptr)
+        db = QtDatabase(driver.type);
+    else if (!driver.type.isEmpty())
+        db = QtDatabase(driver.instance);
+}
 
+QtDriver::~QtDriver()
+{
+    if (db.isOpen())
+        db.close();
+}
+
+void QtDriver::init(const QString &connectionName)
+{
+    m_grammar.reset(makeGrammar(db.driver()));
+}
+
+QVariant QtDriver::getOption(Option option) const
+{
     switch (option) {
     case Driver::Option::Database:
         return db.databaseName();
@@ -28,80 +49,100 @@ QVariant BasicDriver::getOption(Option option) const
     case Driver::Option::Port:
         return db.port();
 
+    case Driver::Option::Url:
+        return QUrl();
+
     case Driver::Option::ConnectionOptions:
         return db.connectOptions();
 
     case Driver::Option::NumericalPrecision:
-        return db.numericalPrecisionPolicy();
+        return static_cast<int>(db.numericalPrecisionPolicy());
     }
 
     return QVariant();
 }
 
-void BasicDriver::setOption(Option option, const QVariant &val)
+bool QtDriver::setOption(Option option, const QVariant &val)
 {
-    QSqlDatabase db = database();
-
     switch (option) {
     case Driver::Option::Database:
         db.setDatabaseName(val.toString());
         break;
 
     case Driver::Option::User:
+        db.setUserName(val.toString());
+        break;
+
     case Driver::Option::Password:
+        db.setPassword(val.toString());
+        break;
+
     case Driver::Option::Host:
+        db.setHostName(val.toString());
+        break;
+
     case Driver::Option::Port:
+        db.setPort(val.toInt());
+        break;
+
+    case Driver::Option::Url:
+        return setupDatabaseFromUrl(db, val.toUrl());
+
     case Driver::Option::ConnectionOptions:
+        db.setConnectOptions(val.toString());
+        break;
+
     case Driver::Option::NumericalPrecision:
+        db.setNumericalPrecisionPolicy(static_cast<QSql::NumericalPrecisionPolicy>(val.toInt()));
         break;
     }
+
+    return true;
 }
 
-bool BasicDriver::isOpen() const
+bool QtDriver::isOpen() const
 {
-    return database().isOpen();
+    return db.isOpen();
 }
 
-bool BasicDriver::open()
+bool QtDriver::open()
 {
-    return database().open();
+    return db.open();
 }
 
-void BasicDriver::close()
+void QtDriver::close()
 {
-    return database().close();
+    db.close();
 }
 
-bool BasicDriver::beginTransaction()
+bool QtDriver::beginTransaction()
 {
-    return database().transaction();
+    return db.transaction();
 }
 
-bool BasicDriver::commitTransaction()
+bool QtDriver::commitTransaction()
 {
-    return database().commit();
+    return db.commit();
 }
 
-bool BasicDriver::rollbackTransaction()
+bool QtDriver::rollbackTransaction()
 {
-    return database().rollback();
+    return db.rollback();
 }
 
-QSqlQuery BasicDriver::newQuery() const
+QSqlQuery QtDriver::newQuery() const
 {
-    return QSqlQuery(database());
+    return QSqlQuery(db);
 }
 
-QStringList BasicDriver::tables(TableTypes types) const
+QStringList QtDriver::tables(TableTypes types) const
 {
-    QSqlDatabase db = database();
-
     if (types == AllTables)
         return db.tables(QSql::AllTables);
 
     QStringList tables;
 
-    auto append = [&tables, &types, &db](TableType type, QSql::TableType qtType) {
+    auto append = [&tables, &types, this](TableType type, QSql::TableType qtType) {
         if (!types.testFlag(type))
             return;
 
@@ -116,29 +157,29 @@ QStringList BasicDriver::tables(TableTypes types) const
     return tables;
 }
 
-QSqlIndex BasicDriver::index(const QString &table, IndexType type) const
+QSqlIndex QtDriver::index(const QString &table, IndexType type) const
 {
     switch (type) {
     case Driver::PrimaryIndex:
-        return database().primaryIndex(table);
+        return db.primaryIndex(table);
     }
 
     return QSqlIndex();
 }
 
-QSqlRecord BasicDriver::record(const QString &table) const
+QSqlRecord QtDriver::record(const QString &table) const
 {
-    return database().record(table);
+    return db.record(table);
 }
 
-QSqlError BasicDriver::lastError() const
+QSqlError QtDriver::lastError() const
 {
-    return database().lastError();
+    return db.lastError();
 }
 
-Result<QDateTime, Error> BasicDriver::now() const
+Result<QDateTime, Error> QtDriver::now() const
 {
-    QSqlQuery q = newQuery();
+    QSqlQuery q(db);
 
     if (!q.exec("SELECT CURRENT_TIMESTAMP") || !q.next())
         return failWith(Error::fromSqlQuery(q));
@@ -146,9 +187,52 @@ Result<QDateTime, Error> BasicDriver::now() const
     return q.value(0).toDateTime();
 }
 
-bool BasicDriver::isValid() const
+bool QtDriver::isValid() const
 {
-    return database().isValid();
+    return db.isValid();
+}
+
+bool QtDriver::setupDatabaseFromUrl(QSqlDatabase &db, const QUrl &url)
+{
+    if (url.isEmpty())
+        return false;
+
+    QString dbName = url.path();
+    if (!dbName.isEmpty()) {
+        dbName.removeFirst();
+        dbName.replace("/", ".");
+        db.setDatabaseName(dbName);
+    }
+
+    if (!url.userName().isEmpty())
+        db.setUserName(url.userName());
+
+    if (!url.password().isEmpty())
+        db.setPassword(url.password());
+
+    if (!url.host().isEmpty())
+        db.setHostName(url.host());
+
+    if (url.port() > 0)
+        db.setPort(url.port());
+
+    if (url.hasQuery()) {
+        const QUrlQuery query(url.query());
+        // Add connection options (if any)
+        if (query.hasQueryItem("options"))
+            db.setConnectOptions(query.queryItemValue("options"));
+
+        // Add numerical preceision (if defined)
+        if (query.hasQueryItem("numerical_precision")) {
+            const QString precesion = query.queryItemValue("numerical_precision");
+            if (precesion == "high")
+                db.setNumericalPrecisionPolicy(QSql::HighPrecision);
+            else if (precesion == "low")
+                db.setNumericalPrecisionPolicy(QSql::LowPrecisionDouble);
+        }
+    }
+
+    return true;
 }
 
 } // namespace QEloquent

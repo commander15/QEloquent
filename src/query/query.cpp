@@ -82,6 +82,11 @@ Query &Query::select(const QString &column)
     return select(QStringList() << column);
 }
 
+Query &Query::select(const QPair<QString, QString> &column)
+{
+    return select(QList<QPair<QString, QString>>() << column);
+}
+
 Query &Query::select(const QStringList &columns)
 {
     data->columnNames.clear();
@@ -261,6 +266,25 @@ Query &Query::constructFilterValue(const QLatin1StringView &type, const Filterin
     return *this;
 }
 
+Query &Query::constructFilterNull(const QLatin1StringView &type, const FilteringOptions &options, const QString &column, bool null)
+{
+    QueryFilter f;
+    f.column = QueryColumn::parse(column);
+    f.op = "IS";
+    f.value = QueryValue(null ? "NULL" : "NOT NULL", QueryValue::RawValue);
+
+    if (options.link == andKeyword)
+        f.logicOp = LogicalOperator::AND;
+    else if (options.link == orKeyword)
+        f.logicOp = LogicalOperator::OR;
+    else
+        f.logicOp = LogicalOperator::AND;
+    f.negated = options.negate;
+
+    data->appendFilter(type, f);
+    return *this;
+}
+
 Query &Query::constructFilterCallback(const QLatin1StringView &type, const FilteringOptions &options,
                                       const QueryCallback &callback)
 {
@@ -273,17 +297,17 @@ Query &Query::constructFilterCallback(const QLatin1StringView &type, const Filte
     QList<QueryFilter> *filters = nullptr;
     if (type == whereKeyword) {
         valType = QueryValue::WhereValue;
-        filters = &data->wheres;
+        filters = &subQuery.data->wheres;
     } else if (type == havingKeyword) {
         valType = QueryValue::HavingValue;
-        filters = &data->havings;
+        filters = &subQuery.data->havings;
     }
 
     if (filters == nullptr || filters->isEmpty())
         return *this;
 
     QueryFilter f;
-    f.value = QueryValue(subQuery, valType);
+    f.value = QueryValue(*filters, valType);
     if (options.link == andKeyword)
         f.logicOp = LogicalOperator::AND;
     else if (options.link == orKeyword)

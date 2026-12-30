@@ -1,4 +1,5 @@
 #include "connection.h"
+#include "connection_p.h"
 
 #include <QEloquent/error.h>
 #include <QEloquent/driver.h>
@@ -8,12 +9,12 @@
 #include <QDateTime>
 #include <QTimeZone>
 #include <QElapsedTimer>
+#include <QUrl>
+
 #include <QSqlDatabase>
 #include <QSqlQuery>
 #include <QSqlError>
 #include <QSqlRecord>
-#include <QUrl>
-#include <QUrlQuery>
 
 namespace QEloquent {
 
@@ -42,7 +43,9 @@ public:
  */
 Connection::Connection()
     : data{new ConnectionData()}
-{}
+{
+    data->driver = new DummyDriver();
+}
 
 /*!
  * @brief Copy constructor.
@@ -243,12 +246,8 @@ QSqlRecord Connection::record(const QString &tableName) const
  */
 Result<QSqlQuery, Error> Connection::exec(const QString &query, bool cache) const
 {
-    QSqlQuery q = data->driver->newQuery();
-    q.setForwardOnly(!cache);
-    if (q.exec(query))
-        return q;
-    else
-        return failWith(Error::fromSqlQuery(q));
+    Statement s(query);
+    return exec(s, cache);
 }
 
 /*!
@@ -260,7 +259,7 @@ Result<QSqlQuery, Error> Connection::exec(const Statement &statement, bool cache
     q.setForwardOnly(!cache);
 
     if (statement.fullBinding().isEmpty()) {
-        if (q.exec(statement.fullQuery()))
+        if (q.exec(statement.fullQuery(" ")))
             return q;
         else
             return failWith(Error::fromSqlQuery(q));
@@ -304,154 +303,71 @@ bool Connection::isValid() const
     return data->driver->isValid();
 }
 
+bool Connection::hasConnection(const QString &name)
+{
+    QReadLocker locker(&s_lock);
+    return s_connections.contains(name);
+}
+
 /*!
  * @brief Retrieves an existing connection by name.
  */
 Connection Connection::connection(const QString &name)
 {
+    QReadLocker locker(&s_lock);
     if (s_connections.contains(name))
         return s_connections.value(name);
     else
         return Connection();
 }
 
-Connection Connection::addConnection(const QString &name, const QString &type)
-{
-    return addConnection(name, type, QString(), QString(), QString(), QString(), -1);
-}
-
 /*!
  * @brief Adds a new connection using a URL.
  */
-Connection Connection::addConnection(const QString &name, const QUrl &url)
+Connection Connection::addConnection(const QUrl &url, const QString &name)
 {
     const QString driverType = url.scheme().toLower();
+
+    // Creating driver instance
     Driver *driver = DriverFactory::create(driverType);
     if (driver == nullptr)
         return Connection();
 
-    const QUrlQuery query(url.query());
-
-    // When using SQLite in memory db, the '/' on path is not needed (Linux only)
-    // Also, for the others, it's even unwanted (since not file path based)
-    if (driverType == "sqlite") {
-        QString dbName;
-        const bool inMemory = (query.queryItemValue("memory").toLower() == "true");
-        const QString host = url.host();
-        const QString path = url.path();
-
-        if (inMemory) {
-            // sqllite://...?memory=true
-            dbName = ":memory:";
-        } else if (!host.isEmpty()) {
-            // sqlite://file.db
-            dbName = host;
-        } else if (!path.isEmpty()) {
-            // sqlite:///path/to/file.db
-            dbName = path.mid(1);
-            dbName.replace("/", ".");
-        } else {
-            // sqlite://
-            dbName = ":memory:";
-        }
-
-        driver->setOption(Driver::Option::Database, dbName);
-        return addConnection(name, driver);
-    }
-
-    QString dbName = url.path();
-    if (!dbName.isEmpty()) {
-        dbName.removeFirst();
-        dbName.replace("/", ".");
-        driver->setOption(Driver::Option::Database, dbName);
-    }
-
-    if (!url.userName().isEmpty())
-        driver->setOption(Driver::Option::User, url.userName());
-
-    if (!url.password().isEmpty())
-        driver->setOption(Driver::Option::Password, url.password());
-
-    if (!url.host().isEmpty())
-        driver->setOption(Driver::Option::Host, url.host());
-
-    if (url.port() > 0)
-        driver->setOption(Driver::Option::Port, url.port());
-
-    if (!query.isEmpty()) {
-        // Add connection options (if any)
-        if (query.hasQueryItem("options"))
-            driver->setOption(Driver::Option::ConnectionOptions, query.queryItemValue("options"));
-
-        // Add numerical preceision (if defined)
-        if (query.hasQueryItem("numerical_precision")) {
-            const QString precesion = query.queryItemValue("numerical_precision");
-            if (precesion == "high")
-                driver->setOption(Driver::Option::NumericalPrecision, QSql::HighPrecision);
-            else if (precesion == "low")
-                driver->setOption(Driver::Option::NumericalPrecision, QSql::LowPrecisionDouble);
-        }
-    }
+    // Configuring driver
+    driver->init(name);
+    driver->setOption(Driver::Option::Url, url);
 
     // Returning the connection
-    return addConnection(name, driver);
+    return addConnection(driver, name);
 }
 
-/*!
- * @brief Adds a new connection with basic parameters.
- */
-Connection Connection::addConnection(const QString &name, const QString &type, const QString &dbName)
+Connection Connection::addConnection(const QString &type, const QString &name)
 {
-    return addConnection(name, type, dbName, QString(), QString(), QString(), -1);
-}
-
-Connection Connection::addConnection(const QString &name, const QString &type, const QString &dbName, const QString &hostName, int port)
-{
-    return addConnection(name, type, dbName, QString(), QString(), hostName, port);
-}
-
-/*!
- * @brief Adds a new connection with full credentials.
- */
-Connection Connection::addConnection(const QString &name, const QString &type, const QString &dbName, const QString &userName, const QString &password, const QString &hostName, int port)
-{
+    // Creating driver instance
     Driver *driver = DriverFactory::create(type);
-    if (!driver)
-        return Connection();
-
-    driver->setOption(Driver::Option::Database, dbName);
-
-    if (!userName.isEmpty())
-        driver->setOption(Driver::Option::User, userName);
-
-    if (!password.isEmpty())
-        driver->setOption(Driver::Option::Password, password);
-
-    if (!hostName.isEmpty())
-        driver->setOption(Driver::Option::Host, hostName);
-
-    if (port > 0)
-        driver->setOption(Driver::Option::Port, port);
-
-    return addConnection(name, driver);
-}
-
-Connection Connection::addConnection(const QString &name, Driver *driver)
-{
     if (driver == nullptr)
         return Connection();
 
+    // Configuring driver
     driver->init(name);
+
+    // Returning the connection
+    return addConnection(driver, name);
+}
+
+Connection Connection::addConnection(Driver *driver, const QString &name)
+{
+    if (driver == nullptr)
+        return Connection();
 
     ConnectionData *data = new ConnectionData();
     data->connectionName = name;
     data->driver = driver;
 
     Connection con(data);
-    s_connections.insert(name, con);
 
-    if (s_defaultConnection.isNull())
-        s_defaultConnection = name;
+    QWriteLocker locker(&s_lock);
+    s_connections.insert(name, con);
 
     return con;
 }
@@ -461,24 +377,25 @@ Connection Connection::addConnection(const QString &name, Driver *driver)
  */
 void Connection::removeConnection(const QString &name)
 {
+    QWriteLocker locker(&s_lock);
     if (!s_connections.contains(name)) {
         return;
     }
 
+    // Taking the connection
     const Connection con = s_connections.take(name);
+    locker.unlock();
 
     // Warn if another instance exists
     if (con.data->ref > 1) {
         qWarning().noquote() << "Removing connection" << name
                              << "which seems to be used somewhere";
     }
-
-    if (s_defaultConnection == name)
-        s_defaultConnection = QString();
 }
 
 QString Connection::defaultConnectionName()
 {
+    QReadLocker locker(&s_lock);
     return s_defaultConnection;
 }
 
@@ -487,6 +404,7 @@ QString Connection::defaultConnectionName()
  */
 Connection Connection::defaultConnection()
 {
+    QReadLocker locker(&s_lock);
     if (s_defaultConnection.isNull())
         return Connection();
     else
@@ -498,10 +416,12 @@ Connection Connection::defaultConnection()
  */
 void Connection::setDefault(const Connection &connection)
 {
+    QWriteLocker locker(&s_lock);
     s_defaultConnection = connection.connectionName();
 }
 
 QString Connection::s_defaultConnection;
 QMap<QString, Connection> Connection::s_connections;
+QReadWriteLock Connection::s_lock;
 
 } // namespace QEloquent

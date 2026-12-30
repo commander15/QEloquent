@@ -156,7 +156,12 @@ Error Error::fromSqlQuery(const QSqlQuery &query)
     if (sqlError.type() != QSqlError::NoError) {
         auto q = query.executedQuery();
         if (q.isEmpty()) q = query.lastQuery();
-        return fromSqlError("SQL: " + q, sqlError);
+
+        QStringList sql = { "SQL: " + q };
+        QVariantList bound = query.boundValues();
+        for (const QVariant &b : std::as_const(bound))
+            sql.append(b.toString());
+        return fromSqlError(sql.join(", "), sqlError);
     }
 
     if (query.isSelect() && query.size() < 1)

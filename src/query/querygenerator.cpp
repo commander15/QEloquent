@@ -25,7 +25,7 @@ Statement QueryGenerator::selectStatement(QueryView query)
 {
     Grammar *grammar = query.grammar();
     if (grammar == nullptr) return Statement();
-    return grammar->selectStatement(query);
+    return grammar->selectStatement(query, false);
 }
 
 /*!
@@ -38,7 +38,7 @@ Statement QueryGenerator::insertStatement(const DataMap &data, QueryView query)
 {
     Grammar *grammar = query.grammar();
     if (grammar == nullptr) return Statement();
-    return grammar->insertStatement(data, query);
+    return grammar->insertStatement(data, query, false);
 }
 
 /*!
@@ -52,7 +52,7 @@ Statement QueryGenerator::updateStatement(const DataMap &data, QueryView query)
 {
     Grammar *grammar = query.grammar();
     if (grammar == nullptr) return Statement();
-    return grammar->updateStatement(data, query);
+    return grammar->updateStatement(data, query, false);
 }
 
 /*!
@@ -65,7 +65,7 @@ Statement QueryGenerator::deleteStatement(QueryView query)
 {
     Grammar *grammar = query.grammar();
     if (grammar == nullptr) return Statement();
-    return grammar->deleteStatement(query);
+    return grammar->deleteStatement(query, false);
 }
 
 #ifdef QELOQUENT_MIGRATIONS_SUPPORT

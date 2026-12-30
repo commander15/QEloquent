@@ -124,7 +124,7 @@ const MetaObject *SmartModel::metaObject() const
  *
  * This timestamp is typically set automatically by QEloquent on insert.
  *
- * \return The creation time as QDateTime (UTC).
+ * \return The creation time as QDateTime.
  */
 Timestamp SmartModel::createdAt() const
 {
@@ -137,7 +137,7 @@ Timestamp SmartModel::createdAt() const
  *
  * This timestamp is typically updated automatically by QEloquent on update.
  *
- * \return The last update time as QDateTime (UTC).
+ * \return The last update time as QDateTime.
  */
 Timestamp SmartModel::updatedAt() const
 {
@@ -150,9 +150,8 @@ Timestamp SmartModel::updatedAt() const
  *
  * This timestamp is typically updated automatically by QEloquent on soft delete.
  *
- * \return The deletion time as QDateTime (UTC).
+ * \return The deletion time as QDateTime.
  */
-
 Timestamp SmartModel::deletedAt() const
 {
     MODEL_DATA(const SmartModel);

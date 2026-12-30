@@ -11,41 +11,57 @@
 
 namespace QEloquent {
 
-class DefaultDriver : public BasicDriver
+class QtDatabase : public QSqlDatabase
+{
+public:
+    QtDatabase() {}
+    QtDatabase(const QString &type) : QSqlDatabase(type) {}
+    QtDatabase(QSqlDriver *driver) : QSqlDatabase(driver) {}
+};
+
+class QtDriver : public Driver
 {
 public:
     struct DriverContainer { QString type; QSqlDriver *instance = nullptr; };
 
-    DefaultDriver(const DriverContainer &driver)
-        : m_driver{driver} {}
+    QtDriver(const DriverContainer &driver);
+    virtual ~QtDriver();
 
-    ~DefaultDriver()
-    {
-        if (m_grammar)
-            QSqlDatabase::removeDatabase(m_connectionName);
-    }
+    void init(const QString &connectionName) override final;
 
-    void init(const QString &connectionName) override
-    {
-        QSqlDatabase db;
-        if (m_driver.instance == nullptr)
-            db = QSqlDatabase::addDatabase(m_driver.type, connectionName);
-        else
-            db = QSqlDatabase::addDatabase(m_driver.instance, connectionName);
+    QVariant getOption(Option option) const override;
+    bool setOption(Option option, const QVariant &val) override;
 
-        m_connectionName = connectionName;
-        m_grammar.reset(makeGrammar(db.driver()));
-    }
+    bool isOpen() const override final;
+    bool open() override final;
+    void close() override final;
+
+    bool beginTransaction() override final;
+    bool commitTransaction() override final;
+    bool rollbackTransaction() override final;
+
+    QSqlQuery newQuery() const override final;
+
+    QStringList tables(TableTypes types = Tables) const override final;
+    QSqlIndex index(const QString &table, IndexType type) const override final;
+    QSqlRecord record(const QString &table) const override final;
+
+    QSqlError lastError() const override final;
+
+    QEloquent::Result<QDateTime, Error> now() const override;
+
+    bool isValid() const override;
 
     Grammar *grammar() const override final { return m_grammar.get(); }
-    QSqlDatabase database() const override final { return QSqlDatabase::database(m_connectionName, false); }
+
+    static bool setupDatabaseFromUrl(QSqlDatabase &db, const QUrl &url);
 
 protected:
     virtual Grammar *makeGrammar(QSqlDriver *driver) const { return new QtGrammar(driver); }
 
+    QtDatabase db;
+
 private:
-    QString m_connectionName;
-    DriverContainer m_driver;
     QScopedPointer<Grammar> m_grammar;
 };
 

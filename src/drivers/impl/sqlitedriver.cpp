@@ -1,14 +1,17 @@
 #include "sqlitedriver_p.h"
 
 #include <QSqlQuery>
+
 #include <QDateTime>
 #include <QTimeZone>
+#include <QUrl>
+#include <QUrlQuery>
 
 namespace QEloquent {
 
 QEloquent::Result<QDateTime, Error> SQLiteDriver::now() const
 {
-    QSqlQuery q = newQuery();
+    QSqlQuery q(db);
     if (!q.exec(QStringLiteral("SELECT CURRENT_TIMESTAMP")) || !q.next())
         return failWith(Error::fromSqlQuery(q));
 
@@ -24,7 +27,42 @@ QEloquent::Result<QDateTime, Error> SQLiteDriver::now() const
         return failWith(Error{Error::UnknownError, QStringLiteral("Invalid CURRENT_TIMESTAMP: %1").arg(str)});
     }
 
+    // SQLite return date in UTC
     return QDateTime(dt.date(), dt.time(), QTimeZone::utc());
+}
+
+bool SQLiteDriver::setOption(Option option, const QVariant &val)
+{
+    if (option != Option::Url) return QtDriver::setOption(option, val);
+
+    const QUrl url = val.toUrl();
+    const QUrlQuery query(url.query());
+
+    QString dbName;
+    const bool inMemory = (query.queryItemValue("memory").toLower() == "true");
+    const QString host = url.host();
+    const QString path = url.path();
+
+    if (inMemory) {
+        // sqllite://...?memory=true
+        dbName = ":memory:";
+    } else if (!host.isEmpty()) {
+        // sqlite://file.db
+        dbName = host;
+    } else if (!path.isEmpty()) {
+        // sqlite:///path/to/file.db
+        dbName = path.mid(1);
+        dbName.replace("/", ".");
+    } else {
+        // sqlite://
+        dbName = ":memory:";
+    }
+
+    if (dbName.isEmpty())
+        return false;
+
+    db.setDatabaseName(dbName);
+    return true;
 }
 
 SQLiteGrammar::SQLiteGrammar(const QSqlDriver *driver)

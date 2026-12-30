@@ -6,10 +6,10 @@
 
 namespace QEloquent {
 
-class SQLiteDriver final : public DefaultDriver
+class SQLiteDriver final : public QtDriver
 {
 public:
-    SQLiteDriver() : DefaultDriver({.type = qtDrivers.constFirst()}) {}
+    SQLiteDriver() : QtDriver({.type = qtDrivers.constFirst()}) {}
 
     QEloquent::Result<QDateTime, Error> now() const override;
 
@@ -17,6 +17,10 @@ public:
 
     static inline const QString driverType = "sqlite";
     static inline const QStringList qtDrivers = { "QSQLITE" };
+
+    // Driver interface
+public:
+    bool setOption(Option option, const QVariant &val) override;
 };
 
 class SQLiteGrammar final : public QtGrammar

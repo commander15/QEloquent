@@ -9,7 +9,7 @@
 
 namespace QEloquent {
 
-Statement Grammar::selectStatement(QueryView query) const
+Statement Grammar::selectStatement(QueryView query, bool withPlaceholders) const
 {
     static const QString raw = QStringLiteral("SELECT %1 FROM %2");
 
@@ -23,65 +23,69 @@ Statement Grammar::selectStatement(QueryView query) const
     s.setQuery(raw.arg(cols.join(", "), escapeQualifiedIdentifier(query.tableName(), TableName)));
 
     for (const QueryJoin &join : query.joins())
-        s.addClause(joinClause(join));
+        s.addClause(joinClause(join, withPlaceholders));
 
-    s.addClause(whereClause(query.where()));
+    s.addClause(whereClause(query.where(), withPlaceholders));
     s.addClause(groupByClause(query.goupBy()));
-    s.addClause(havingClause(query.having()));
     s.addClause(orderByClause(query.orderBy()));
+    s.addClause(havingClause(query.having(), withPlaceholders));
     s.addClause(limitClause(query.limit()));
     s.addClause(offsetClause(query.offset()));
     return s;
 }
 
-Statement Grammar::insertStatement(const DataMap &map, QueryView query) const
+Statement Grammar::insertStatement(const DataMap &map, QueryView query, bool withPlaceholders) const
 {
     static const QString raw = QStringLiteral("INSERT INTO %3 (%1) VALUES (%2)");
 
     QStringList columns;
     QStringList values;
+    QVariantList bindings;
 
     const DataMap filtered = (query.hasColumns() ? filterMap(map, query.columns()) : map);
     for (const auto &entry : filtered) {
         columns.append(escapeQualifiedIdentifier(entry.first, ColumnName));
-        values.append(formatValue(QueryValue(entry.second)));
+        values.append(formatValue(QueryValue(entry.second), withPlaceholders ? &bindings : nullptr));
     }
 
     Statement s;
     s.setQuery(raw.arg(columns.join(", "), values.join(", "), escapeQualifiedIdentifier(query.tableName(), TableName)));
+    s.setBindings(bindings);
     return s;
 }
 
-Statement Grammar::updateStatement(const DataMap &map, QueryView query) const
+Statement Grammar::updateStatement(const DataMap &map, QueryView query, bool withPlaceholders) const
 {
     static const QString raw = QStringLiteral("UPDATE %2 SET %1");
 
     QStringList sets;
+    QVariantList bindings;
 
     const DataMap filtered = (query.hasColumns() ? filterMap(map, query.columns()) : map);
     for (const auto &entry : filtered) {
         const QString col = escapeQualifiedIdentifier(entry.first, ColumnName);
-        const QString val = formatValue(QueryValue(entry.second));
+        const QString val = formatValue(QueryValue(entry.second), withPlaceholders ? &bindings : nullptr);
         sets.append(col + " = " + val);
     }
 
     Statement s;
     s.setQuery(raw.arg(sets.join(", "), escapeQualifiedIdentifier(query.tableName(), TableName)));
-    s.addClause(whereClause(query.where()));
+    s.setBindings(bindings);
+    s.addClause(whereClause(query.where(), withPlaceholders));
     return s;
 }
 
-Statement Grammar::deleteStatement(QueryView query) const
+Statement Grammar::deleteStatement(QueryView query, bool withPlaceholders) const
 {
     static const QString raw = QStringLiteral("DELETE FROM %1");
 
     Statement s;
     s.setQuery(raw.arg(escapeQualifiedIdentifier(query.tableName(), TableName)));
-    s.addClause(whereClause(query.where()));
+    s.addClause(whereClause(query.where(), withPlaceholders));
     return s;
 }
 
-Clause Grammar::joinClause(const QueryJoin &join) const
+Clause Grammar::joinClause(const QueryJoin &join, bool withPlaceholders) const
 {
     const QString escapedTable = escapeQualifiedIdentifier(join.table, TableName);
 
@@ -97,6 +101,8 @@ Clause Grammar::joinClause(const QueryJoin &join) const
     };
 
     QStringList filters;
+    QVariantList bindings;
+
     bool first = true;
     for (const QueryFilter &f : join.on) {
         static const QString filterBase = QStringLiteral("%2 %1 %3");
@@ -104,7 +110,7 @@ Clause Grammar::joinClause(const QueryJoin &join) const
         const QString filter = filterBase.arg(
             f.op.symbol(f.value),
             escapeColumnName(f.column, false),
-            escapeIdentifier(formatValue(f.value), ColumnName));
+            formatValue(f.value, withPlaceholders ? &bindings : nullptr));
 
         if (first) {
             filters.append(filter);
@@ -114,12 +120,14 @@ Clause Grammar::joinClause(const QueryJoin &join) const
         }
     }
 
-    return Clause(types[join.type] + " JOIN", joinBase.arg(escapedTable, filters.join(" ")));
+    Clause clause(types[join.type] + " JOIN", joinBase.arg(escapedTable, filters.join(" ")));
+    clause.setBindings(bindings);
+    return clause;
 }
 
-Clause Grammar::whereClause(const QList<QueryFilter> &filters) const
+Clause Grammar::whereClause(const QList<QueryFilter> &filters, bool withPlaceholders) const
 {
-    return filterClause(QStringLiteral("WHERE"), filters);
+    return filterClause(QStringLiteral("WHERE"), filters, withPlaceholders);
 }
 
 Clause Grammar::groupByClause(const QStringList &columns) const
@@ -134,9 +142,9 @@ Clause Grammar::groupByClause(const QStringList &columns) const
     return Clause("GROUP BY", cols.join(", "));
 }
 
-Clause Grammar::havingClause(const QList<QueryFilter> &filters) const
+Clause Grammar::havingClause(const QList<QueryFilter> &filters, bool withPlaceholders) const
 {
-    return filterClause(QStringLiteral("HAVING"), filters);
+    return filterClause(QStringLiteral("HAVING"), filters, withPlaceholders);
 }
 
 Clause Grammar::orderByClause(const QList<QuerySort> &orders) const
@@ -547,23 +555,38 @@ QString Grammar::escapeQualifiedIdentifier(const QString &identifier, Identifier
     return escaped.join(QLatin1Char('.'));
 }
 
-QString Grammar::formatValue(const QueryValue &value) const
+QString Grammar::formatValue(const QueryValue &value, QVariantList *bindings) const
 {
-    using FormatCallback = QString (*)(QVariant &, const Grammar *);
+    using FormatCallback = QString (*)(QVariant &, QVariantList *, const Grammar *);
 
-    static const FormatCallback formatPair = [](QVariant &v, const Grammar *g) -> QString {
+    static const FormatCallback formatPair = [](QVariant &v, QVariantList *bindings, const Grammar *g) -> QString {
         auto pair = v.value<QPair<QVariant, QVariant>>();
-        const QString first = g->formatVariantValue(pair.first);
-        const QString second = g->formatVariantValue(pair.second);
-        return first + " AND " + second;
+        if (bindings == nullptr) {
+            const QString first = g->formatVariantValue(pair.first);
+            const QString second = g->formatVariantValue(pair.second);
+            return first + " AND " + second;
+        } else {
+            bindings->append(pair.first);
+            bindings->append(pair.second);
+            return QStringLiteral("? AND ?");
+        }
     };
 
-    static const FormatCallback formatList = [](QVariant &v, const Grammar *g) {
+    static const FormatCallback formatList = [](QVariant &v, QVariantList *bindings, const Grammar *g) {
         const QVariantList list = v.toList();
-        QStringList formated;
-        for (const QVariant &v : list)
-            formated.append(g->formatVariantValue(v));
-        return '(' + formated.join(", ") + ')';
+        if (list.isEmpty()) return '(' + g->formatVariantValue(QVariant()) + ')';
+
+        QStringList formatted;
+
+        if (bindings == nullptr) {
+            for (const QVariant &v : list)
+                formatted.append(g->formatVariantValue(v));
+        } else {
+            formatted.fill("?", list.size());
+            bindings->append(list);
+        }
+
+        return '(' + formatted.join(", ") + ')';
     };
 
     static const QHash<QMetaType, FormatCallback> knownMetaTypes = {
@@ -580,11 +603,21 @@ QString Grammar::formatValue(const QueryValue &value) const
         QVariant val = value.variant();
         QMetaType type = val.metaType();
 
-        if (knownMetaTypes.contains(type))
-            return knownMetaTypes[type](val, this);
-        else
+        if (knownMetaTypes.contains(type)) {
+            return knownMetaTypes[type](val, bindings, this);
+        } else if (bindings == nullptr) {
             return formatVariantValue(val);
+        } else {
+            bindings->append(val);
+            return "?";
+        }
     }
+
+    case QueryValue::RawValue:
+        return value.raw();
+
+    case QueryValue::NullValue:
+        return QStringLiteral("NULL");
 
     case QueryValue::ExpressionValue:
         return value.expression();
@@ -654,7 +687,7 @@ DataMap Grammar::filterMap(const DataMap &map, const QList<QueryColumn> &columns
     return filtered;
 }
 
-Clause Grammar::filterClause(const QString &type, const QList<QueryFilter> &filters) const
+Clause Grammar::filterClause(const QString &type, const QList<QueryFilter> &filters, bool withPlaceholders) const
 {
     if (filters.isEmpty())
         return Clause();
@@ -669,13 +702,27 @@ Clause Grammar::filterClause(const QString &type, const QList<QueryFilter> &filt
         else
             parts.append(logicalOperatorSymbol(f.logicOp));
 
+        if (f.negated)
+            parts.append("NOT");
+
         switch (f.value.type()) {
         case QueryValue::ColumnValue:
-        case QueryValue::VariantValue:{
+        case QueryValue::VariantValue:
+        case QueryValue::RawValue:
+        {
             QStringList expr;
             expr.append(escapeColumnName(f.column, false));
             expr.append(f.op.symbol(f.value));
-            expr.append(formatValue(f.value));
+            expr.append(formatValue(f.value, withPlaceholders ? &bindings : nullptr));
+            parts.append(expr.join(' '));
+            break;
+        }
+
+        case QueryValue::NullValue:
+        {
+            QStringList expr;
+            expr.append(escapeColumnName(f.column, false));
+            expr.append("IS NULL");
             parts.append(expr.join(' '));
             break;
         }
@@ -686,8 +733,7 @@ Clause Grammar::filterClause(const QString &type, const QList<QueryFilter> &filt
 
         case QueryValue::WhereValue:
         {
-            const QueryView sub(f.value.query());
-            const Clause subClause = filterClause("WHERE", sub.where());
+            const Clause subClause = filterClause("WHERE", f.value.filters(), withPlaceholders);
             if (subClause.isEnclosed())
                 parts.append(subClause.expression());
             else
@@ -698,8 +744,7 @@ Clause Grammar::filterClause(const QString &type, const QList<QueryFilter> &filt
 
         case QueryValue::HavingValue:
         {
-            const QueryView sub(f.value.query());
-            const Clause subClause = filterClause("HAVING", sub.having());
+            const Clause subClause = filterClause("HAVING", f.value.filters(), withPlaceholders);
             if (subClause.isEnclosed())
                 parts.append(subClause.expression());
             else

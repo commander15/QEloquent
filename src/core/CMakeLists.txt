@@ -6,6 +6,7 @@ target_headers(QEloquent
         transactionguard.h
     PRIVATE
         debug_p.h
+        connection_p.h
 )
 
 target_sources(QEloquent

@@ -198,5 +198,5 @@ TEST_F(ComplexCRUDTest, relationFilteringWorks) {
     ASSERT_TRUE(products.get()) << products.lastError().text();
 
     auto filters = products.lastQuery().where();
-    ASSERT_EQ(connection.grammar()->whereClause(filters), "WHERE \"name\" LIKE 'A%' AND \"category_id\" = 1");
+    ASSERT_EQ(connection.grammar()->whereClause(filters, false), "WHERE \"name\" LIKE 'A%' AND \"category_id\" = 1");
 }

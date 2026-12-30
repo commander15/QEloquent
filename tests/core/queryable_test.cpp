@@ -137,7 +137,7 @@ TEST_F(QueryProxyTest, WhereGroupsAnyAllNoneAndNot) {
 
     const QString sql = Generator::selectStatement(q).fullQuery();
     ASSERT_NE(sql.indexOf("(\"a\" = 1 OR \"b\" = 2)"), -1);
-    ASSERT_NE(sql.indexOf("NOT (\"banned\" = 1)"), -1);
+    ASSERT_NE(sql.indexOf("NOT (\"banned\" = 1)"), -1) << sql;
     ASSERT_NE(sql.indexOf("(\"email\" LIKE '%@example.com' OR \"username\" LIKE '%@example.com')"), -1);
     ASSERT_NE(sql.indexOf("(\"verified\" = 1 AND \"active\" = 1)"), -1);
     ASSERT_NE(sql.indexOf("NOT (\"deleted\" = 1 AND \"archived\" = 1)"), -1);

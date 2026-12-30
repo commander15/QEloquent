@@ -41,15 +41,15 @@ public:
 
     virtual bool hasFeature(GrammarFeature feature) const = 0;
 
-    virtual Statement selectStatement(QueryView query) const;
-    virtual Statement insertStatement(const DataMap &map, QueryView query) const;
-    virtual Statement updateStatement(const DataMap &map, QueryView query) const;
-    virtual Statement deleteStatement(QueryView query) const;
+    virtual Statement selectStatement(QueryView query, bool withPlaceholders) const;
+    virtual Statement insertStatement(const DataMap &map, QueryView query, bool withPlaceholders) const;
+    virtual Statement updateStatement(const DataMap &map, QueryView query, bool withPlaceholders) const;
+    virtual Statement deleteStatement(QueryView query, bool withPlaceholders) const;
 
-    virtual Clause joinClause(const QueryJoin &join) const;
-    virtual Clause whereClause(const QList<QueryFilter> &filters) const;
+    virtual Clause joinClause(const QueryJoin &join, bool withPlaceholders) const;
+    virtual Clause whereClause(const QList<QueryFilter> &filters, bool withPlaceholders) const;
     virtual Clause groupByClause(const QStringList &columns) const;
-    virtual Clause havingClause(const QList<QueryFilter> &filters) const;
+    virtual Clause havingClause(const QList<QueryFilter> &filters, bool withPlaceholders) const;
     virtual Clause orderByClause(const QList<QuerySort> &orders) const;
     virtual Clause limitClause(int limit) const;
     virtual Clause offsetClause(int offset) const;
@@ -81,7 +81,7 @@ public:
 #endif
 
     QString escapeQualifiedIdentifier(const QString &identifier, IdentifierType type) const;
-    QString formatValue(const QueryValue &value) const;
+    QString formatValue(const QueryValue &value, QVariantList *bindings = nullptr) const;
 
     static Grammar *fromQtDriver(const QSqlDriver *driver);
 
@@ -98,7 +98,7 @@ protected:
     static DataMap filterMap(const DataMap &map, const QList<QueryColumn> &columns);
 
 private:
-    Clause filterClause(const QString &type, const QList<QueryFilter> &filters) const;
+    Clause filterClause(const QString &type, const QList<QueryFilter> &filters, bool withPlaceholders) const;
 };
 
 } // namespace QEloquent

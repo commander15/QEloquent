@@ -30,12 +30,13 @@ public:
 
     QVariantList bindings() const;
     void setBindings(const QVariantList &newBindings);
+    void bind(const QVariant &value);
 
     QList<Clause> clauses() const;
     void addClause(const Clause &clause);
     void addClauses(const QList<Clause> &clauses);
 
-    QString fullQuery() const;
+    QString fullQuery(const QString &sep = " ") const;
     QVariantList fullBinding() const;
 
     bool isValid() const;
@@ -67,6 +68,7 @@ public:
 
     QVariantList bindings() const;
     void setBindings(const QVariantList &newBindings);
+    void bind(const QVariant &value);
 
     bool isEnclosed() const;
     void setEnclosed(bool e = true);

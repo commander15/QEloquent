@@ -5,6 +5,7 @@
 #include <QEloquent/result.h>
 
 #include <QSharedDataPointer>
+#include <QReadWriteLock>
 
 class QDateTime;
 class QSqlQuery;
@@ -70,13 +71,11 @@ public:
 
     bool isValid() const;
 
-    static Connection connection(const QString &name);
-    static Connection addConnection(const QString &name, const QUrl &url);
-    static Connection addConnection(const QString &name, const QString &type, const QString &dbName);
-    static Connection addConnection(const QString &name, const QString &type, const QString &dbName, const QString &hostName, int port = -1);
-    static Connection addConnection(const QString &name, const QString &type, const QString &dbName, const QString &userName, const QString &password, const QString &hostName, int port = -1);
-    static Connection addConnection(const QString &name, const QString &type);
-    static Connection addConnection(const QString &name, Driver *driver);
+    static bool hasConnection(const QString &name = s_defaultConnection);
+    static Connection connection(const QString &name = s_defaultConnection);
+    static Connection addConnection(const QUrl &url, const QString &name = s_defaultConnection);
+    static Connection addConnection(const QString &type, const QString &name = s_defaultConnection);
+    static Connection addConnection(Driver *driver, const QString &name = s_defaultConnection);
     static void removeConnection(const QString &name);
 
     static QString defaultConnectionName();
@@ -90,6 +89,7 @@ private:
 
     static QString s_defaultConnection;
     static QMap<QString, Connection> s_connections;
+    static QReadWriteLock s_lock;
 };
 
 } // namespace QEloquent

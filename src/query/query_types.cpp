@@ -107,7 +107,19 @@ QString QueryOperator::symbol(const QueryValue &o2) const
 }
 
 QString QueryOperator::fixOperator(const QString &op, bool strict) {
-    static const QStringList operators = { "=", "<", ">", "<=", ">=", "<>", "LIKE", "IN", "BETWEEN" };
+    static const QStringList operators = {
+        // Comparison
+        "=", "!=", "<>", "<", ">", "<=", ">=", "<=>",
+        // Null checks
+        "IS", "IS NOT", "IS DISTINCT FROM", "IS NOT DISTINCT FROM",
+        // Pattern matching
+        "LIKE", "NOT LIKE", "ILIKE", "NOT ILIKE",
+        "SIMILAR TO", "NOT SIMILAR TO", "REGEXP", "NOT REGEXP", "~", "~*", "!~", "!~*",
+        // Set & range
+        "IN", "NOT IN", "BETWEEN", "NOT BETWEEN",
+        // JSON / containment (PostgreSQL / MySQL)
+        "@>", "<@", "?", "?|", "?&", "->", "->>", "#>", "#>>"
+    };
 
     if (op.isEmpty() || (strict && !operators.contains(op.toUpper())))
         return "=";
@@ -119,8 +131,8 @@ class QueryValueData : public QSharedData
 {
 public:
     QVariant variant;
-    Query query;
-    QueryValue::ValueType type = QueryValue::UnknownValue;
+    QList<QueryFilter> filters;
+    QueryValue::ValueType type = QueryValue::NullValue;
 };
 
 QueryValue::QueryValue()
@@ -141,10 +153,10 @@ QueryValue::QueryValue(const QString &expr, ValueType type)
     data->type = type;
 }
 
-QueryValue::QueryValue(const Query &query, ValueType type)
+QueryValue::QueryValue(const QList<QueryFilter> &filters, ValueType type)
     : data(new QueryValueData())
 {
-    data->query = query;
+    data->filters = filters;
     data->type = type;
 }
 
@@ -157,10 +169,27 @@ QueryValue &QueryValue::operator=(QueryValue &&) = default;
 
 bool QueryValue::isNull() const
 {
-    if (data->type == UnknownValue)
-        return true;
+    switch (data->type) {
+    case ColumnValue:
+        return false;
 
-    return (data->type == VariantValue && data->variant.isNull());
+    case VariantValue:
+        return data->variant.isNull();
+
+    case RawValue:
+        return data->variant.toString().isEmpty() || data->variant.toString() == "NULL";
+
+    case WhereValue:
+    case HavingValue:
+        return data->filters.isEmpty();
+
+    case NullValue:
+    case ExpressionValue:
+    case UnknownValue:
+        break;
+    }
+
+    return true;
 }
 
 QString QueryValue::column() const
@@ -173,14 +202,19 @@ QVariant QueryValue::variant() const
     return (data->type == VariantValue ? data->variant : QVariant());
 }
 
+QString QueryValue::raw() const
+{
+    return (data->type == RawValue ? data->variant.toString() : QString());
+}
+
 QString QueryValue::expression() const
 {
     return (data->type == ExpressionValue ? data->variant.toString() : QString());
 }
 
-Query QueryValue::query() const
+QList<QueryFilter> QueryValue::filters() const
 {
-    return data->query;
+    return data->filters;
 }
 
 QueryValue::ValueType QueryValue::type() const
@@ -298,10 +332,10 @@ QDebug operator<<(QDebug debug, const QueryValue &value)
         debug << "expr=" << value.expression();
         break;
     case QueryValue::WhereValue:
-        debug << "whereQuery=" << QEloquent::QueryView(value.query());
+        debug << "whereQuery=" << value.filters();
         break;
     case QueryValue::HavingValue:
-        debug << "havingQuery=" << QEloquent::QueryView(value.query());
+        debug << "havingQuery=" << value.filters();
         break;
     case QueryValue::UnknownValue:
     default:

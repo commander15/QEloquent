@@ -87,7 +87,8 @@ void Test::SetUp()
         dbName = TEST_DB_NAME + QString::number(index);
     }
 
-    connection = QEloquent::Connection::addConnection("DB", "sqlite", dbName);
+    connection = QEloquent::Connection::addConnection("sqlite");
+    connection.setDatabaseName(dbName);
     ASSERT_TRUE(connection.open()) << "Can't open connection";
 }
 

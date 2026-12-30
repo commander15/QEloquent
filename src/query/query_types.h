@@ -63,6 +63,8 @@ public:
     enum ValueType {
         ColumnValue,
         VariantValue,
+        RawValue,
+        NullValue,
         ExpressionValue,
         WhereValue,
         HavingValue,
@@ -72,7 +74,7 @@ public:
     explicit QueryValue();
     explicit QueryValue(const QVariant &value);
     explicit QueryValue(const QString &expr, ValueType type);
-    explicit QueryValue(const Query &query, ValueType type);
+    explicit QueryValue(const QList<class QueryFilter> &filters, ValueType type);
     QueryValue(const QueryValue &);
     QueryValue(QueryValue &&);
     QueryValue &operator=(const QueryValue &);
@@ -82,8 +84,9 @@ public:
     bool isNull() const;
     QString column() const;
     QVariant variant() const;
+    QString raw() const;
     QString expression() const;
-    Query query() const;
+    QList<QueryFilter> filters() const;
     ValueType type() const;
 
 private:

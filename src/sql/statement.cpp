@@ -72,6 +72,11 @@ void Statement::setBindings(const QVariantList &newBindings)
     data->bindings = newBindings;
 }
 
+void Statement::bind(const QVariant &value)
+{
+    data->bindings.append(value);
+}
+
 QList<Clause> Statement::clauses() const
 {
     return data->clauses;
@@ -90,13 +95,13 @@ void Statement::addClauses(const QList<Clause> &clauses)
             data->clauses.append(c);
 }
 
-QString Statement::fullQuery() const
+QString Statement::fullQuery(const QString &sep) const
 {
     QStringList query = { data->query };
     for (const Clause &c : data->clauses)
         if (c.isValid())
             query.append({ c.name(), c.expression() });
-    return query.join(" ");
+    return query.join(sep.isEmpty() ? " " : sep);
 }
 
 QVariantList Statement::fullBinding() const
@@ -175,6 +180,11 @@ QVariantList Clause::bindings() const
 void Clause::setBindings(const QVariantList &newBindings)
 {
     data->bindings = newBindings;
+}
+
+void Clause::bind(const QVariant &value)
+{
+    data->bindings.append(value);
 }
 
 bool Clause::isEnclosed() const

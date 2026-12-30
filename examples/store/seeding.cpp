@@ -14,8 +14,7 @@ Result<int> seed()
     int count = 0;
     auto save = [&count](Model &model) {
         if (!model.save()) {
-            qDebug() << model.lastQuery();
-            qDebug() << model.lastError().text() << Qt::endl;
+            qDebug().noquote() << model.lastError().text();
         } else {
             ++count;
         }

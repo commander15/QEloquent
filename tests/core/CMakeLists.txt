@@ -2,6 +2,7 @@ qeloquent_test(
     Core
     connection_test.cpp
     dictionary_test.cpp
+    grammar_test.cpp
     querygenerator_test.cpp
     queryable_test.cpp
     datetime_test.cpp
