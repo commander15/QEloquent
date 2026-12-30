@@ -54,6 +54,8 @@ protected:
         case Grammar::SchemaName:
             return QSqlDriver::TableName;
         }
+
+        return QSqlDriver::FieldName;
     }
 
     const QSqlDriver *m_driver;

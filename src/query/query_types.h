@@ -81,7 +81,7 @@ public:
 
     bool isNull() const;
     QString column() const;
-    QVariant value() const;
+    QVariant variant() const;
     QString expression() const;
     Query query() const;
     ValueType type() const;

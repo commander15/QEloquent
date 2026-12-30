@@ -549,12 +549,42 @@ QString Grammar::escapeQualifiedIdentifier(const QString &identifier, Identifier
 
 QString Grammar::formatValue(const QueryValue &value) const
 {
+    using FormatCallback = QString (*)(QVariant &, const Grammar *);
+
+    static const FormatCallback formatPair = [](QVariant &v, const Grammar *g) -> QString {
+        auto pair = v.value<QPair<QVariant, QVariant>>();
+        const QString first = g->formatVariantValue(pair.first);
+        const QString second = g->formatVariantValue(pair.second);
+        return first + " AND " + second;
+    };
+
+    static const FormatCallback formatList = [](QVariant &v, const Grammar *g) {
+        const QVariantList list = v.toList();
+        QStringList formated;
+        for (const QVariant &v : list)
+            formated.append(g->formatVariantValue(v));
+        return '(' + formated.join(", ") + ')';
+    };
+
+    static const QHash<QMetaType, FormatCallback> knownMetaTypes = {
+        { QMetaType::fromType<QPair<QVariant, QVariant>>(), formatPair },
+        { QMetaType::fromType<QStringList>(), formatList },
+        { QMetaType::fromType<QVariantList>(), formatList },
+    };
+
     switch (value.type()) {
     case QueryValue::ColumnValue:
         return escapeQualifiedIdentifier(value.column(), ColumnName);
 
-    case QueryValue::VariantValue:
-        return formatVariantValue(value.value());
+    case QueryValue::VariantValue:{
+        QVariant val = value.variant();
+        QMetaType type = val.metaType();
+
+        if (knownMetaTypes.contains(type))
+            return knownMetaTypes[type](val, this);
+        else
+            return formatVariantValue(val);
+    }
 
     case QueryValue::ExpressionValue:
         return value.expression();

@@ -168,7 +168,7 @@ QString QueryValue::column() const
     return (data->type == ColumnValue ? data->variant.toString() : QString());
 }
 
-QVariant QueryValue::value() const
+QVariant QueryValue::variant() const
 {
     return (data->type == VariantValue ? data->variant : QVariant());
 }
@@ -292,7 +292,7 @@ QDebug operator<<(QDebug debug, const QueryValue &value)
         debug << "column=" << value.column();
         break;
     case QueryValue::VariantValue:
-        debug << "value=" << value.value();
+        debug << "value=" << value.variant();
         break;
     case QueryValue::ExpressionValue:
         debug << "expr=" << value.expression();
