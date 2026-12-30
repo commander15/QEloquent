@@ -11,16 +11,12 @@ class SQLiteDriver final : public QtDriver
 public:
     SQLiteDriver() : QtDriver({.type = qtDrivers.constFirst()}) {}
 
+    bool setOption(Option option, const QVariant &val) override;
     QEloquent::Result<QDateTime, Error> now() const override;
-
     Grammar *makeGrammar(QSqlDriver *driver) const override;
 
     static inline const QString driverType = "sqlite";
     static inline const QStringList qtDrivers = { "QSQLITE" };
-
-    // Driver interface
-public:
-    bool setOption(Option option, const QVariant &val) override;
 };
 
 class SQLiteGrammar final : public QtGrammar

@@ -20,6 +20,7 @@ class QueryValue;
 class QueryJoin;
 class QueryFilter;
 class QuerySort;
+class DataMap;
 
 class QELOQUENT_EXPORT Grammar
 {
@@ -83,11 +84,8 @@ public:
     QString escapeQualifiedIdentifier(const QString &identifier, IdentifierType type) const;
     QString formatValue(const QueryValue &value, QVariantList *bindings = nullptr) const;
 
-    static Grammar *fromQtDriver(const QSqlDriver *driver);
-
 protected:
     QString escapeColumnName(const QueryColumn &column, bool withAlias) const;
-    QString tableName(const QString &fullName) const;
 
     virtual bool isIdentifierEscaped(const QString &identifier, IdentifierType type) const = 0;
     virtual QString escapeIdentifier(const QString &identifier, IdentifierType type) const = 0;

@@ -120,6 +120,9 @@ QString Error::text() const
         case DatabaseError:
             parts.append("Unknown database error occured");
             break;
+
+        case UnknownError:
+            break;
         }
     }
 
@@ -159,9 +162,13 @@ Error Error::fromSqlQuery(const QSqlQuery &query)
 
         QStringList sql = { "SQL: " + q };
         QVariantList bound = query.boundValues();
-        for (const QVariant &b : std::as_const(bound))
-            sql.append(b.toString());
-        return fromSqlError(sql.join(", "), sqlError);
+        if (!bound.isEmpty()) {
+            QStringList bnd;
+            for (const QVariant &b : std::as_const(bound))
+                bnd.append(b.toString());
+            sql.append("BND: " + bnd.join(", "));
+        }
+        return fromSqlError(sql.join("\n"), sqlError);
     }
 
     if (query.isSelect() && query.size() < 1)

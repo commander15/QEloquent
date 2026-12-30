@@ -8,13 +8,13 @@
 
 #ifdef QELOQUENT_MIGRATIONS_SUPPORT
 #   include <QEloquent/tableblueprint.h>
+using QEloquent::TableBlueprint;
 #endif
 
 using Generator = QEloquent::QueryGenerator;
 using QEloquent::DataMap;
 using QEloquent::Query;
 using QEloquent::Statement;
-using QEloquent::TableBlueprint;
 
 class QueryGeneratorTest : public Test {};
 

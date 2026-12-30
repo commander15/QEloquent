@@ -9,6 +9,17 @@
 using namespace Store;
 using namespace QEloquent;
 
+void debug()
+{
+    qDebug() << "\nDEBUG" << Qt::endl;
+    auto serialize = [](const Serializable &s) {
+        qDebug() << s << Qt::endl;
+    };
+
+    serialize(Category::query().first()->products());
+    serialize(*Product::where("name", "Organic Apple").with({"category", "stock"}).first());
+}
+
 Result<int> seed()
 {
     int count = 0;
@@ -97,7 +108,6 @@ Result<int> seed()
             return;
 
         auto products = Product::where("name", "Organic Apple").first();
-        qDebug() << "s" << products->stock();
         if (!products)
             return;
 
@@ -120,10 +130,7 @@ Result<int> seed()
 
     Seeder::disableAutoRegistration();
 
-    qDebug() << Category::with("products").first()->products();
-    //
-
-    qDebug() << "Seeding...";
+    qDebug().nospace().noquote() << "Running seeders...";
     return Seeder::runAll([](Seeder *seeder) {
         qDebug() << "running " << seeder->name();
     });

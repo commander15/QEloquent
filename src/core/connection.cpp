@@ -258,7 +258,8 @@ Result<QSqlQuery, Error> Connection::exec(const Statement &statement, bool cache
     QSqlQuery q = data->driver->newQuery();
     q.setForwardOnly(!cache);
 
-    if (statement.fullBinding().isEmpty()) {
+    const QVariantList bindings = statement.fullBinding();
+    if (bindings.isEmpty()) {
         if (q.exec(statement.fullQuery(" ")))
             return q;
         else
@@ -268,8 +269,8 @@ Result<QSqlQuery, Error> Connection::exec(const Statement &statement, bool cache
     if (!q.prepare(statement.fullQuery()))
         return failWith(Error::fromSqlQuery(q));
 
-    for (int i(0); i < statement.fullBinding().size(); ++i)
-        q.bindValue(i, statement.fullBinding().at(i));
+    for (int i(0); i < bindings.size(); ++i)
+        q.bindValue(i, bindings.at(i));
 
     if (!q.exec())
         return failWith(Error::fromSqlQuery(q));
@@ -405,7 +406,7 @@ QString Connection::defaultConnectionName()
 Connection Connection::defaultConnection()
 {
     QReadLocker locker(&s_lock);
-    if (s_defaultConnection.isNull())
+    if (s_defaultConnection.isEmpty())
         return Connection();
     else
         return s_connections.value(s_defaultConnection);
@@ -420,7 +421,7 @@ void Connection::setDefault(const Connection &connection)
     s_defaultConnection = connection.connectionName();
 }
 
-QString Connection::s_defaultConnection;
+QString Connection::s_defaultConnection = QStringLiteral("qeloquent_default_connection");
 QMap<QString, Connection> Connection::s_connections;
 QReadWriteLock Connection::s_lock;
 

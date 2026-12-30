@@ -9,28 +9,6 @@
 
 namespace QEloquent {
 
-QEloquent::Result<QDateTime, Error> SQLiteDriver::now() const
-{
-    QSqlQuery q(db);
-    if (!q.exec(QStringLiteral("SELECT CURRENT_TIMESTAMP")) || !q.next())
-        return failWith(Error::fromSqlQuery(q));
-
-    const QString str = q.value(0).toString().trimmed();
-    QDateTime dt = QDateTime::fromString(str, Qt::ISODate);
-
-    if (!dt.isValid()) {
-        // Fallback if a custom pragma/driver formats with fractional seconds or 'T'
-        dt = QDateTime::fromString(str, QStringLiteral("yyyy-MM-dd HH:mm:ss.zzz"));
-    }
-
-    if (!dt.isValid()) {
-        return failWith(Error{Error::UnknownError, QStringLiteral("Invalid CURRENT_TIMESTAMP: %1").arg(str)});
-    }
-
-    // SQLite return date in UTC
-    return QDateTime(dt.date(), dt.time(), QTimeZone::utc());
-}
-
 bool SQLiteDriver::setOption(Option option, const QVariant &val)
 {
     if (option != Option::Url) return QtDriver::setOption(option, val);
@@ -63,6 +41,28 @@ bool SQLiteDriver::setOption(Option option, const QVariant &val)
 
     db.setDatabaseName(dbName);
     return true;
+}
+
+QEloquent::Result<QDateTime, Error> SQLiteDriver::now() const
+{
+    QSqlQuery q(db);
+    if (!q.exec(QStringLiteral("SELECT CURRENT_TIMESTAMP")) || !q.next())
+        return failWith(Error::fromSqlQuery(q));
+
+    const QString str = q.value(0).toString().trimmed();
+    QDateTime dt = QDateTime::fromString(str, Qt::ISODate);
+
+    if (!dt.isValid()) {
+        // Fallback if a custom pragma/driver formats with fractional seconds or 'T'
+        dt = QDateTime::fromString(str, QStringLiteral("yyyy-MM-dd HH:mm:ss.zzz"));
+    }
+
+    if (!dt.isValid()) {
+        return failWith(Error{Error::UnknownError, QStringLiteral("Invalid CURRENT_TIMESTAMP: %1").arg(str)});
+    }
+
+    // SQLite return date in UTC
+    return QDateTime(dt.date(), dt.time(), QTimeZone::utc());
 }
 
 SQLiteGrammar::SQLiteGrammar(const QSqlDriver *driver)

@@ -15,33 +15,35 @@ namespace QEloquent {
 class QtGrammar : public Grammar
 {
 public:
-    QtGrammar(const QSqlDriver *driver) : m_driver(driver) {}
+    QtGrammar(const QSqlDriver *driver) : sql(driver) {}
     virtual ~QtGrammar() = default;
 
     bool hasFeature(GrammarFeature) const override
     { return false; }
 
+#ifdef QELOQUENT_MIGRATIONS_SUPPORT
     QPair<ColumnType, NumberSign> primaryKeyType() const override
     { return { ColumnType::BigInteger, NumberSign::Unsigned }; }
 
     QString autoIncrementKeyword() const override
     { return QString(); }
+#endif
 
 protected:
     bool isIdentifierEscaped(const QString &identifier, IdentifierType type) const override
-    { return m_driver->isIdentifierEscaped(identifier, convertIdentifier(type)); }
+    { return sql->isIdentifierEscaped(identifier, convertIdentifier(type)); }
 
     QString escapeIdentifier(const QString &identifier, IdentifierType type) const override
-    { return m_driver->escapeIdentifier(identifier, convertIdentifier(type)); }
+    { return sql->escapeIdentifier(identifier, convertIdentifier(type)); }
 
     QString stripDelimiters(const QString &identifier, IdentifierType type) const override
-    { return m_driver->stripDelimiters(identifier, convertIdentifier(type)); }
+    { return sql->stripDelimiters(identifier, convertIdentifier(type)); }
 
     QString formatVariantValue(const QVariant &value) const override
     {
         QSqlField field((QString()), value.metaType());
         field.setValue(value);
-        return m_driver->formatValue(field, false);
+        return sql->formatValue(field, false);
     }
 
     static QSqlDriver::IdentifierType convertIdentifier(Grammar::IdentifierType t)
@@ -52,13 +54,12 @@ protected:
 
         case Grammar::TableName:
         case Grammar::SchemaName:
+        default:
             return QSqlDriver::TableName;
         }
-
-        return QSqlDriver::FieldName;
     }
 
-    const QSqlDriver *m_driver;
+    const QSqlDriver *sql;
 };
 
 } // namespace QEloquent

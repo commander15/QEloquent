@@ -3,10 +3,6 @@
 
 #include "driver.h"
 
-#ifdef QELOQUENT_MIGRATIONS_SUPPORT
-#   include <QEloquent/private/grammar_p.h>
-#endif
-
 #include <QSqlDatabase>
 
 namespace QEloquent {
@@ -57,7 +53,7 @@ public:
     static bool setupDatabaseFromUrl(QSqlDatabase &db, const QUrl &url);
 
 protected:
-    virtual Grammar *makeGrammar(QSqlDriver *driver) const { return new QtGrammar(driver); }
+    virtual Grammar *makeGrammar(QSqlDriver *driver) const;
 
     QtDatabase db;
 

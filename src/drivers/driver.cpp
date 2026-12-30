@@ -1,6 +1,8 @@
 #include "driver.h"
 #include "driver_p.h"
 
+#include <QEloquent/private/grammar_p.h>
+
 #include <QSqlQuery>
 #include <QSqlIndex>
 #include <QSqlRecord>
@@ -14,10 +16,10 @@ namespace QEloquent {
 
 QtDriver::QtDriver(const DriverContainer &driver)
 {
-    if (driver.instance == nullptr)
-        db = QtDatabase(driver.type);
-    else if (!driver.type.isEmpty())
+    if (driver.instance != nullptr)
         db = QtDatabase(driver.instance);
+    else if (!driver.type.isEmpty())
+        db = QtDatabase(driver.type);
 }
 
 QtDriver::~QtDriver()
@@ -233,6 +235,11 @@ bool QtDriver::setupDatabaseFromUrl(QSqlDatabase &db, const QUrl &url)
     }
 
     return true;
+}
+
+Grammar *QtDriver::makeGrammar(QSqlDriver *driver) const
+{
+    return new QtGrammar(driver);
 }
 
 } // namespace QEloquent

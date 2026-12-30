@@ -37,8 +37,11 @@ class DummyGrammar final : public Grammar
 {
 public:
     bool hasFeature(GrammarFeature) const override { return false; }
+
+#ifdef QELOQUENT_MIGRATIONS_SUPPORT
     QPair<ColumnType, NumberSign> primaryKeyType() const override { return { ColumnData::BigInteger, ColumnData::Unsigned }; }
     QString autoIncrementKeyword() const override { return QString(); }
+#endif // QELOQUENT_MIGRATIONS_SUPPORT
 
 protected:
     bool isIdentifierEscaped(const QString &, IdentifierType) const override { return true; }

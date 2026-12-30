@@ -2,11 +2,10 @@
 #define STORE_USER_H
 
 #include <QEloquent/model.h>
-#include <QEloquent/modelhelpers.h>
 
 namespace Store {
 
-class UserRole : public QEloquent::Model
+class UserRole : public QEloquent::SmartModel
 {
     Q_GADGET
     Q_PROPERTY(int id MEMBER id)
@@ -19,7 +18,7 @@ public:
     QString name;
 };
 
-class User : public QEloquent::Model
+class User : public QEloquent::SmartModel
 {
     Q_GADGET
     Q_PROPERTY(int id MEMBER id)

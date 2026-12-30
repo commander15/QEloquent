@@ -7,6 +7,8 @@
 
 namespace QEloquent {
 
+class Connection;
+
 class QELOQUENT_EXPORT TransactionGuard
 {
 public:

@@ -22,8 +22,10 @@ void initDatabase()
     }
 
     auto migrationResult = migrate();
-    if (migrationResult && migrationResult.value() >= 0)
-        seed();
+    if (!migrationResult) return;
+
+    seed();
+    debug();
 }
 
 int main(int argc, char *argv[])

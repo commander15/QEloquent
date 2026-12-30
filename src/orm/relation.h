@@ -45,7 +45,7 @@ public:
     /** @brief Default constructor (uninitialized) */
     Relation() : parent(nullptr), data(RelationData::make()) {}
     /** @brief Internal constructor used by Model factory methods */
-    Relation(const RelationBuilder &builder) : parent(builder.parent()), data(RelationData::make(builder)) {}
+    Relation(const RelationBuilder &builder) : parent(builder.parent()), data(RelationData::make(builder)) { ensureLoaded(); }
     /** @brief Copy constructor */
     Relation(const Relation &other) = default;
     /** @brief Move constructor */

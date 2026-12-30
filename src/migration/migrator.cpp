@@ -17,8 +17,6 @@
 #include <QDateTime>
 #include <QSqlQuery>
 
-#define MIGRATIONS_TABLE "migrations"
-
 namespace QEloquent {
 
 /*!
@@ -44,7 +42,7 @@ namespace QEloquent {
 
 Result<int, Error> Migrator::init(const QString &connectionName)
 {
-    return init("migrations", connectionName);
+    return init("qeloquent_migrations", connectionName);
 }
 
 /*!

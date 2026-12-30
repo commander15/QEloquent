@@ -3,10 +3,8 @@
 
 #include <QEloquent/global.h>
 
+#include <QHash>
 #include <QMutex>
-
-class QSqlDatabase;
-class QSqlDriver;
 
 namespace QEloquent {
 
@@ -18,8 +16,10 @@ public:
     static QStringList availableDrivers();
     static Driver *create(const QString &type);
 
+    static void registerDriver(const QString &type, Driver *(*create)());
+
 private:
-    static QList<struct DriverInfo> s_driverInfos;
+    static QHash<QString, struct DriverInfo> s_driverInfos;
     static QMutex s_mutex;
 };
 

@@ -1,11 +1,13 @@
 #include "grammar.h"
-#include "grammar_p.h"
 
 #include <QEloquent/queryview.h>
 #include <QEloquent/query_types.h>
 #include <QEloquent/query.h>
 #include <QEloquent/datamap.h>
-#include <QEloquent/tabledata.h>
+
+#ifdef QELOQUENT_MIGRATIONS_SUPPORT
+#   include <QEloquent/tabledata.h>
+#endif
 
 namespace QEloquent {
 
@@ -173,6 +175,8 @@ Clause Grammar::offsetClause(int offset) const
         return Clause();
     return Clause("OFFSET", QString::number(offset));
 }
+
+#ifdef QELOQUENT_MIGRATIONS_SUPPORT
 
 ColumnData::Constraints Grammar::inlineConstraints() const
 {
@@ -507,6 +511,8 @@ QStringList Grammar::constraintsDefinitions(const ColumnData &column, ColumnData
     return constraints;
 }
 
+#endif // QELOQUENT_MIGRATIONS_SUPPORT
+
 QString Grammar::escapeQualifiedIdentifier(const QString &identifier, IdentifierType type) const
 {
     if (identifier.isEmpty()) {
@@ -631,11 +637,6 @@ QString Grammar::formatValue(const QueryValue &value, QVariantList *bindings) co
     return QString();
 }
 
-Grammar *Grammar::fromQtDriver(const QSqlDriver *driver)
-{
-    return new QtGrammar(driver);
-}
-
 QString Grammar::escapeColumnName(const QueryColumn &column, bool withAlias) const
 {
     QStringList parts;
@@ -657,19 +658,6 @@ QString Grammar::escapeColumnName(const QueryColumn &column, bool withAlias) con
 
     if (withAlias && !column.alias.isEmpty())
         return parts.join('.') + " AS " + escapeIdentifier(column.alias, ColumnName);
-
-    return parts.join('.');
-}
-
-QString Grammar::tableName(const QString &fullName) const
-{
-    if (!fullName.contains('.'))
-        return escapeIdentifier(fullName, TableName);
-
-    QStringList parts = fullName.split('.');
-    for (int i(0); i < parts.size() - 1; ++i)
-        parts[i] = escapeIdentifier(parts[i], SchemaName);
-    parts.last() = escapeIdentifier(parts.constLast(), TableName);
 
     return parts.join('.');
 }

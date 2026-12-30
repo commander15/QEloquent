@@ -7,8 +7,6 @@
 
 #include <QList>
 
-#define MIGRATIONS_TABLE "migrations"
-
 namespace QEloquent {
 
 class MigratorStorage {
@@ -27,7 +25,7 @@ public:
 
     QList<Migration *> migrations;
 
-    QString migrationsTable = "migrations";
+    QString migrationsTable = "qeloquent_migrations";
     QString connectionName;
 };
 

@@ -2,7 +2,7 @@
 #define STORE_SALE_H
 
 #include <QEloquent/model.h>
-#include <QEloquent/modelhelpers.h>
+
 #include "user.h"
 #include "product.h"
 
@@ -10,7 +10,7 @@ namespace Store {
 
 class SaleItem;
 
-class Sale : public QEloquent::Model
+class Sale : public QEloquent::SmartModel
 {
     Q_GADGET
     Q_PROPERTY(int id MEMBER id)
